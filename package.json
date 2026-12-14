@@ -1,0 +1,8 @@
+{
+  "name": "tijdperkoorlog",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Lokale 1v1-versie van de Age of War-remake, met een server zonder extra pakketten.",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" }
+}

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Tijdperkoorlog 1v1</title>
+<meta name="claude:search" content="Een zijwaarts base-defense strategiespel voor twee spelers online of tegen de computer: train eenheden, bouw torens, evolueer door vijf tijdperken en verwoest de basis van de tegenstander. De game laadt de plaatjes en geluiden uit een ZIP-bestand op het eigen apparaat. Vergelijkbaar met klassieke flash tower-war games.">
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@700&display=swap" rel="stylesheet">
+<style>
+html,body{margin:0;height:100%;background:#000;overflow:hidden}
+body{display:grid;place-items:center;font:16px Lora,Georgia,serif;color:#fff;user-select:none;-webkit-user-select:none}
+#cv{display:block;touch-action:none;cursor:default}
+#ui{position:fixed;inset:0;display:grid;place-items:center;pointer-events:none}
+#ui.on{pointer-events:auto;background:#0009}
+.panel{background:#f2e6c9;color:#1a1208;border:3px solid #1a1208;border-radius:10px;padding:22px;max-width:560px;width:calc(100% - 32px);display:grid;gap:12px;justify-items:center;text-align:center;box-shadow:0 10px 0 #0008}
+.panel h1{margin:0;font-size:44px;line-height:1}
+.panel p{margin:0;font-size:15px;line-height:1.4}
+.panel .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.btn{font:700 17px Lora,serif;min-height:44px;padding:0 20px;border-radius:8px;border:2px solid #1a1208;background:#fff;color:#1a1208;cursor:pointer}
+.btn.main{background:#c0392b;color:#fff}
+.btn.sel{background:#1a1208;color:#fff}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible{outline:3px solid #c0392b;outline-offset:2px}
+.panel input[type=text]{font:700 22px Lora,serif;text-transform:uppercase;letter-spacing:4px;width:150px;text-align:center;min-height:44px;border:2px solid #1a1208;border-radius:8px}
+.bar{width:100%;height:14px;border:2px solid #1a1208;border-radius:7px;overflow:hidden;background:#fff}
+.bar i{display:block;height:100%;width:0;background:#c0392b}
+.small{font-size:13px;opacity:.75}
+.code{font-size:40px;letter-spacing:8px}
+a{color:#c0392b}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="ui"></div>
+<input type="file" id="zipin" accept=".zip,application/zip" hidden>
+<input type="file" id="dirin" webkitdirectory directory multiple hidden>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+const M=/*MANIFEST*/;
+</script>
+<script>
+/*GAME*/
+</script>
+</body>
+</html>
