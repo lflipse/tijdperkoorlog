@@ -39,7 +39,6 @@ function drawWorld(V){// V = weergavetoestand (lokaal G of snapshot van de host)
  // stervende eenheden achteraan
  for(const u of V.U)if(u.dying)drawUnit(u,V);
  for(let s=0;s<2;s++)drawBase(s,V.P[s]);
- if(RULES==="bal")drawBorder(V.bx??MIRROR/2,V===G?!!G.car:!!V.fc);
  for(const u of V.U)if(!u.dying&&u.s===1)drawUnit(u,V);
  for(const u of V.U)if(!u.dying&&u.s===0)drawUnit(u,V);
  for(let s=0;s<2;s++)for(const t of V.P[s].base.tur)if(t)drawTurret(t);
@@ -66,9 +65,11 @@ function drawBase(s,p){const ag=AGES[p.stage],b=p.base;c.save();c.translate(BASE
  c.strokeStyle="#000";c.lineWidth=2;c.strokeRect(-91,-443,21,250);
  c.restore();
  const sbx=me?MIRROR-BASEX[s]:BASEX[s],lx=sbx<1000?sbx-68:sbx+48;wtext(String(Math.round(b.hp)),me?MIRROR-lx:lx,BASEY-405,18,"#d10000",{shadow:false})}
+/* per generatie dezelfde zichtbare grootte: de bronplaatjes worden per tijdperk groter */
+const VSCALE={cave:1,knight:1,medival:.75,miltary:.85,future:.76};
 function drawUnit(u,V){const S=M.units[u.k];c.save();c.translate(u.x,GY);
  if(!u.dying){c.save();const sh=S.shadow||[.5,.5];c.scale(u.s?-sh[0]:sh[0],sh[1]);spr(c,"i:shadow",0);c.restore()}
- c.save();c.translate(u.pos[0],u.pos[1]);c.scale(S.sc[0],S.sc[1]);
+ c.save();const vs=VSCALE[u.k.split('_')[0]]||1;c.scale(vs,vs);c.translate(u.pos[0],u.pos[1]);c.scale(S.sc[0],S.sc[1]);
  const ok=spr(c,`u:${u.k}:${u.an.n}`,u.an.f,u.s===1);c.restore();
  if(!ok){const col=S.col;c.fillStyle=u.s?"#c0392b":"#2c6fbf";c.globalAlpha=u.dying?.4:1;c.fillRect(-col[0]/2,col[2]-col[1]/2,col[0],col[1]);c.globalAlpha=1}
  if(V.P[u.s].healOn&&!u.dying){c.save();c.translate(0,-74);c.scale(.8*.5,.8*.5);spr(c,"i:heal",0);c.restore()}

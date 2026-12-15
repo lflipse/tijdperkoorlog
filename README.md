@@ -42,9 +42,8 @@ In het hoofdmenu kies je de regels. De host bepaalt welke regels gelden in een o
 - Generatie 1 gaat sneller: 250 startgeld, 30% meer goud voor doden, eenheden lopen 15% sneller en trainen 30% sneller.
 - Special: de meteorenregen doet de helft van de schade, de pijlenregen 70%.
 - Torens: 1,5× zo duur, maar met de originele schade.
-- Aanvallen loont een beetje: een dode op de helft van de tegenstander levert 1,4× goud en XP op, een dode op je eigen helft 0,85×. Bewust mild, zodat wie achterstaat nog kan terugkomen. De vlag in het midden markeert de helften.
+- Aanvallen loont een beetje: een dode op de helft van de tegenstander levert 1,4× goud en XP op, een dode op je eigen helft 0,85×. Bewust mild, zodat wie achterstaat nog kan terugkomen.
 - Special: 1,25× zo lang wachten tot je hem weer kunt gebruiken.
-- **Capture the flag** (optie in het menu, experimenteel): de eerste eenheid die de vlag raakt neemt hem mee. Sneuvelt die, dan valt de vlag daar neer. Jouw land loopt tot de vlag, en land levert een klein beetje goud per seconde op.
 
 ## Bediening
 
@@ -60,21 +59,3 @@ De broncode staat in `src/`. Na een wijziging: `python3 src/build.py` maakt `ind
 ## Over de plaatjes
 
 De plaatjes en geluiden zitten niet in dit project. Ze worden bij de eerste start opgehaald uit de openbare repo van de maker van de remake. De spelregels zijn nagebouwd uit diezelfde remake.
-
-## Balanslab (tools/balans)
-
-De spelregels in `src/sim.js` draaien ook zonder browser, zodat je balansvarianten kunt doorrekenen met bots.
-
-```bash
-cd tools/balans
-node -e "const {play}=require('./bots.js');console.log(play('push','wait'))"     # één potje
-BOTSET=range,tank,mix,hybrid,counter,turtle,wait,push NOISE=1 PARAMS='{"atkRew":1.4,"defRew":0.85}' ./runrr.sh 6 uit.json
-python3 fsumm.py uit.json     # winkansen, terugkomkans, spreiding van de duur, rendement van torens, enz.
-```
-
-- `harness.js` laadt `src/sim.js` en `src/manifest.json`.
-- `bots.js` bevat de botstijlen: rush, range, tank, mix, hybrid, counter, turtle, wait en push.
-- `levers.js` vertaalt `PARAMS` naar regelknoppen (`BAL` in `sim.js`).
-- `duel.js` zet eenheden met hetzelfde goudbudget tegen elkaar op het veld.
-
-`tools/godot` bevat de scripts die `src/manifest.json` uit de scènes van de Godot-remake halen.

@@ -31,7 +31,6 @@ function showMenu(){screen="menu";netLeave();G=null;AU.menuMusic();
  overlay(`<h1>Tijdperkoorlog</h1><p>Speel tegen de computer of 1v1 online tegen een vriend.</p>
  <div class="row" id="dif">${["Normal","Harder","Impossible"].map((n,i)=>`<button class="btn${i===diff?" sel":""}" data-d="${i}">${n}</button>`).join("")}</div>
  <div class="row" id="rul">${[["orig","Origineel"],["bal","1v1-balans"]].map(([k,n])=>`<button class="btn${k===rules?" sel":""}" data-r="${k}">${n}</button>`).join("")}</div>
- <div class="row"><button class="btn${ctf?" sel":""}" id="ctf" title="Alleen bij 1v1-balans: eenheden nemen de vlag mee, de vlag is de grens voor de beloning">Capture the flag: ${ctf?"aan":"uit"}</button></div>
  <button class="btn main" id="ai">Speel tegen de computer</button>
  <div class="row"><button class="btn main" id="host">Host online potje</button></div>
  <div class="row"><input type="text" id="code" maxlength="4" placeholder="CODE" aria-label="Code van de host"><button class="btn" id="join">Doe mee</button></div>
@@ -39,7 +38,6 @@ function showMenu(){screen="menu";netLeave();G=null;AU.menuMusic();
  <div class="row"><button class="btn" id="mute">${AU.muted?"Geluid aan":"Geluid uit"}</button>${packReady===true&&!LOCAL?'<button class="btn" id="repack">Plaatjes opnieuw laden</button>':""}</div>`);
  $("dif").onclick=e=>{const b=e.target.closest("button");if(!b)return;diff=+b.dataset.d;[...$("dif").children].forEach(x=>x.classList.toggle("sel",x===b))};
  $("rul").onclick=e=>{const b=e.target.closest("button");if(!b)return;rules=b.dataset.r;try{localStorage.setItem("tpk_rules",rules)}catch(_){}[...$("rul").children].forEach(x=>x.classList.toggle("sel",x===b))};
- $("ctf").onclick=()=>{ctf=!ctf;try{localStorage.setItem("tpk_ctf",ctf?"1":"0")}catch(_){}$("ctf").classList.toggle("sel",ctf);$("ctf").textContent="Capture the flag: "+(ctf?"aan":"uit")};
  $("ai").onclick=()=>{AU.init();startGame("ai")};
  $("host").onclick=async()=>{AU.init();try{await netHost();showLobby()}catch(err){$("nmsg").textContent=err.message||String(err)}};
  $("join").onclick=async()=>{AU.init();const code=$("code").value.trim().toUpperCase();if(!/^[A-Z]{4}$/.test(code)){$("nmsg").textContent="Vul de code van 4 letters in.";return}
@@ -53,7 +51,7 @@ function showWaitHost(){screen="lobby";overlay(`<h1>Verbonden</h1><p>Wachten op 
 function onGuestJoined(){NET.gid++;startGame("net")}
 function enterGuestGame(){me=1;screen="game";cam.x=576;UI.reset();VIS.fx=[];hideOverlay();preloadForGame();AU.startMusic()}
 function onPeerLeft(){if(screen==="game"||screen==="end"){overlay(`<h1>Verbinding weg</h1><p>Je tegenstander heeft het spel verlaten.</p><button class="btn main" id="back">Naar het menu</button>`);$("back").onclick=showMenu;screen="left";if(G)G.ph="end"}}
-function startGame(mode){me=0;newGame(mode,diff,rules,ctf&&rules==="bal");screen="game";cam.x=576;UI.reset();VIS.fx=[];hideOverlay();preloadForGame();AU.startMusic()}
+function startGame(mode){me=0;newGame(mode,diff,rules,false);screen="game";cam.x=576;UI.reset();VIS.fx=[];hideOverlay();preloadForGame();AU.startMusic()}
 function preloadForGame(){if(packReady!==true)return;A.preload(A.commonKeys());A.preload(A.unitKeys("cave"));for(const p of M.audio)AU.buffer(p)}
 const agesLoaded=new Set(["cave"]);
 function ensureAges(V){if(packReady!==true||!V)return;for(const p of V.P){const ag=AGES[p.stage];if(!agesLoaded.has(ag)){agesLoaded.add(ag);A.preload(A.unitKeys(ag))}}}
