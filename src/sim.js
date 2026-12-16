@@ -14,7 +14,7 @@ const SLOTPRICE=[0,1000,3000,7500,Infinity];
 const SUPERCOST=150000,SPCD=100;
 const DIFHP=[1,1.25,1.5];
 /* balans-instellingen voor 1v1 (0 = origineel gedrag) */
-const BAL={terr:0,baseGold:0,baseXp:0,defRew:1,atkRew:1,spcd:1,siegeT:0,siegeR:120,war:0,wave:0,sdT:0,sdRate:0,var:0,crit:0,inc:0,bhp:1,train:1,spdmg:1,m0:175,ctr:null,combo:0,comboR:220,spdm:1,spst:[1,1,1,1,1],rewst:[1,1,1,1,1],bord:0,bs:1,fT:2,fR:250,tinc:0,spLand:0,spDeath:0,turLand:0,tup:0,locGold:1,bounty:0,rwPos:0,tct:[1,1,1],bdm:[1,1,1],spRes:1,spAct:0,farm:0,fCost:200,fInc:2,fMax:3,fStep:.5,fDis:0,bk:0,bkCost:300,bkMax:3,killRew:1,fFull:0,dual:0,fd0:175,g0:100,fBase:2,fUp:.5,fuCost:150,fuMax:3,fCapD:300,gUp:.25,guCost:200,guMax:3,trade:0,havCost:500,gran:0,grInc:1.5,grDecay:.01,akCost:150,akStep:.5,akMax:4,gmarg:1,supc:1,lastB:1,tech:0,schCost:300,schRate:.03,rCost:.25,rBonus:.1,rMax:3,rMaxTot:99};
+const BAL={terr:0,baseGold:0,baseXp:0,defRew:1,atkRew:1,spcd:1,siegeT:0,siegeR:120,war:0,wave:0,sdT:0,sdRate:0,var:0,crit:0,inc:0,bhp:1,train:1,spdmg:1,m0:175,ctr:null,combo:0,comboR:220,spdm:1,spst:[1,1,1,1,1],rewst:[1,1,1,1,1],bord:0,bs:1,fT:2,fR:250,tinc:0,spLand:0,spDeath:0,turLand:0,tup:0,locGold:1,bounty:0,rwPos:0,tct:[1,1,1],bdm:[1,1,1],spRes:1,spAct:0,farm:0,fCost:200,fInc:2,fMax:3,fStep:.5,fDis:0,bk:0,bkCost:300,bkMax:3,killRew:1,fFull:0,dual:0,fd0:175,g0:100,fBase:2,fUp:.5,fuCost:150,fuMax:3,fCapD:300,gUp:.25,guCost:200,guMax:3,trade:0,havCost:500,gran:0,grInc:1.5,grDecay:.01,akCost:150,akStep:.5,akMax:4,gmarg:1,supc:1,lastB:1,tech:0,schCost:300,schRate:.03,rCost:.25,rBonus:.1,rMax:3,rMaxTot:99,schMax:2,schStep:2.5,rCostUp:.04};
 const XS=[4000,14000,45000,200000,400000];
 function progX(s,x){const xx=s?MIRROR-x:x;return Math.max(0,Math.min(1,(xx-SPAWNX[0])/(SPAWNX[1]-SPAWNX[0])))}
 function worth(s){let w=G.P[s].money;for(const u of G.U)if(u.s===s&&!u.dying)w+=u.S.rew||0;for(const t of G.P[s].base.tur)if(t){const[g,n]=t.k.split('_');w+=TPRICE[g][n-1]}return w}
@@ -31,7 +31,7 @@ for(const f of Object.values(M.fx))for(const a of Object.values(f.anims))a.n=fra
 const rnd=(a,b)=>a+Math.random()*(b-a),rndi=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 
 let G=null;
-function newPlayer(){return{money:BAL.dual?BAL.g0:BAL.m0,exp:0,stage:0,base:{hp:500*BAL.bhp,max:500*BAL.bhp,slots:[0,-1,-1,-1],tur:[null,null,null,null]},queue:[],loading:false,loadFinish:false,tw:0,twDur:0,spCd:0,heal:0,healOn:false,aura:0,farms:0,bkl:[0,0,0],fd:BAL.dual?BAL.fd0:0,fl:0,gl:0,hav:0,gr:0,ak:0,sch:0,rl:[0,0,0]}}
+function newPlayer(){return{money:BAL.dual?BAL.g0:BAL.m0,exp:0,stage:0,base:{hp:500*BAL.bhp,max:500*BAL.bhp,slots:[0,-1,-1,-1],tur:[null,null,null,null]},queue:[],loading:false,loadFinish:false,tw:0,twDur:0,spCd:0,heal:0,healOn:false,aura:0,farms:0,bkl:[0,0,0],fd:BAL.dual?BAL.fd0:0,fl:0,gl:0,hav:0,gr:0,ak:0,sch:0,rl:[0,0,0],ra:[0,0,0],rd:[0,0,0],rg:[0,0,0,0,0]}}
 
 /* regelsets: "orig" = origineel, "bal" = 1v1-balans, "gran" = 1v1-balans + graanschuur en tank/range-aanpassingen */
 let RULES="orig";const ORIG={};
@@ -43,7 +43,7 @@ function setRules(r){if(!ORIG.u){ORIG.u={};for(const k in M.units)ORIG.u[k]={hp:
  if(r==="bal"||r==="gran"||r==="tech"){const D=BALDEF;for(const k in D.hp)M.units[k].hp=Math.round(M.units[k].hp*D.hp[k]);for(const k in D.dmg)M.units[k].dmg=Math.round(M.units[k].dmg*D.dmg[k]);
   for(const a in TPRICE)TPRICE[a]=TPRICE[a].map(v=>Math.round(v*D.tp));
   Object.assign(BAL,{atkRew:1.4,defRew:.85,spcd:1.25,baseXp:D.baseXp,train:D.train,ctr:D.ctr,combo:D.combo,spst:D.spst.slice(),spdm:D.spdm,m0:D.m0,rewst:D.rewst.slice()});
-  if(r==="tech")Object.assign(BAL,{tech:1,schCost:300,schRate:.03,rCost:.25,rBonus:.07,rMax:3,rMaxTot:4});
+  if(r==="tech")Object.assign(BAL,{tech:1,schCost:300,schRate:.03,rCost:.25,rBonus:.1,rMax:3,rMaxTot:99,schMax:2,schStep:2.5,rCostUp:.04});
   if(r==="gran"){for(const k in M.units){if(k.endsWith("_tank"))M.units[k].hp=Math.round(M.units[k].hp*1.12);if(k.endsWith("_range"))M.units[k].dmg=Math.round(M.units[k].dmg*.9)}
   Object.assign(BAL,{killRew:.75,gran:1,grInc:1,grDecay:.02,akCost:250,akStep:.5,akMax:4,tct:[1,1,.8],bdm:[1,1,1.35]})}}
  RULES=r==="bal"||r==="gran"||r==="tech"?r:"orig"}
@@ -54,7 +54,7 @@ function ev(e){e.id=++G.evId;G.ev.push(e);if(G.ev.length>60)G.ev.shift();applyEv
 
 /* ---- eenheden ---- */
 function unitCol(u){const c=u.S.col;return[u.x-c[0]/2,u.x+c[0]/2,GY+c[2]-c[1]/2,GY+c[2]+c[1]/2]}
-function spawnUnit(s,key,x){const S=M.units[key];let hp=S.hp;if(G.mode==="ai"&&s===1)hp*=DIFHP[G.diff];const tyx=Math.min(2,TYI[key.split('_')[1]]??0);if(BAL.bk)hp=Math.round(hp*(1+BAL.bk*G.P[s].bkl[tyx]));if(BAL.tech)hp=Math.round(hp*(1+BAL.rBonus*G.P[s].rl[tyx]));
+function spawnUnit(s,key,x){const S=M.units[key];let hp=S.hp;if(G.mode==="ai"&&s===1)hp*=DIFHP[G.diff];const tyx=Math.min(2,TYI[key.split('_')[1]]??0);if(BAL.bk)hp=Math.round(hp*(1+BAL.bk*G.P[s].bkl[tyx]));if(BAL.tech)hp=Math.round(hp*(1+BAL.rBonus*G.P[s].rd[tyx]));
  const u={id:G.nid++,s,k:key,ty:TYI[key.split('_')[1]]??0,S,x,hp,max:hp,st:"walk",an:{n:"walk",f:0,t:0,on:true},dying:false,dieT:-1,pos:null};setPos(u,"walk");G.U.push(u);
  G.P[s].aura=1;ev({t:"aura",s});return u}
 function setPos(u,state){const p=u.S.pos[state]||[0,0];u.pos=[u.s?-p[0]:p[0],p[1]]}
@@ -74,7 +74,7 @@ function move(u){const dir=u.s?-1:1,hw=u.S.col[0]/2,front=u.x+dir*hw;let dx=u.S.
  for(const v of G.U){if(v===u||v.dying)continue;if((v.x-u.x)*dir<=0)continue;const near=v.x-dir*v.S.col[0]/2,gap=(near-front)*dir;if(gap<-.01)continue;if(gap<dx)dx=Math.max(0,gap)}
  u.x+=dir*dx}
 function siege(){return BAL.siegeT&&G.t>BAL.siegeT?1+(G.t-BAL.siegeT)/BAL.siegeR:1}
-function damage(h,d,u){if(!h)return;d*=rv();if(h.base!==undefined){const b=G.P[h.base].base;d*=siege();if(u)d*=BAL.bdm[Math.min(2,u.ty)];b.hp-=d;if(BAL.gran){const pp=G.P[h.base];b.akd=(b.akd||0)+d;const thr=b.max*.15;while(pp.ak>0&&b.akd>=thr){b.akd-=thr;pp.ak--;ev({t:"farmlost",s:h.base})}}if(u&&(BAL.baseGold||BAL.baseXp)){const k=1-h.base;G.P[k].money+=d*BAL.baseGold;G.P[k].exp+=d*BAL.baseXp}if(b.hp<=0&&G.ph==="play"){G.ph="end";G.win=1-h.base;ev({t:"end",w:G.win})}}else if(h.u&&h.enemy){if(u){if(BAL.ctr)d*=BAL.ctr[u.ty][h.u.ty];if(BAL.bk)d*=1+BAL.bk*G.P[u.s].bkl[Math.min(2,u.ty)];if(BAL.tech)d*=1+BAL.rBonus*G.P[u.s].rl[Math.min(2,u.ty)];if(BAL.combo&&comboOn(u))d*=1+BAL.combo;h.u.lh="u";h.u.lt=Math.min(2,u.ty)}h.u.hp-=d}}
+function damage(h,d,u){if(!h)return;d*=rv();if(h.base!==undefined){const b=G.P[h.base].base;d*=siege();if(u)d*=BAL.bdm[Math.min(2,u.ty)];b.hp-=d;if(BAL.gran){const pp=G.P[h.base];b.akd=(b.akd||0)+d;const thr=b.max*.15;while(pp.ak>0&&b.akd>=thr){b.akd-=thr;pp.ak--;ev({t:"farmlost",s:h.base})}}if(u&&(BAL.baseGold||BAL.baseXp)){const k=1-h.base;G.P[k].money+=d*BAL.baseGold;G.P[k].exp+=d*BAL.baseXp}if(b.hp<=0&&G.ph==="play"){G.ph="end";G.win=1-h.base;ev({t:"end",w:G.win})}}else if(h.u&&h.enemy){if(u){if(BAL.ctr)d*=BAL.ctr[u.ty][h.u.ty];if(BAL.bk)d*=1+BAL.bk*G.P[u.s].bkl[Math.min(2,u.ty)];if(BAL.tech)d*=1+BAL.rBonus*G.P[u.s].ra[Math.min(2,u.ty)];if(BAL.combo&&comboOn(u))d*=1+BAL.combo;h.u.lh="u";h.u.lt=Math.min(2,u.ty)}h.u.hp-=d}}
 function usfx(u,name){const p=u.S.sfx[name];if(p)ev({t:"snd",p,x:u.x,ch:u.id*8+(name.length%8)})}
 function frameChecks(u,fn,targetFor){const list=u.S.frames[fn];if(!list)return;for(const e of list){if(e.a&&e.a!==u.an.n)continue;if(u.an.f!==e.f)continue;
  if(e.k==="dmg")damage(targetFor(e.r),u.S.dmg,u);else if(e.k==="sfx"&&e.s){if(u._snd!==G.tick-1||u._sndf!==e.f)usfx(u,e.s);u._snd=G.tick;u._sndf=e.f}}}
@@ -110,8 +110,8 @@ function queueTick(s){const p=G.P[s];
  else if(p.queue.length&&p.loading&&p.loadFinish&&!spawnBlocked(s))trySpawnQ(s)}
 function trySpawnQ(s){const p=G.P[s];if(!spawnBlocked(s)){const[type,,stage]=p.queue[0];spawnUnit(s,stage+"_"+type,s===0?SPAWNX[0]:(G.mode==="ai"?1874:SPAWNX[1]));p.tw=0;p.loading=false;p.queue.shift();p.loadFinish=false}else p.loadFinish=true}
 const CMD={
- school(s){const p=G.P[s];if(!BAL.tech||p.sch)return"Max";const c=Math.round(BAL.schCost*ERASC[p.stage]);if(p.money<c)return"Not enough money!";p.money-=c;p.sch=1;if(G.stat)G.stat[s].eco+=c;ev({t:"build",s,k:"school"});return true},
- research(s,ty){const p=G.P[s];if(!BAL.tech||!p.sch||p.rl[ty]>=BAL.rMax||p.rl[0]+p.rl[1]+p.rl[2]>=BAL.rMaxTot)return"Max";const c=Math.round(BAL.rCost*XS[p.stage]*(p.rl[ty]+1));if(p.exp<c)return"Not enough XP!";p.exp-=c;p.rl[ty]++;ev({t:"build",s,k:"research",ty});return true},
+ school(s){const p=G.P[s];if(!BAL.tech||p.sch>=BAL.schMax)return"Max";const c=Math.round(BAL.schCost*ERASC[p.stage]*Math.pow(BAL.schStep,p.sch));if(p.money<c)return"Not enough money!";p.money-=c;p.sch++;if(G.stat)G.stat[s].eco+=c;ev({t:"build",s,k:"school"});return true},
+ research(s,ty,kd=0){const p=G.P[s];if(!BAL.tech||!p.sch)return"Max";const L=kd?p.rd:p.ra;if(L[ty]>=BAL.rMax)return"Max";if(p.rg[p.stage]>=p.sch)return"Volgende generatie weer";const c=Math.round(BAL.rCost*XS[p.stage]*(L[ty]+1));if(p.exp<c)return"Not enough XP!";p.exp-=c;L[ty]++;p.rl[ty]=p.ra[ty]+p.rd[ty];p.rg[p.stage]++;ev({t:"build",s,k:"research",ty});return true},
  akker(s){const p=G.P[s];if(!BAL.gran||p.ak>=BAL.akMax)return"Max";const c=Math.round(BAL.akCost*ERASC[p.stage]*(1+BAL.akStep*p.ak));if(p.money<c)return"Not enough money!";p.money-=c;p.ak++;if(G.stat)G.stat[s].eco+=c;ev({t:"build",s,k:"akker"});return true},
  haven(s){const p=G.P[s];if(!BAL.dual||!BAL.trade||p.hav)return"Max";const c=Math.round(BAL.havCost*ERASC[p.stage]);if(p.money<c)return"Not enough money!";p.money-=c;p.hav=1;if(G.stat)G.stat[s].eco+=c;ev({t:"build",s,k:"haven"});return true},
  farmUp(s){const p=G.P[s];if(!BAL.dual||p.fl>=BAL.fuMax)return"Max";const c=Math.round(BAL.fuCost*ERASC[p.stage]*(p.fl+1));if(p.money<c)return"Not enough money!";p.money-=c;p.fl++;if(G.stat)G.stat[s].eco+=c;ev({t:"build",s,k:"farmUp"});return true},
@@ -119,7 +119,7 @@ const CMD={
  farm(s){const p=G.P[s];if(!BAL.farm||p.farms>=BAL.fMax)return"Max";const c=Math.round(BAL.fCost*ERASC[p.stage]*(1+BAL.fStep*p.farms));if(p.money<c)return"Not enough money!";p.money-=c;p.farms++;if(G.stat)G.stat[s].eco+=c;ev({t:"build",s,k:"farm"});return true},
  upg(s,ty){const p=G.P[s];if(!BAL.bk||p.bkl[ty]>=BAL.bkMax)return"Max";const c=Math.round(BAL.bkCost*ERASC[p.stage]*(p.bkl[ty]+1));if(p.money<c)return"Not enough money!";p.money-=c;p.bkl[ty]++;if(G.stat)G.stat[s].eco+=c;ev({t:"build",s,k:"upg",ty});return true},
  unit(s,i){const p=G.P[s],ag=AGES[p.stage];if(i===3){if(p.stage!==4)return"";if((BAL.dual?p.fd:p.money)>=SUPERCOST*BAL.supc&&p.queue.length<5){if(BAL.dual)p.fd-=SUPERCOST*BAL.supc;else p.money-=SUPERCOST*BAL.supc;p.queue.push(["super_soldier",10,ag]);return true}return"Not enough money!"}
-  const c=UCOST[ag][i];if(BAL.dual){const tg=p.hav&&BAL.trade?Math.max(0,c-p.fd)*BAL.trade:0;if(p.fd>=c||(tg>0&&p.money>=tg)){if(p.queue.length<5){if(p.fd>=c)p.fd-=c;else{p.money-=tg;p.fd=0}if(G.stat)G.stat[s].ut[i]+=c;p.queue.push([UTYPES[i],TRAIN[UTYPES[i]]*BAL.train,ag]);return true}return false}return"Not enough food!"}
+  const c=Math.round(UCOST[ag][i]*(BAL.tech&&p.ra?1+BAL.rCostUp*(p.ra[i]+p.rd[i]):1));if(BAL.dual){const tg=p.hav&&BAL.trade?Math.max(0,c-p.fd)*BAL.trade:0;if(p.fd>=c||(tg>0&&p.money>=tg)){if(p.queue.length<5){if(p.fd>=c)p.fd-=c;else{p.money-=tg;p.fd=0}if(G.stat)G.stat[s].ut[i]+=c;p.queue.push([UTYPES[i],TRAIN[UTYPES[i]]*BAL.train,ag]);return true}return false}return"Not enough food!"}
   const gu=BAL.gran?Math.min(p.gr,c):0,gc=(c-gu)*(BAL.gran?BAL.gmarg:1);if(p.money>=gc){if(p.queue.length<5){p.gr-=gu;p.money-=gc;if(G.stat)G.stat[s].gu+=gu;if(G.stat)G.stat[s].ut[i]+=c;p.queue.push([UTYPES[i],TRAIN[UTYPES[i]]*BAL.train,ag]);return true}return false}return"Not enough money!"},
  turret(s,tier,slot){const p=G.P[s],ag=AGES[p.stage],c=TPRICE[ag][tier-1];if(p.base.slots[slot]!==0)return false;if(p.money<c)return"Not enough money!";p.money-=c;if(G.stat)G.stat[s].tspend+=c;placeTurret(s,slot,ag+"_"+tier);return true},
  sell(s,slot){const b=G.P[s].base,t=b.tur[slot];if(!t||b.slots[slot]!==1)return false;const[ag,n]=t.k.split("_");G.P[s].money+=Math.floor(TPRICE[ag][n-1]/2);b.tur[slot]=null;b.slots[slot]=0;return true},
@@ -194,7 +194,7 @@ function step(){if(G.ph!=="play"||G.paused)return;G.tick++;G.t+=DT;
  borderTick();
  for(let s=0;s<2;s++){const p=G.P[s];queueTick(s);if(p.spCd>0){let rt=1;if(BAL.spAct){let f=0;for(const u of G.U)if(u.s===s&&!u.dying){const pr=progX(s,u.x);if(pr>f)f=pr}rt=1-BAL.spAct+BAL.spAct*Math.min(1,2*f)}p.spCd=Math.max(0,p.spCd-DT*rt)}
   if(G.stat)G.stat[s].tS[p.stage]+=DT;
-  if(p.sch){const x=BAL.schRate*XS[p.stage]/60*DT;p.exp+=x;if(G.stat)G.stat[s].xs=(G.stat[s].xs||0)+x/XS[p.stage]}
+  if(p.sch){const x=BAL.schRate*p.sch*XS[p.stage]/60*DT;p.exp+=x;if(G.stat)G.stat[s].xs=(G.stat[s].xs||0)+x/XS[p.stage]}
   if(BAL.gran){const add=p.ak*BAL.grInc*ERASC[p.stage]*DT;p.gr+=add-p.gr*BAL.grDecay*DT;if(G.stat){G.stat[s].gp+=add;G.stat[s].gpS[p.stage]+=add/ERASC[p.stage]}}
   if(BAL.dual){const cap=BAL.fCapD*ERASC[p.stage];if(p.fd<cap)p.fd=Math.min(cap,p.fd+BAL.fBase*(1+BAL.fUp*p.fl)*ERASC[p.stage]*DT)}
   if(p.farms&&!(BAL.fFull&&p.money>=BAL.fFull*ERASC[p.stage])){let f=1;if(BAL.fDis&&G.U.some(u=>u.s!==s&&!u.dying&&!(s===0?u.x>MIRROR/2:u.x<MIRROR/2)))f=1-BAL.fDis;p.money+=p.farms*BAL.fInc*ERASC[p.stage]*f*DT}

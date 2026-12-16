@@ -49,10 +49,11 @@ In het hoofdmenu kies je de regels. De host bepaalt welke regels gelden in een o
 
 Derde keuze in het hoofdmenu. Dit is de 1v1-balans met een school en onderzoek:
 
-- **School:** knop rechtsboven in het menu. Kost goud (300 in de steentijd, schaalt mee per generatie) en levert een beetje XP per seconde op.
-- **Onderzoek:** na de school opent dezelfde knop het onderzoeksmenu. Melee, range of tank krijgen +7% levens en schade per niveau. Onderzoek kost XP (een kwart van de volgende evolutie per niveau), dus je kiest tussen evolueren en onderzoeken. Maximaal 3 niveaus per type en 4 in totaal: je moet kiezen waarin je je specialiseert.
-- **Schoolbord:** bij beide bases staat een bordje met de onderzoeksniveaus (M, R, T), zodat je ziet wat je tegenstander doet.
-- **Goud:** de economie verandert niet. Goud per generatie is gelijk aan de 1v1-balans.
+- **School:** knop rechtsboven in het menu. Kost goud (300 in de steentijd, schaalt mee per generatie) en levert een beetje XP per seconde op. Niveau 2 kost 2,5× zoveel.
+- **Onderzoek per generatie:** schoolniveau 1 geeft 1 onderzoek per generatie, niveau 2 geeft er 2.
+- **Aanval of verdediging:** per type eenheid kies je aanval (+10% schade) of verdediging (+10% levens), elk maximaal 3 niveaus. Onderzoek kost XP (een kwart van de volgende evolutie per niveau), dus je kiest tussen evolueren en onderzoeken.
+- **Betere eenheden zijn duurder:** +4% goud per onderzoeksniveau van dat type.
+- **Schoolbord:** bij beide bases (geel = aanval, blauw = verdediging), zodat je ziet wat je tegenstander doet.
 
 **Tegen de computer:** bij beide 1v1-regelsets speelt de computer met dezelfde bot als in het balanslab, inclusief special en akkers. Per potje kiest hij een strategie uit de optimale mix; welke dat is, zie je in het pauzemenu.
 

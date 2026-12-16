@@ -68,9 +68,9 @@ function drawBase(s,p){const ag=AGES[p.stage],b=p.base;c.save();c.translate(BASE
  c.restore();
  const sbx=me?MIRROR-BASEX[s]:BASEX[s],lx=sbx<1000?sbx-68:sbx+48;wtext(String(Math.round(b.hp)),me?MIRROR-lx:lx,BASEY-405,18,"#d10000",{shadow:false})}
 /* eigen getekend schoolbord bij de basis: toont of er een school is en de onderzoeksniveaus */
-function drawTechBoard(s,p){if(!p.sch)return;const rl=p.rl||[0,0,0],x0=300,x=s?MIRROR-x0-70:x0,y=GY-70;
- c.fillStyle="#5b3d1c";c.fillRect(x+33,y+40,4,34);c.fillStyle="#3b4a2f";c.fillRect(x,y,70,42);c.strokeStyle="#8a6a3a";c.lineWidth=3;c.strokeRect(x,y,70,42);
- ["M","R","T"].forEach((n,i)=>{c.fillStyle="#e9e3cf";c.font="12px sans-serif";c.fillText(n,x+6,y+12+i*12);for(let k=0;k<3;k++){c.fillStyle=k<rl[i]?"#e9c046":"rgba(255,255,255,.18)";c.fillRect(x+20+k*15,y+4+i*12,12,8)}})}
+function drawTechBoard(s,p){if(!p.sch)return;const ra=p.ra||[0,0,0],rd=p.rd||[0,0,0],x0=300,x=s?MIRROR-x0-80:x0,y=GY-74;
+ c.fillStyle="#5b3d1c";c.fillRect(x+38,y+44,4,30);c.fillStyle="#3b4a2f";c.fillRect(x,y,80,46);c.strokeStyle="#8a6a3a";c.lineWidth=3;c.strokeRect(x,y,80,46);
+ c.font="11px sans-serif";["M","R","T"].forEach((n,i)=>{c.fillStyle="#e9e3cf";c.fillText(n,x+5,y+13+i*13);for(let k=0;k<3;k++){c.fillStyle=k<ra[i]?"#f0c419":"rgba(255,255,255,.18)";c.fillRect(x+17+k*10,y+5+i*13,8,8);c.fillStyle=k<rd[i]?"#5aa0e6":"rgba(255,255,255,.18)";c.fillRect(x+49+k*10,y+5+i*13,8,8)}})}
 /* eigen getekende akkers voor de basis; kleur van het gewas wisselt per generatie */
 const FARMCOL=["#d9b54a","#c9a33a","#b8c44a","#9fbf3f","#7fd0c8"];
 function drawFarms(s,p){const n=p.ak||0;if(!n)return;for(let i=0;i<n;i++){const x0=330+i*58,x=s?MIRROR-x0-50:x0,y=GY+6;
