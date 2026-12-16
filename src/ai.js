@@ -19,12 +19,18 @@ const STYLES={
  bktank:{w:[1,.5,2],tb:.15,slots:1,upT:2,uN:3},
  push:{w:[2,1.5,1],tb:.08,slots:1},
  tankrange:{w:[.3,1.5,1.5],tb:.15,slots:1},
+ techmel:{w:[3,1,.5],tb:.15,slots:1,rT:0},
+ techrange:{w:[1,2.5,.5],tb:.15,slots:1,rT:1},
+ techtank:{w:[.5,1.2,2],tb:.15,slots:1,rT:2},
+ techmix:{w:[2,1.5,1],tb:.25,slots:2,rT:-1,sT:60},
 };
 function bot(s,p,st,sty){const ag=AGES[p.stage],C=UCOST[ag];st.spent=st.spent||[0,0];st.cnt=st.cnt||[0,0,0];
  if(p.stage<4&&p.exp>=XPN[p.stage]*(sty.evo||1)&&CMD.evolve(s)===true)return;
  const spN=BAL.spLand?G.U.filter(u=>u.s!==s&&!u.dying&&!ownLand(s,u.x)).length:nearCount(s,.5);if(p.spCd<=0&&spN>=3){CMD.special(s);return}
  const threat=nearCount(s,.45);
  if(BAL.dual&&BAL.trade&&!p.hav&&p.money>=BAL.havCost*[1,3.33,13.3,100,333][p.stage]*1.2)CMD.haven(s);
+ if(BAL.tech&&sty.rT!==undefined){if(!p.sch&&threat===0&&G.t>=(sty.sT||0)){if(CMD.school(s)===true)return;if(G.U.some(u=>u.s===s&&!u.dying)&&p.money<BAL.schCost*[1,3.33,13.3,100,333][p.stage])return}
+  if(p.sch){const ty=sty.rT<0?[0,1,2].sort((x,y)=>p.rl[x]-p.rl[y])[0]:sty.rT;if(p.rl[ty]<BAL.rMax&&p.exp>=BAL.rCost*XS[p.stage]*(p.rl[ty]+1)+(sty.rKeep?XPN[p.stage]*0:0))CMD.research(s,ty)}}
  if(BAL.dual&&threat===0){if(sty.fN&&p.fl<sty.fN&&CMD.farmUp(s)===true)return;if(sty.gN&&p.gl<sty.gN&&CMD.goldUp(s)===true)return}
  if(BAL.gran&&sty.fN&&p.ak<sty.fN&&threat===0&&G.t>=(sty.fT||0)){if(CMD.akker(s)===true)return}
  if(BAL.farm&&sty.fN&&p.farms<sty.fN&&threat===0&&G.t>=(sty.fT||0)){if(CMD.farm(s)===true)return;if(p.queue.length>0||G.U.some(u=>u.s===s&&!u.dying))return}
@@ -51,8 +57,8 @@ function bot(s,p,st,sty){const ag=AGES[p.stage],C=UCOST[ag];st.spent=st.spent||[
 
 const AIB=p=>BAL.gran?p.gr+p.money/BAL.gmarg:BAL.dual?p.fd+(p.hav&&BAL.trade?p.money/BAL.trade:0):p.money;
 function gauss(){return Math.sqrt(-2*Math.log(Math.random()||1e-9))*Math.cos(2*Math.PI*Math.random())}
-function persona(k){const b=STYLES[k];if(!NOISE)return b;return{w:b.w.map(v=>v?v*Math.exp(gauss()*.5*NOISE):0),tb:b.tb?Math.min(.9,b.tb*Math.exp(gauss()*.4*NOISE)):0,slots:b.slots,react:b.react,wait:b.wait,fN:b.fN,fT:b.fT,gN:b.gN,upT:b.upT,uN:b.uN,burst:1+Math.floor(Math.random()*4*NOISE),evo:Math.random()<.3*NOISE?1.5:1}}
-const AIMIX={gran:[["ecodef",.49],["eco",.31],["ecolate",.2]],bal:[["push",.56],["wait",.28],["range",.16]]};
-const AINAME={push:"steeds aanvallen",wait:"afwachten, dan grote golf",range:"veel range",ecodef:"akkers + torens",eco:"akkers + leger",ecolate:"eerst leger, later akkers",tankrange:"tanks + range",hybrid:"leger + torens"};
+function persona(k){const b=STYLES[k];if(!NOISE)return b;return{w:b.w.map(v=>v?v*Math.exp(gauss()*.5*NOISE):0),tb:b.tb?Math.min(.9,b.tb*Math.exp(gauss()*.4*NOISE)):0,slots:b.slots,react:b.react,wait:b.wait,fN:b.fN,fT:b.fT,gN:b.gN,upT:b.upT,uN:b.uN,rT:b.rT,sT:b.sT,burst:1+Math.floor(Math.random()*4*NOISE),evo:Math.random()<.3*NOISE?1.5:1}}
+const AIMIX={tech:[["techmix",.34],["push",.33],["range",.33]],gran:[["ecodef",.49],["eco",.31],["ecolate",.2]],bal:[["push",.56],["wait",.28],["range",.16]]};
+const AINAME={techmix:"leger + torens + onderzoek",push:"steeds aanvallen",wait:"afwachten, dan grote golf",range:"veel range",ecodef:"akkers + torens",eco:"akkers + leger",ecolate:"eerst leger, later akkers",tankrange:"tanks + range",hybrid:"leger + torens"};
 function newBotAI(){const mx=AIMIX[RULES]||AIMIX.bal;let r=Math.random(),k=mx[0][0];for(const[n,w]of mx){if(r<w){k=n;break}r-=w}return{bot:1,style:k,st:{},P:persona(k),next:.25}}
 function botAITick(){const a=G.ai;if(G.t>=a.next){a.next=G.t+.4+Math.random()*.3;bot(1,G.P[1],a.st,a.P)}}

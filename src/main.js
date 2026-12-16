@@ -30,7 +30,7 @@ $("dirin").addEventListener("change",e=>{const fs=[...e.target.files];if(fs.leng
 function showMenu(){screen="menu";netLeave();G=null;AU.menuMusic();
  overlay(`<h1>Tijdperkoorlog</h1><p>Speel tegen de computer of 1v1 online tegen een vriend.</p>
  <div class="row" id="dif">${["Normal","Harder","Impossible"].map((n,i)=>`<button class="btn${i===diff?" sel":""}" data-d="${i}">${n}</button>`).join("")}</div>
- <div class="row" id="rul">${[["orig","Origineel"],["bal","1v1-balans"],["gran","1v1 + graanschuur"]].map(([k,n])=>`<button class="btn${k===rules?" sel":""}" data-r="${k}">${n}</button>`).join("")}</div>
+ <div class="row" id="rul">${[["orig","Origineel"],["bal","1v1-balans"],["tech","1v1 + school"]].map(([k,n])=>`<button class="btn${k===rules?" sel":""}" data-r="${k}">${n}</button>`).join("")}</div>
  <button class="btn main" id="ai">Speel tegen de computer</button>
  <div class="row"><button class="btn main" id="host">Host online potje</button></div>
  <div class="row"><input type="text" id="code" maxlength="4" placeholder="CODE" aria-label="Code van de host"><button class="btn" id="join">Doe mee</button></div>

@@ -14,7 +14,8 @@ const SLOTPRICE=[0,1000,3000,7500,Infinity];
 const SUPERCOST=150000,SPCD=100;
 const DIFHP=[1,1.25,1.5];
 /* balans-instellingen voor 1v1 (0 = origineel gedrag) */
-const BAL={terr:0,baseGold:0,baseXp:0,defRew:1,atkRew:1,spcd:1,siegeT:0,siegeR:120,war:0,wave:0,sdT:0,sdRate:0,var:0,crit:0,inc:0,bhp:1,train:1,spdmg:1,m0:175,ctr:null,combo:0,comboR:220,spdm:1,spst:[1,1,1,1,1],rewst:[1,1,1,1,1],bord:0,bs:1,fT:2,fR:250,tinc:0,spLand:0,spDeath:0,turLand:0,tup:0,locGold:1,bounty:0,rwPos:0,tct:[1,1,1],bdm:[1,1,1],spRes:1,spAct:0,farm:0,fCost:200,fInc:2,fMax:3,fStep:.5,fDis:0,bk:0,bkCost:300,bkMax:3,killRew:1,fFull:0,dual:0,fd0:175,g0:100,fBase:2,fUp:.5,fuCost:150,fuMax:3,fCapD:300,gUp:.25,guCost:200,guMax:3,trade:0,havCost:500,gran:0,grInc:1.5,grDecay:.01,akCost:150,akStep:.5,akMax:4,gmarg:1,supc:1,lastB:1};
+const BAL={terr:0,baseGold:0,baseXp:0,defRew:1,atkRew:1,spcd:1,siegeT:0,siegeR:120,war:0,wave:0,sdT:0,sdRate:0,var:0,crit:0,inc:0,bhp:1,train:1,spdmg:1,m0:175,ctr:null,combo:0,comboR:220,spdm:1,spst:[1,1,1,1,1],rewst:[1,1,1,1,1],bord:0,bs:1,fT:2,fR:250,tinc:0,spLand:0,spDeath:0,turLand:0,tup:0,locGold:1,bounty:0,rwPos:0,tct:[1,1,1],bdm:[1,1,1],spRes:1,spAct:0,farm:0,fCost:200,fInc:2,fMax:3,fStep:.5,fDis:0,bk:0,bkCost:300,bkMax:3,killRew:1,fFull:0,dual:0,fd0:175,g0:100,fBase:2,fUp:.5,fuCost:150,fuMax:3,fCapD:300,gUp:.25,guCost:200,guMax:3,trade:0,havCost:500,gran:0,grInc:1.5,grDecay:.01,akCost:150,akStep:.5,akMax:4,gmarg:1,supc:1,lastB:1,tech:0,schCost:300,schRate:.03,rCost:.25,rBonus:.1,rMax:3,rMaxTot:99};
+const XS=[4000,14000,45000,200000,400000];
 function progX(s,x){const xx=s?MIRROR-x:x;return Math.max(0,Math.min(1,(xx-SPAWNX[0])/(SPAWNX[1]-SPAWNX[0])))}
 function worth(s){let w=G.P[s].money;for(const u of G.U)if(u.s===s&&!u.dying)w+=u.S.rew||0;for(const t of G.P[s].base.tur)if(t){const[g,n]=t.k.split('_');w+=TPRICE[g][n-1]}return w}
 function ownLand(s,x){const b=G.bx??MIRROR/2;return s===0?x<=b:x>=b}
@@ -30,7 +31,7 @@ for(const f of Object.values(M.fx))for(const a of Object.values(f.anims))a.n=fra
 const rnd=(a,b)=>a+Math.random()*(b-a),rndi=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 
 let G=null;
-function newPlayer(){return{money:BAL.dual?BAL.g0:BAL.m0,exp:0,stage:0,base:{hp:500*BAL.bhp,max:500*BAL.bhp,slots:[0,-1,-1,-1],tur:[null,null,null,null]},queue:[],loading:false,loadFinish:false,tw:0,twDur:0,spCd:0,heal:0,healOn:false,aura:0,farms:0,bkl:[0,0,0],fd:BAL.dual?BAL.fd0:0,fl:0,gl:0,hav:0,gr:0,ak:0}}
+function newPlayer(){return{money:BAL.dual?BAL.g0:BAL.m0,exp:0,stage:0,base:{hp:500*BAL.bhp,max:500*BAL.bhp,slots:[0,-1,-1,-1],tur:[null,null,null,null]},queue:[],loading:false,loadFinish:false,tw:0,twDur:0,spCd:0,heal:0,healOn:false,aura:0,farms:0,bkl:[0,0,0],fd:BAL.dual?BAL.fd0:0,fl:0,gl:0,hav:0,gr:0,ak:0,sch:0,rl:[0,0,0]}}
 
 /* regelsets: "orig" = origineel, "bal" = 1v1-balans, "gran" = 1v1-balans + graanschuur en tank/range-aanpassingen */
 let RULES="orig";const ORIG={};
@@ -38,21 +39,22 @@ const BALDEF={"hp": {"cave_melee": 1, "cave_range": 1, "cave_tank": 1.2, "knight
 function setRules(r){if(!ORIG.u){ORIG.u={};for(const k in M.units)ORIG.u[k]={hp:M.units[k].hp,rew:M.units[k].rew,dmg:M.units[k].dmg};ORIG.t={};for(const k in M.turrets)ORIG.t[k]=M.turrets[k].dmg;ORIG.uc=JSON.stringify(UCOST);ORIG.tp=JSON.stringify(TPRICE)}
  for(const k in ORIG.u)Object.assign(M.units[k],ORIG.u[k]);for(const k in ORIG.t)M.turrets[k].dmg=ORIG.t[k];
  const uc=JSON.parse(ORIG.uc),tp=JSON.parse(ORIG.tp);for(const a in uc)UCOST[a]=uc[a];for(const a in tp)TPRICE[a]=tp[a];
- Object.assign(BAL,{gran:0,tct:[1,1,1],bdm:[1,1,1],bord:0,tinc:0,locGold:1,bounty:0,spDeath:0,spLand:0,turLand:0,tup:0,atkRew:1,defRew:1,spcd:1,baseXp:0,train:1,ctr:null,combo:0,spst:[1,1,1,1,1],spdm:1,m0:175,rewst:[1,1,1,1,1]});
- if(r==="bal"||r==="gran"){const D=BALDEF;for(const k in D.hp)M.units[k].hp=Math.round(M.units[k].hp*D.hp[k]);for(const k in D.dmg)M.units[k].dmg=Math.round(M.units[k].dmg*D.dmg[k]);
+ Object.assign(BAL,{tech:0,killRew:1,gran:0,tct:[1,1,1],bdm:[1,1,1],bord:0,tinc:0,locGold:1,bounty:0,spDeath:0,spLand:0,turLand:0,tup:0,atkRew:1,defRew:1,spcd:1,baseXp:0,train:1,ctr:null,combo:0,spst:[1,1,1,1,1],spdm:1,m0:175,rewst:[1,1,1,1,1]});
+ if(r==="bal"||r==="gran"||r==="tech"){const D=BALDEF;for(const k in D.hp)M.units[k].hp=Math.round(M.units[k].hp*D.hp[k]);for(const k in D.dmg)M.units[k].dmg=Math.round(M.units[k].dmg*D.dmg[k]);
   for(const a in TPRICE)TPRICE[a]=TPRICE[a].map(v=>Math.round(v*D.tp));
   Object.assign(BAL,{atkRew:1.4,defRew:.85,spcd:1.25,baseXp:D.baseXp,train:D.train,ctr:D.ctr,combo:D.combo,spst:D.spst.slice(),spdm:D.spdm,m0:D.m0,rewst:D.rewst.slice()});
+  if(r==="tech")Object.assign(BAL,{tech:1,schCost:300,schRate:.03,rCost:.25,rBonus:.07,rMax:3,rMaxTot:4});
   if(r==="gran"){for(const k in M.units){if(k.endsWith("_tank"))M.units[k].hp=Math.round(M.units[k].hp*1.12);if(k.endsWith("_range"))M.units[k].dmg=Math.round(M.units[k].dmg*.9)}
-  Object.assign(BAL,{gran:1,grInc:1,grDecay:.02,akCost:150,akStep:.5,akMax:4,tct:[1,1,.8],bdm:[1,1,1.35]})}}
- RULES=r==="bal"||r==="gran"?r:"orig"}
-function newGame(mode,diff=0,rules,ctf){if(rules&&typeof M!=='undefined'&&M.units)setRules(rules||'orig');if(ctf!==undefined){BAL.bord=ctf?3:0;BAL.tinc=ctf?1:0}G={tick:0,t:0,mode,diff,ph:"play",win:-1,nid:1,U:[],J:[],P:[newPlayer(),newPlayer()],ai:null,ev:[],evId:0,shake:[0,0]};if(mode==="ai")G.ai=(RULES!=="orig"&&typeof newBotAI!=="undefined")?newBotAI():newAI();G.stat=[0,1].map(()=>({gp:0,gu:0,kg:0,eco:0,kt:[0,0,0],ut:[0,0,0],kv:{u:0,t:0,s:0},first:-1,tspend:0,gold0:0}));}
+  Object.assign(BAL,{killRew:.75,gran:1,grInc:1,grDecay:.02,akCost:250,akStep:.5,akMax:4,tct:[1,1,.8],bdm:[1,1,1.35]})}}
+ RULES=r==="bal"||r==="gran"||r==="tech"?r:"orig"}
+function newGame(mode,diff=0,rules,ctf){if(rules&&typeof M!=='undefined'&&M.units)setRules(rules||'orig');if(ctf!==undefined){BAL.bord=ctf?3:0;BAL.tinc=ctf?1:0}G={tick:0,t:0,mode,diff,ph:"play",win:-1,nid:1,U:[],J:[],P:[newPlayer(),newPlayer()],ai:null,ev:[],evId:0,shake:[0,0]};if(mode==="ai")G.ai=(RULES!=="orig"&&typeof newBotAI!=="undefined")?newBotAI():newAI();G.stat=[0,1].map(()=>({kgS:[0,0,0,0,0],gpS:[0,0,0,0,0],tS:[0,0,0,0,0],gp:0,gu:0,kg:0,eco:0,kt:[0,0,0],ut:[0,0,0],kv:{u:0,t:0,s:0},first:-1,tspend:0,gold0:0}));}
 
 /* ---- events: geluid en beeld, lokaal afgespeeld en naar de gast gestuurd ---- */
 function ev(e){e.id=++G.evId;G.ev.push(e);if(G.ev.length>60)G.ev.shift();applyEv(e)}
 
 /* ---- eenheden ---- */
 function unitCol(u){const c=u.S.col;return[u.x-c[0]/2,u.x+c[0]/2,GY+c[2]-c[1]/2,GY+c[2]+c[1]/2]}
-function spawnUnit(s,key,x){const S=M.units[key];let hp=S.hp;if(G.mode==="ai"&&s===1)hp*=DIFHP[G.diff];const tyx=Math.min(2,TYI[key.split('_')[1]]??0);if(BAL.bk)hp=Math.round(hp*(1+BAL.bk*G.P[s].bkl[tyx]));
+function spawnUnit(s,key,x){const S=M.units[key];let hp=S.hp;if(G.mode==="ai"&&s===1)hp*=DIFHP[G.diff];const tyx=Math.min(2,TYI[key.split('_')[1]]??0);if(BAL.bk)hp=Math.round(hp*(1+BAL.bk*G.P[s].bkl[tyx]));if(BAL.tech)hp=Math.round(hp*(1+BAL.rBonus*G.P[s].rl[tyx]));
  const u={id:G.nid++,s,k:key,ty:TYI[key.split('_')[1]]??0,S,x,hp,max:hp,st:"walk",an:{n:"walk",f:0,t:0,on:true},dying:false,dieT:-1,pos:null};setPos(u,"walk");G.U.push(u);
  G.P[s].aura=1;ev({t:"aura",s});return u}
 function setPos(u,state){const p=u.S.pos[state]||[0,0];u.pos=[u.s?-p[0]:p[0],p[1]]}
@@ -72,7 +74,7 @@ function move(u){const dir=u.s?-1:1,hw=u.S.col[0]/2,front=u.x+dir*hw;let dx=u.S.
  for(const v of G.U){if(v===u||v.dying)continue;if((v.x-u.x)*dir<=0)continue;const near=v.x-dir*v.S.col[0]/2,gap=(near-front)*dir;if(gap<-.01)continue;if(gap<dx)dx=Math.max(0,gap)}
  u.x+=dir*dx}
 function siege(){return BAL.siegeT&&G.t>BAL.siegeT?1+(G.t-BAL.siegeT)/BAL.siegeR:1}
-function damage(h,d,u){if(!h)return;d*=rv();if(h.base!==undefined){const b=G.P[h.base].base;d*=siege();if(u)d*=BAL.bdm[Math.min(2,u.ty)];b.hp-=d;if(u&&(BAL.baseGold||BAL.baseXp)){const k=1-h.base;G.P[k].money+=d*BAL.baseGold;G.P[k].exp+=d*BAL.baseXp}if(b.hp<=0&&G.ph==="play"){G.ph="end";G.win=1-h.base;ev({t:"end",w:G.win})}}else if(h.u&&h.enemy){if(u){if(BAL.ctr)d*=BAL.ctr[u.ty][h.u.ty];if(BAL.bk)d*=1+BAL.bk*G.P[u.s].bkl[Math.min(2,u.ty)];if(BAL.combo&&comboOn(u))d*=1+BAL.combo;h.u.lh="u";h.u.lt=Math.min(2,u.ty)}h.u.hp-=d}}
+function damage(h,d,u){if(!h)return;d*=rv();if(h.base!==undefined){const b=G.P[h.base].base;d*=siege();if(u)d*=BAL.bdm[Math.min(2,u.ty)];b.hp-=d;if(BAL.gran){const pp=G.P[h.base];b.akd=(b.akd||0)+d;const thr=b.max*.15;while(pp.ak>0&&b.akd>=thr){b.akd-=thr;pp.ak--;ev({t:"farmlost",s:h.base})}}if(u&&(BAL.baseGold||BAL.baseXp)){const k=1-h.base;G.P[k].money+=d*BAL.baseGold;G.P[k].exp+=d*BAL.baseXp}if(b.hp<=0&&G.ph==="play"){G.ph="end";G.win=1-h.base;ev({t:"end",w:G.win})}}else if(h.u&&h.enemy){if(u){if(BAL.ctr)d*=BAL.ctr[u.ty][h.u.ty];if(BAL.bk)d*=1+BAL.bk*G.P[u.s].bkl[Math.min(2,u.ty)];if(BAL.tech)d*=1+BAL.rBonus*G.P[u.s].rl[Math.min(2,u.ty)];if(BAL.combo&&comboOn(u))d*=1+BAL.combo;h.u.lh="u";h.u.lt=Math.min(2,u.ty)}h.u.hp-=d}}
 function usfx(u,name){const p=u.S.sfx[name];if(p)ev({t:"snd",p,x:u.x,ch:u.id*8+(name.length%8)})}
 function frameChecks(u,fn,targetFor){const list=u.S.frames[fn];if(!list)return;for(const e of list){if(e.a&&e.a!==u.an.n)continue;if(u.an.f!==e.f)continue;
  if(e.k==="dmg")damage(targetFor(e.r),u.S.dmg,u);else if(e.k==="sfx"&&e.s){if(u._snd!==G.tick-1||u._sndf!==e.f)usfx(u,e.s);u._snd=G.tick;u._sndf=e.f}}}
@@ -95,7 +97,7 @@ function unitTick(u){
  }
  if(u.hp<=0&&!u.dying){u.dying=true;setState(u,"die");const k=1-u.s,rew=S.rew*BAL.rewst[["cave","knight","medival","miltary","future"].indexOf(u.k.split('_')[0])];if(G.stat){const z=G.stat[k];z.kv[u.lh||"u"]+=S.rew;if(z.first<0)z.first=G.t}
   const ds=S.dieSfx||("audio/sfx/die_0"+rndi(1,5)+".mp3");ev({t:"snd",p:ds,x:u.x});
-  const own=BAL.bord===3?(k?MIRROR-u.x:u.x)<MIRROR/2:ownLand(k,u.x);let rm=own?BAL.defRew:BAL.atkRew;if(BAL.rwPos){const f=progX(k,u.x),g=BAL.rwPos===2?Math.sqrt(f):f;rm=BAL.defRew+(BAL.atkRew-BAL.defRew)*g}if(G.stat&&u.lt!==undefined){G.stat[k].kt[u.lt]+=S.rew}if(BAL.bord===1)G.bx+=(u.x-G.bx)*BAL.bs;if(BAL.spDeath){const vp=G.P[u.s];vp.spCd=Math.max(0,vp.spCd-BAL.spDeath*S.rew/ERASC[["cave","knight","medival","miltary","future"].indexOf(u.k.split('_')[0])]/100)}const bm=BAL.bounty?Math.max(.5,Math.min(2,Math.pow((worth(u.s)+100)/(worth(k)+100),BAL.bounty))):1,gm=(BAL.locGold?rm:1)*bm;{const kg=Math.round(rew*gm*BAL.killRew*(BAL.dual?1+BAL.gUp*G.P[k].gl:1));G.P[k].money+=kg;if(G.stat)G.stat[k].kg+=kg}if(G.stat)G.stat[k].gold0+=G.P[k].stage===0?Math.round(rew*gm):0;G.P[k].exp+=2*rew*rm;G.P[u.s].exp+=Math.floor(rew/2);if(rew>0)ev({t:"money",s:k,x:u.x+(u.s?23:-23)+0,y:GY-97,v:Math.round(rew*gm)})}
+  const own=BAL.bord===3?(k?MIRROR-u.x:u.x)<MIRROR/2:ownLand(k,u.x);let rm=own?BAL.defRew:BAL.atkRew;if(BAL.rwPos){const f=progX(k,u.x),g=BAL.rwPos===2?Math.sqrt(f):f;rm=BAL.defRew+(BAL.atkRew-BAL.defRew)*g}if(G.stat&&u.lt!==undefined){G.stat[k].kt[u.lt]+=S.rew}if(BAL.bord===1)G.bx+=(u.x-G.bx)*BAL.bs;if(BAL.spDeath){const vp=G.P[u.s];vp.spCd=Math.max(0,vp.spCd-BAL.spDeath*S.rew/ERASC[["cave","knight","medival","miltary","future"].indexOf(u.k.split('_')[0])]/100)}const bm=BAL.bounty?Math.max(.5,Math.min(2,Math.pow((worth(u.s)+100)/(worth(k)+100),BAL.bounty))):1,gm=(BAL.locGold?rm:1)*bm;{const kg=Math.round(rew*gm*BAL.killRew*(BAL.dual?1+BAL.gUp*G.P[k].gl:1));G.P[k].money+=kg;if(G.stat){G.stat[k].kg+=kg;G.stat[k].kgS[G.P[k].stage]+=kg/ERASC[G.P[k].stage]}}if(G.stat)G.stat[k].gold0+=G.P[k].stage===0?Math.round(rew*gm):0;G.P[k].exp+=2*rew*rm;if(G.stat)G.stat[k].xk=(G.stat[k].xk||0)+2*rew*rm/XS[G.P[k].stage];G.P[u.s].exp+=Math.floor(rew/2);if(rew>0)ev({t:"money",s:k,x:u.x+(u.s?23:-23)+0,y:GY-97,v:Math.round(rew*gm)})}
  advanceAnim(u,S,()=>{if(u.st==="attack"&&(u.an.n==="attack_1"||u.an.n==="attack_2"))u.an={n:"attack_"+rndi(1,2),f:0,t:0,on:true};
    if(u.st==="melee_attack"&&(u.an.n==="melee_attack_1"||u.an.n==="melee_attack_2"))u.an={n:"melee_attack_"+rndi(1,2),f:0,t:0,on:true}},
   ()=>{if(u.dying)u.dieT=1})}
@@ -108,6 +110,8 @@ function queueTick(s){const p=G.P[s];
  else if(p.queue.length&&p.loading&&p.loadFinish&&!spawnBlocked(s))trySpawnQ(s)}
 function trySpawnQ(s){const p=G.P[s];if(!spawnBlocked(s)){const[type,,stage]=p.queue[0];spawnUnit(s,stage+"_"+type,s===0?SPAWNX[0]:(G.mode==="ai"?1874:SPAWNX[1]));p.tw=0;p.loading=false;p.queue.shift();p.loadFinish=false}else p.loadFinish=true}
 const CMD={
+ school(s){const p=G.P[s];if(!BAL.tech||p.sch)return"Max";const c=Math.round(BAL.schCost*ERASC[p.stage]);if(p.money<c)return"Not enough money!";p.money-=c;p.sch=1;if(G.stat)G.stat[s].eco+=c;ev({t:"build",s,k:"school"});return true},
+ research(s,ty){const p=G.P[s];if(!BAL.tech||!p.sch||p.rl[ty]>=BAL.rMax||p.rl[0]+p.rl[1]+p.rl[2]>=BAL.rMaxTot)return"Max";const c=Math.round(BAL.rCost*XS[p.stage]*(p.rl[ty]+1));if(p.exp<c)return"Not enough XP!";p.exp-=c;p.rl[ty]++;ev({t:"build",s,k:"research",ty});return true},
  akker(s){const p=G.P[s];if(!BAL.gran||p.ak>=BAL.akMax)return"Max";const c=Math.round(BAL.akCost*ERASC[p.stage]*(1+BAL.akStep*p.ak));if(p.money<c)return"Not enough money!";p.money-=c;p.ak++;if(G.stat)G.stat[s].eco+=c;ev({t:"build",s,k:"akker"});return true},
  haven(s){const p=G.P[s];if(!BAL.dual||!BAL.trade||p.hav)return"Max";const c=Math.round(BAL.havCost*ERASC[p.stage]);if(p.money<c)return"Not enough money!";p.money-=c;p.hav=1;if(G.stat)G.stat[s].eco+=c;ev({t:"build",s,k:"haven"});return true},
  farmUp(s){const p=G.P[s];if(!BAL.dual||p.fl>=BAL.fuMax)return"Max";const c=Math.round(BAL.fuCost*ERASC[p.stage]*(p.fl+1));if(p.money<c)return"Not enough money!";p.money-=c;p.fl++;if(G.stat)G.stat[s].eco+=c;ev({t:"build",s,k:"farmUp"});return true},
@@ -189,7 +193,9 @@ function step(){if(G.ph!=="play"||G.paused)return;G.tick++;G.t+=DT;
  if(BAL.wave&&G.t>=(G.nextWave??BAL.wave)){G.nextWave=(G.nextWave??BAL.wave)+BAL.wave;for(let s=0;s<2;s++){const p=G.P[s],ag=AGES[p.stage];for(const ty of["melee","range"])if(p.queue.length<5)p.queue.push([ty,TRAIN[ty],ag]);ev({t:"wave",s})}}
  borderTick();
  for(let s=0;s<2;s++){const p=G.P[s];queueTick(s);if(p.spCd>0){let rt=1;if(BAL.spAct){let f=0;for(const u of G.U)if(u.s===s&&!u.dying){const pr=progX(s,u.x);if(pr>f)f=pr}rt=1-BAL.spAct+BAL.spAct*Math.min(1,2*f)}p.spCd=Math.max(0,p.spCd-DT*rt)}
-  if(BAL.gran){const add=p.ak*BAL.grInc*ERASC[p.stage]*DT;p.gr+=add-p.gr*BAL.grDecay*DT;if(G.stat)G.stat[s].gp+=add}
+  if(G.stat)G.stat[s].tS[p.stage]+=DT;
+  if(p.sch){const x=BAL.schRate*XS[p.stage]/60*DT;p.exp+=x;if(G.stat)G.stat[s].xs=(G.stat[s].xs||0)+x/XS[p.stage]}
+  if(BAL.gran){const add=p.ak*BAL.grInc*ERASC[p.stage]*DT;p.gr+=add-p.gr*BAL.grDecay*DT;if(G.stat){G.stat[s].gp+=add;G.stat[s].gpS[p.stage]+=add/ERASC[p.stage]}}
   if(BAL.dual){const cap=BAL.fCapD*ERASC[p.stage];if(p.fd<cap)p.fd=Math.min(cap,p.fd+BAL.fBase*(1+BAL.fUp*p.fl)*ERASC[p.stage]*DT)}
   if(p.farms&&!(BAL.fFull&&p.money>=BAL.fFull*ERASC[p.stage])){let f=1;if(BAL.fDis&&G.U.some(u=>u.s!==s&&!u.dying&&!(s===0?u.x>MIRROR/2:u.x<MIRROR/2)))f=1-BAL.fDis;p.money+=p.farms*BAL.fInc*ERASC[p.stage]*f*DT}
   if(BAL.tinc){const f=s===0?(G.bx-SPAWNX[0])/(SPAWNX[1]-SPAWNX[0]):(SPAWNX[1]-G.bx)/(SPAWNX[1]-SPAWNX[0]);p.money+=BAL.tinc*ERASC[p.stage]*Math.max(0,Math.min(1,f))*DT}

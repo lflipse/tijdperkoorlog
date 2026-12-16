@@ -45,14 +45,14 @@ In het hoofdmenu kies je de regels. De host bepaalt welke regels gelden in een o
 - Aanvallen loont een beetje: een dode op de helft van de tegenstander levert 1,4× goud en XP op, een dode op je eigen helft 0,85×. Bewust mild, zodat wie achterstaat nog kan terugkomen.
 - Special: 1,25× zo lang wachten tot je hem weer kunt gebruiken.
 
-## Regels: 1v1 + graanschuur (experimenteel)
+## Regels: 1v1 + school (experimenteel)
 
-Derde keuze in het hoofdmenu. Dit is de 1v1-balans met deze toevoegingen:
+Derde keuze in het hoofdmenu. Dit is de 1v1-balans met een school en onderzoek:
 
-- **Akkers:** knop linksboven, maximaal 4. Een akker kost goud (150 in de steentijd, elke volgende 50% duurder, per generatie meeschalend) en levert graan op.
-- **Graan:** betaalt eerst je eenheden; de rest gaat van je goud. Elke seconde bederft 2% van de voorraad, dus oppotten heeft geen zin.
-- **Tanks:** 12% meer levens, krijgen 20% minder schade van torens en doen 35% meer schade aan de basis.
-- **Range:** doet 10% minder schade.
+- **School:** knop rechtsboven in het menu. Kost goud (300 in de steentijd, schaalt mee per generatie) en levert een beetje XP per seconde op.
+- **Onderzoek:** na de school opent dezelfde knop het onderzoeksmenu. Melee, range of tank krijgen +7% levens en schade per niveau. Onderzoek kost XP (een kwart van de volgende evolutie per niveau), dus je kiest tussen evolueren en onderzoeken. Maximaal 3 niveaus per type en 4 in totaal: je moet kiezen waarin je je specialiseert.
+- **Schoolbord:** bij beide bases staat een bordje met de onderzoeksniveaus (M, R, T), zodat je ziet wat je tegenstander doet.
+- **Goud:** de economie verandert niet. Goud per generatie is gelijk aan de 1v1-balans.
 
 **Tegen de computer:** bij beide 1v1-regelsets speelt de computer met dezelfde bot als in het balanslab, inclusief special en akkers. Per potje kiest hij een strategie uit de optimale mix; welke dat is, zie je in het pauzemenu.
 

@@ -8,15 +8,15 @@ function imgC(key,cx,cy,s){const a=A.get(key);if(!a)return false;const f=a.fr[0]
 function fitRect(key,x,y,w,h){const sz=imgSize(key);if(!sz)return;const ar=sz[0]/sz[1];let dw=w,dh=w/ar;if(dh>h){dh=h;dw=h*ar}img(key,x+(w-dw)/2,y+(h-dh)/2,dw,dh)}
 function inR(p,x,y,w,h){return p[0]>=x&&p[0]<x+w&&p[1]>=y&&p[1]<y+h}
 function btnAt(p,V){const P=V.P[me];
- if(UI.mode==="root"){for(let i=0;i<5;i++)if(inR(p,RB[i],40,68,68))return"r"+i}
+ if(UI.mode==="root"){for(let i=0;i<5;i++)if(inR(p,RB[i],40,68,68))return"r"+i;if(RULES==="gran"&&inR(p,653,40,68,68))return"ak";if(RULES==="tech"&&inR(p,653,40,68,68))return"sc"}
+ if(UI.mode==="research"){for(let i=0;i<3;i++)if(inR(p,UB[i],40,68,68))return"x"+i;if(inR(p,BACK,40,68,68))return"back"}
  if(UI.mode==="units"){for(let i=0;i<4;i++)if(inR(p,UB[i],40,68,68))return"u"+i;if(inR(p,BACK,40,68,68))return"back"}
  if(UI.mode==="turret"){for(let i=0;i<3;i++)if(inR(p,UB[i],40,68,68))return"t"+i;if(inR(p,BACK,40,68,68))return"back"}
  if(UI.mode==="buy"||UI.mode==="sell"){if(inR(p,750,11,380,90))return"cancel"}
  if(inR(p,1027,145,113,50))return"sp";
- if(RULES==="gran"&&inR(p,12,86,128,32))return"ak";
  return null}
 function btnDisabled(id,V){const P=V.P[me];if(id==="sp")return P.spCd>0;if(id==="u3")return P.stage!==4;if(id==="r4")return P.stage>=4;return false}
-function hoverText(id,V){const P=V.P[me],ag=AGES[P.stage];if(id==="ak"){if((P.ak||0)>=BAL.akMax)return["r","Alle akkers gebouwd"];return["r","Akker: "+akPrice(P)+" goud, +"+Math.round(BAL.grInc*ERASC[P.stage]*10)/10+" graan/s"]}
+function hoverText(id,V){const P=V.P[me],ag=AGES[P.stage];if(id==="sc")return["r",P.sch?"Onderzoek kiezen":"School: "+Math.round(BAL.schCost*ERASC[P.stage])+" goud, levert XP en onderzoek"];if(id&&id[0]==="x"){const i=+id[1],rl=P.rl||[0,0,0],tot=rl[0]+rl[1]+rl[2];if(rl[i]>=BAL.rMax||tot>=BAL.rMaxTot)return["r","Maximaal onderzocht"];return["r",["Melee","Range","Tank"][i]+" +"+Math.round(BAL.rBonus*100)+"% levens en schade: "+Math.round(BAL.rCost*XS[P.stage]*(rl[i]+1))+" XP"]}if(id==="ak"){if((P.ak||0)>=BAL.akMax)return["r","Alle akkers gebouwd"];return["r","Akker: "+akPrice(P)+" goud, +"+Math.round(BAL.grInc*ERASC[P.stage]*10)/10+" graan/s"]}
  switch(id){case"r0":return["r","Train units menu"];case"r1":return["r","Build turrets menu"];case"r2":return["r","Sell a turret"];
   case"r3":{const n=P.base.slots.filter(v=>v>=0).length,pr=SLOTPRICE[n];return["r",pr===Infinity?"Cannot add any more turret spots":`$${pr} - Add a turret spot`]}
   case"r4":return["r",XPN[P.stage]===Infinity?"Already at max age!":`${XPN[P.stage]} Xp - Evolve to next age`];
@@ -41,7 +41,9 @@ function uiClick(p,V){if(inR(p,1102,598,42,42)){openPause();return}const id=btnA
  else if(id==="back"){UI.mode="root";UI.unitLabel=""}
  else if(id==="cancel"){UI.mode=UI.mode==="buy"?"turret":"root";UI.ghost=null}
  else if(id==="sp")sendCmd("special")
- else if(id==="ak")sendCmd("akker")}
+ else if(id==="ak")sendCmd("akker")
+ else if(id==="sc"){if(!P.sch)sendCmd("school");else UI.mode="research"}
+ else if(id[0]==="x")sendCmd("research",+id[1])}
 /* controleer lokaal (voor directe tekst) en stuur door */
 function localCheck(cmd,V,arg){const P=V.P[me];
  if(cmd==="unit"){const ag=AGES[P.stage];if(arg===3){if(P.money>=SUPERCOST&&P.queue.length<5){sendCmd("unit",3);return true}return"Not enough money!"}if(P.money>=UCOST[ag][arg]){if(P.queue.length<5)sendCmd("unit",arg);return true}return"Not enough money!"}
@@ -79,6 +81,7 @@ function drawUI(V){const P=V.P[me];
  else if(hov==="sp"){c.fillStyle="rgba(255,255,255,.15)";c.fillRect(1027,145,113,50)}
  // akker en graanschuur (alleen bij 1v1 + graanschuur)
  if(RULES==="gran")drawGranary(P,hov==="ak");
+ if(RULES==="tech")drawSchool(P,hov);
  // menuknop rechtsonder
  const mh=UI.inside&&inR(UI.mouse,1102,598,42,42);c.fillStyle=mh?"rgba(60,40,20,.95)":"rgba(40,25,10,.8)";c.beginPath();c.roundRect(1102,598,42,42,8);c.fill();c.strokeStyle="#e8c27a";c.lineWidth=2;c.stroke();
  c.fillStyle="#f2e6c9";for(let i=0;i<3;i++)c.fillRect(1113,608+i*9,20,4)}
@@ -104,10 +107,19 @@ function uiFrame(dt,V){
  UI.hoverUnit=-1;if(UI.inside){const[mx,my]=mouseWorld();for(const u of V.U){if(u.dying)continue;const col=M.units[u.k].col;if(mx>=u.x-col[0]/2&&mx<=u.x+col[0]/2&&my>=GY+col[2]-col[1]/2&&my<=GY+col[2]+col[1]/2){UI.hoverUnit=u.id;break}}}}
 
 function akPrice(P){return Math.round(BAL.akCost*ERASC[P.stage]*(1+BAL.akStep*(P.ak||0)))}
-function drawGranary(P,h){const x=12,y=86,full=(P.ak||0)>=BAL.akMax;
- c.fillStyle=h&&!full?"rgba(70,48,22,.95)":"rgba(45,30,12,.82)";c.beginPath();c.roundRect(x,y,128,32,7);c.fill();c.strokeStyle="#e8c27a";c.lineWidth=1.5;c.stroke();
- c.save();c.translate(x+16,y+16);c.strokeStyle="#e9c046";c.lineWidth=2;for(const dx of[-5,0,5]){c.beginPath();c.moveTo(dx,11);c.lineTo(dx,-6);c.stroke();for(let k=0;k<3;k++){c.beginPath();c.ellipse(dx-2,-6+k*4,1.8,3,-.5,0,7);c.ellipse(dx+2,-6+k*4,1.8,3,.5,0,7);c.fillStyle="#e9c046";c.fill()}}c.restore();
- txt("Akker "+(P.ak||0)+"/"+BAL.akMax,x+34,y+7,14,"#f2e6c9");
- const g=Math.floor(P.gr||0);c.fillStyle="rgba(45,30,12,.82)";c.beginPath();c.roundRect(x,y+36,128,22,6);c.fill();
- const cap=Math.max(1,(P.ak||0)*BAL.grInc*ERASC[P.stage]/BAL.grDecay);c.fillStyle="#c9a33a";c.fillRect(x+3,y+39,122*Math.min(1,g/cap),16);
- txt("Graan "+g,x+64,y+39,13,"#fff",{align:"center"})}
+function drawGranary(P,h){const full=(P.ak||0)>=BAL.akMax;
+ if(UI.mode==="root"){const x=653,y=40;c.fillStyle=h&&!full?"#7a5428":"#5b3d1c";c.beginPath();c.roundRect(x,y,68,68,6);c.fill();c.strokeStyle="#e8c27a";c.lineWidth=2;c.stroke();
+  c.save();c.translate(x+34,y+30);c.strokeStyle="#e9c046";c.fillStyle="#e9c046";c.lineWidth=2.5;for(const dx of[-12,0,12]){c.beginPath();c.moveTo(dx,18);c.lineTo(dx,-8);c.stroke();for(let k=0;k<3;k++){c.beginPath();c.ellipse(dx-3,-8+k*6,2.4,4.2,-.5,0,7);c.ellipse(dx+3,-8+k*6,2.4,4.2,.5,0,7);c.fill()}}c.restore();
+  txt((P.ak||0)+"/"+BAL.akMax,x+34,y+50,13,"#f2e6c9",{align:"center"});if(full){c.fillStyle="rgba(0,0,0,.45)";c.fillRect(x,y,68,68)}}
+ const g=Math.floor(P.gr||0),x=12,y=86;c.fillStyle="rgba(45,30,12,.82)";c.beginPath();c.roundRect(x,y,128,22,6);c.fill();
+ const cap=Math.max(1,(P.ak||0)*BAL.grInc*ERASC[P.stage]/BAL.grDecay);c.fillStyle="#c9a33a";c.fillRect(x+3,y+3,122*Math.min(1,g/cap),16);
+ txt("Graan "+g,x+64,y+3,13,"#fff",{align:"center"})}
+
+function drawSchool(P,hov){const rl=P.rl||[0,0,0],tot=rl[0]+rl[1]+rl[2];
+ if(UI.mode==="root"){const x=653,y=40,h=hov==="sc";c.fillStyle=h?"#7a5428":"#5b3d1c";c.beginPath();c.roundRect(x,y,68,68,6);c.fill();c.strokeStyle="#e8c27a";c.lineWidth=2;c.stroke();
+  c.save();c.translate(x+34,y+28);c.fillStyle="#e9d9b0";c.beginPath();c.moveTo(-20,0);c.lineTo(0,-14);c.lineTo(20,0);c.closePath();c.fill();c.fillRect(-15,0,30,16);c.fillStyle="#5b3d1c";for(const dx of[-9,0,9])c.fillRect(dx-2,4,4,12);c.restore();
+  txt(P.sch?tot+"/"+BAL.rMaxTot:"School",x+34,y+50,12,"#f2e6c9",{align:"center"})}
+ if(UI.mode==="research"){c.fillStyle="#6b4423";c.fillRect(733,40,388,68);txt("Onderzoek ("+tot+"/"+BAL.rMaxTot+")",733,3,22,"#fff");
+  ["Melee","Range","Tank"].forEach((n,i)=>{const x=UB[i],h=hov==="x"+i,full=rl[i]>=BAL.rMax||tot>=BAL.rMaxTot;c.fillStyle=h&&!full?"#7a5428":"#5b3d1c";c.beginPath();c.roundRect(x,40,68,68,6);c.fill();c.strokeStyle="#e8c27a";c.lineWidth=2;c.stroke();
+   txt(n,x+34,50,14,"#f2e6c9",{align:"center"});for(let k=0;k<BAL.rMax;k++){c.fillStyle=k<rl[i]?"#e9c046":"rgba(255,255,255,.2)";c.beginPath();c.arc(x+20+k*14,86,5,0,7);c.fill()}if(full){c.fillStyle="rgba(0,0,0,.4)";c.fillRect(x,40,68,68)}});
+  const bh=hov==="back";c.fillStyle=bh?"#7a5428":"#5b3d1c";c.beginPath();c.roundRect(BACK,40,68,68,6);c.fill();c.strokeStyle="#e8c27a";c.stroke();txt("Terug",BACK+34,64,14,"#f2e6c9",{align:"center"})}}

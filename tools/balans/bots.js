@@ -18,12 +18,18 @@ const STYLES={
  bktank:{w:[1,.5,2],tb:.15,slots:1,upT:2,uN:3},
  push:{w:[2,1.5,1],tb:.08,slots:1},
  tankrange:{w:[.3,1.5,1.5],tb:.15,slots:1},
+ techmel:{w:[3,1,.5],tb:.15,slots:1,rT:0},
+ techrange:{w:[1,2.5,.5],tb:.15,slots:1,rT:1},
+ techtank:{w:[.5,1.2,2],tb:.15,slots:1,rT:2},
+ techmix:{w:[2,1.5,1],tb:.25,slots:2,rT:-1,sT:60},
 };
 function bot(s,p,st,sty){const ag=H.AGES[p.stage],C=H.UCOST[ag];st.spent=st.spent||[0,0];st.cnt=st.cnt||[0,0,0];
  if(p.stage<4&&p.exp>=H.XPN[p.stage]*(sty.evo||1)&&H.CMD.evolve(s)===true)return;
  const spN=H.BAL.spLand?H.G.U.filter(u=>u.s!==s&&!u.dying&&!H.ownLand(s,u.x)).length:nearCount(s,.5);if(p.spCd<=0&&spN>=3){H.CMD.special(s);return}
  const threat=nearCount(s,.45);
  if(H.BAL.dual&&H.BAL.trade&&!p.hav&&p.money>=H.BAL.havCost*[1,3.33,13.3,100,333][p.stage]*1.2)H.CMD.haven(s);
+ if(H.BAL.tech&&sty.rT!==undefined){if(!p.sch&&threat===0&&H.G.t>=(sty.sT||0)){if(H.CMD.school(s)===true)return;if(H.G.U.some(u=>u.s===s&&!u.dying)&&p.money<H.BAL.schCost*[1,3.33,13.3,100,333][p.stage])return}
+  if(p.sch){const ty=sty.rT<0?[0,1,2].sort((x,y)=>p.rl[x]-p.rl[y])[0]:sty.rT;if(p.rl[ty]<H.BAL.rMax&&p.exp>=H.BAL.rCost*H.XS[p.stage]*(p.rl[ty]+1)+(sty.rKeep?H.XPN[p.stage]*0:0))H.CMD.research(s,ty)}}
  if(H.BAL.dual&&threat===0){if(sty.fN&&p.fl<sty.fN&&H.CMD.farmUp(s)===true)return;if(sty.gN&&p.gl<sty.gN&&H.CMD.goldUp(s)===true)return}
  if(H.BAL.gran&&sty.fN&&p.ak<sty.fN&&threat===0&&H.G.t>=(sty.fT||0)){if(H.CMD.akker(s)===true)return}
  if(H.BAL.farm&&sty.fN&&p.farms<sty.fN&&threat===0&&H.G.t>=(sty.fT||0)){if(H.CMD.farm(s)===true)return;if(p.queue.length>0||H.G.U.some(u=>u.s===s&&!u.dying))return}
@@ -50,7 +56,7 @@ function bot(s,p,st,sty){const ag=H.AGES[p.stage],C=H.UCOST[ag];st.spent=st.spen
 const UB=p=>H.BAL.gran?p.gr+p.money/H.BAL.gmarg:H.BAL.dual?p.fd+(p.hav&&H.BAL.trade?p.money/H.BAL.trade:0):p.money;
 const NOISE=+(process.env.NOISE||0),EPS=+(process.env.EPS??0.1);
 function gauss(){return Math.sqrt(-2*Math.log(Math.random()||1e-9))*Math.cos(2*Math.PI*Math.random())}
-function persona(k){const b=STYLES[k];if(!NOISE)return b;return{w:b.w.map(v=>v?v*Math.exp(gauss()*.5*NOISE):0),tb:b.tb?Math.min(.9,b.tb*Math.exp(gauss()*.4*NOISE)):0,slots:b.slots,react:b.react,wait:b.wait,fN:b.fN,fT:b.fT,gN:b.gN,upT:b.upT,uN:b.uN,burst:1+Math.floor(Math.random()*4*NOISE),evo:Math.random()<.3*NOISE?1.5:1}}
+function persona(k){const b=STYLES[k];if(!NOISE)return b;return{w:b.w.map(v=>v?v*Math.exp(gauss()*.5*NOISE):0),tb:b.tb?Math.min(.9,b.tb*Math.exp(gauss()*.4*NOISE)):0,slots:b.slots,react:b.react,wait:b.wait,fN:b.fN,fT:b.fT,gN:b.gN,upT:b.upT,uN:b.uN,rT:b.rT,sT:b.sT,burst:1+Math.floor(Math.random()*4*NOISE),evo:Math.random()<.3*NOISE?1.5:1}}
 const BOTS={};for(const k in STYLES)BOTS[k]=(s,p,st)=>{st.P=st.P||persona(k);bot(s,p,st,st.P)};
 const POOL=['mix','hybrid','turtle','range','tank','push'];
 function lead(s){const G=H.G,w=[0,1].map(q=>G.P[q].money+G.U.filter(u=>u.s===q&&!u.dying).reduce((a,u)=>a+(u.S.rew||0),0)+G.P[q].base.tur.filter(Boolean).reduce((a,t)=>{const[g,n]=t.k.split('_');return a+H.TPRICE[g][n-1]},0));

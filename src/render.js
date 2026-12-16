@@ -39,6 +39,8 @@ function drawWorld(V){// V = weergavetoestand (lokaal G of snapshot van de host)
  // stervende eenheden achteraan
  for(const u of V.U)if(u.dying)drawUnit(u,V);
  for(let s=0;s<2;s++)drawBase(s,V.P[s]);
+ if(RULES==="gran")for(let s=0;s<2;s++)drawFarms(s,V.P[s]);
+ if(RULES==="tech")for(let s=0;s<2;s++)drawTechBoard(s,V.P[s]);
  for(const u of V.U)if(!u.dying&&u.s===1)drawUnit(u,V);
  for(const u of V.U)if(!u.dying&&u.s===0)drawUnit(u,V);
  for(let s=0;s<2;s++)for(const t of V.P[s].base.tur)if(t)drawTurret(t);
@@ -65,6 +67,15 @@ function drawBase(s,p){const ag=AGES[p.stage],b=p.base;c.save();c.translate(BASE
  c.strokeStyle="#000";c.lineWidth=2;c.strokeRect(-91,-443,21,250);
  c.restore();
  const sbx=me?MIRROR-BASEX[s]:BASEX[s],lx=sbx<1000?sbx-68:sbx+48;wtext(String(Math.round(b.hp)),me?MIRROR-lx:lx,BASEY-405,18,"#d10000",{shadow:false})}
+/* eigen getekend schoolbord bij de basis: toont of er een school is en de onderzoeksniveaus */
+function drawTechBoard(s,p){if(!p.sch)return;const rl=p.rl||[0,0,0],x0=300,x=s?MIRROR-x0-70:x0,y=GY-70;
+ c.fillStyle="#5b3d1c";c.fillRect(x+33,y+40,4,34);c.fillStyle="#3b4a2f";c.fillRect(x,y,70,42);c.strokeStyle="#8a6a3a";c.lineWidth=3;c.strokeRect(x,y,70,42);
+ ["M","R","T"].forEach((n,i)=>{c.fillStyle="#e9e3cf";c.font="12px sans-serif";c.fillText(n,x+6,y+12+i*12);for(let k=0;k<3;k++){c.fillStyle=k<rl[i]?"#e9c046":"rgba(255,255,255,.18)";c.fillRect(x+20+k*15,y+4+i*12,12,8)}})}
+/* eigen getekende akkers voor de basis; kleur van het gewas wisselt per generatie */
+const FARMCOL=["#d9b54a","#c9a33a","#b8c44a","#9fbf3f","#7fd0c8"];
+function drawFarms(s,p){const n=p.ak||0;if(!n)return;for(let i=0;i<n;i++){const x0=330+i*58,x=s?MIRROR-x0-50:x0,y=GY+6;
+ c.fillStyle="#6b4a2a";c.fillRect(x,y,50,14);c.strokeStyle=FARMCOL[p.stage];c.lineWidth=2;
+ for(let k=0;k<6;k++){const xx=x+5+k*8;c.beginPath();c.moveTo(xx,y+12);c.lineTo(xx,y-6);c.stroke();c.beginPath();c.arc(xx,y-7,2.2,0,7);c.fillStyle=FARMCOL[p.stage];c.fill()}}}
 /* per generatie dezelfde zichtbare grootte: de bronplaatjes worden per tijdperk groter */
 const VSCALE={cave:1,knight:1,medival:.75,miltary:.85,future:.76};
 function drawUnit(u,V){const S=M.units[u.k];c.save();c.translate(u.x,GY);
