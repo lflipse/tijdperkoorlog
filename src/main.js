@@ -30,7 +30,7 @@ $("dirin").addEventListener("change",e=>{const fs=[...e.target.files];if(fs.leng
 function showMenu(){screen="menu";netLeave();G=null;AU.menuMusic();
  overlay(`<h1>Tijdperkoorlog</h1><p>Speel tegen de computer of 1v1 online tegen een vriend.</p>
  <div class="row" id="dif">${["Normal","Harder","Impossible"].map((n,i)=>`<button class="btn${i===diff?" sel":""}" data-d="${i}">${n}</button>`).join("")}</div>
- <div class="row" id="rul">${[["orig","Origineel"],["bal","1v1-balans"]].map(([k,n])=>`<button class="btn${k===rules?" sel":""}" data-r="${k}">${n}</button>`).join("")}</div>
+ <div class="row" id="rul">${[["orig","Origineel"],["bal","1v1-balans"],["gran","1v1 + graanschuur"]].map(([k,n])=>`<button class="btn${k===rules?" sel":""}" data-r="${k}">${n}</button>`).join("")}</div>
  <button class="btn main" id="ai">Speel tegen de computer</button>
  <div class="row"><button class="btn main" id="host">Host online potje</button></div>
  <div class="row"><input type="text" id="code" maxlength="4" placeholder="CODE" aria-label="Code van de host"><button class="btn" id="join">Doe mee</button></div>
@@ -58,7 +58,7 @@ function ensureAges(V){if(packReady!==true||!V)return;for(const p of V.P){const 
 /* pauze- en uitgangsmenu (knop rechtsonder of Esc) */
 function openPause(){if(screen!=="game")return;screen="paused";if(G&&NET.role!=="host"&&G.mode==="ai")G.paused=true;
  const online=NET.role==="host"||NET.role==="guest";
- overlay(`<h1>${online?"Menu":"Pauze"}</h1>${online?'<p class="small">Het spel loopt door zolang je online speelt.</p>':""}
+ overlay(`<h1>${online?"Menu":"Pauze"}</h1>${online?'<p class="small">Het spel loopt door zolang je online speelt.</p>':""}${G&&G.ai&&G.ai.bot?'<p class="small">Computer speelt: '+(AINAME[G.ai.style]||G.ai.style)+'</p>':""}
  <button class="btn main" id="resume">Verder spelen</button><button class="btn" id="pmute">${AU.muted?"Geluid aan":"Geluid uit"}</button>
  <button class="btn" id="quit">Naar hoofdmenu</button>${online?'<p class="small">Als je naar het hoofdmenu gaat, stopt het potje voor jullie allebei.</p>':""}`);
  $("resume").onclick=closePause;$("pmute").onclick=()=>{AU.setMuted(!AU.muted);$("pmute").textContent=AU.muted?"Geluid aan":"Geluid uit"};$("quit").onclick=()=>{AU.stopMusic();showMenu()}}

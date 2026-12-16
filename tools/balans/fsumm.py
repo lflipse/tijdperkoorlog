@@ -24,7 +24,10 @@ def fun(f,show=True):
         for i in range(3):KT[i]+=x['kt'][i];UT[i]+=x['ut'][i]
   eff=[round(KT[i]/UT[i],2) if UT[i] else None for i in range(3)]
   ts=sorted(g['t']/60 for g in a);q=lambda pp:ts[min(len(ts)-1,int(pp*len(ts)))]
-  r=dict(eff=eff,p25=round(q(.25),1),p75=round(q(.75),1),comeback=round(100*S.mean(cb)) if cb else None,leadch=round(lc,1),pushwait=round(100*S.mean(pw)) if pw else None,cross=round(cr,1),mid=round(mid),avg={k:round(v) for k,v in avg.items()},open=round(op),med=round(med,1),first=round(first),gen1=round(gen1,1),gpm=round(gpm),spec=round(sp),turkill=round(tu),roi=round(roi,2))
+  ag=round(avg['adapt']-avg['fixed']) if 'adapt' in avg and 'fixed' in avg else None
+  sty=[v for k,v in avg.items() if k not in('adapt','fixed')]
+  TS=sum(x['tspend'] for g in a for x in g['stat']);US=sum(sum(x.get('ut',[0])) for g in a for x in g['stat'])
+  r=dict(tshare=round(100*TS/max(1,TS+US)),agency=ag,maxw=round(max(sty)),n40=sum(v>=40 for v in sty),eff=eff,p25=round(q(.25),1),p75=round(q(.75),1),comeback=round(100*S.mean(cb)) if cb else None,leadch=round(lc,1),pushwait=round(100*S.mean(pw)) if pw else None,cross=round(cr,1),mid=round(mid),avg={k:round(v) for k,v in avg.items()},open=round(op),med=round(med,1),first=round(first),gen1=round(gen1,1),gpm=round(gpm),spec=round(sp),turkill=round(tu),roi=round(roi,2))
   if show:print(json.dumps(r))
   return r
 if __name__=='__main__':

@@ -37,7 +37,7 @@ function sendCmd(name,...args){
 
 /* ---- snapshot ---- */
 function pack(){const P=G.P.map(p=>[Math.floor(p.money),Math.floor(p.exp),p.stage,Math.round(p.base.hp),p.base.max,p.base.slots,p.queue.map(q=>UTYPES.indexOf(q[0])*10+AGES.indexOf(q[2])),p.loading?1:0,p.loadFinish?1:0,p.twDur?Math.round(p.tw/p.twDur*100):0,Math.ceil(p.spCd*10),p.healOn?1:0,
-  p.base.tur.map(t=>t?[TKEYS.indexOf(t.k),t.an.n==="attack"?1:0,t.an.f,Math.round(t.rot*100)]:0)]);
+  p.base.tur.map(t=>t?[TKEYS.indexOf(t.k),t.an.n==="attack"?1:0,t.an.f,Math.round(t.rot*100)]:0),Math.floor(p.gr||0),p.ak||0]);
  const U=[];for(const u of G.U)U.push(u.id,UKEYS.indexOf(u.k),u.s,Math.round(u.x),Math.max(0,Math.round(u.hp)),Math.round(u.max),ANAMES.indexOf(u.st),ANAMES.indexOf(u.an.n),u.an.f,u.dying?1:0);
  const J=[];for(const j of G.J){const ki=PK.indexOf(j.k);if(ki<0||(j.k==="c"&&j.dead))continue;J.push([ki,Math.round(j.x),Math.round(j.y),Math.round((j.rot||0)*100),j.k==="p"||j.k==="o"?M.img_idx[j.tex]??0:(j.an?j.an.f:0),j.s,Math.round(j.vx||0),Math.round(j.vy||0)])}
  const E=G.ev.filter(e=>e.id>(NET.sentEv||0)-40).slice(-30).map(packEv);
@@ -55,7 +55,7 @@ const GV={U:[],J:[],P:null,mode:"net",ph:"play"};
 function onSnapshot(o){if(!o||typeof o!=="object")return;NET.snapAt=performance.now();if(typeof o.t==="number"){NET.hostT=o.t;NET.hostTAt=performance.now()}
  if(NET.snap&&o.g!==NET.snap.g){GV.U=[];GV.J=[];NET.evSeen=0;VIS.fx=[];UI.reset();hideOverlay()}
  NET.snap=o;if(o.ru&&o.ru!==RULES)setRules(o.ru);GV.bx=o.bx;GV.fc=o.fc;GV.cf=o.cf;GV.mode=o.mo||"net";GV.ph=o.ph;
- GV.P=o.P.map(a=>({money:a[0],exp:a[1],stage:a[2],base:{hp:a[3],max:a[4],slots:a[5],tur:a[12].map((t,i)=>t?{k:TKEYS[t[0]],s:0,an:{n:t[1]?"attack":"idle",f:t[2],t:0,on:true},rot:t[3]/100}:null)},queue:a[6].map(v=>[UTYPES[Math.floor(v/10)],0,AGES[v%10]]),loading:!!a[7],loadFinish:!!a[8],tw:a[9],twDur:100,spCd:a[10]/10,healOn:!!a[11]}));
+ GV.P=o.P.map(a=>({money:a[0],exp:a[1],stage:a[2],base:{hp:a[3],max:a[4],slots:a[5],tur:a[12].map((t,i)=>t?{k:TKEYS[t[0]],s:0,an:{n:t[1]?"attack":"idle",f:t[2],t:0,on:true},rot:t[3]/100}:null)},queue:a[6].map(v=>[UTYPES[Math.floor(v/10)],0,AGES[v%10]]),loading:!!a[7],loadFinish:!!a[8],tw:a[9],twDur:100,spCd:a[10]/10,healOn:!!a[11],gr:a[13]||0,ak:a[14]||0}));
  GV.P.forEach((p,s)=>p.base.tur.forEach((t,i)=>{if(t){t.s=s;const[x,y]=slotWorld(s,i);t.x=x;t.y=y}}));
  const old=new Map(GV.U.map(u=>[u.id,u])),U=[];const a=o.U;
  for(let i=0;i+9<a.length+0&&i<a.length;i+=10){const id=a[i],k=UKEYS[a[i+1]],s=a[i+2],x=a[i+3],st=ANAMES[a[i+6]],an=ANAMES[a[i+7]],f=a[i+8];if(!k)continue;

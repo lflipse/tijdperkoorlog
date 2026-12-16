@@ -13,9 +13,10 @@ function btnAt(p,V){const P=V.P[me];
  if(UI.mode==="turret"){for(let i=0;i<3;i++)if(inR(p,UB[i],40,68,68))return"t"+i;if(inR(p,BACK,40,68,68))return"back"}
  if(UI.mode==="buy"||UI.mode==="sell"){if(inR(p,750,11,380,90))return"cancel"}
  if(inR(p,1027,145,113,50))return"sp";
+ if(RULES==="gran"&&inR(p,12,86,128,32))return"ak";
  return null}
 function btnDisabled(id,V){const P=V.P[me];if(id==="sp")return P.spCd>0;if(id==="u3")return P.stage!==4;if(id==="r4")return P.stage>=4;return false}
-function hoverText(id,V){const P=V.P[me],ag=AGES[P.stage];
+function hoverText(id,V){const P=V.P[me],ag=AGES[P.stage];if(id==="ak"){if((P.ak||0)>=BAL.akMax)return["r","Alle akkers gebouwd"];return["r","Akker: "+akPrice(P)+" goud, +"+Math.round(BAL.grInc*ERASC[P.stage]*10)/10+" graan/s"]}
  switch(id){case"r0":return["r","Train units menu"];case"r1":return["r","Build turrets menu"];case"r2":return["r","Sell a turret"];
   case"r3":{const n=P.base.slots.filter(v=>v>=0).length,pr=SLOTPRICE[n];return["r",pr===Infinity?"Cannot add any more turret spots":`$${pr} - Add a turret spot`]}
   case"r4":return["r",XPN[P.stage]===Infinity?"Already at max age!":`${XPN[P.stage]} Xp - Evolve to next age`];
@@ -39,7 +40,8 @@ function uiClick(p,V){if(inR(p,1102,598,42,42)){openPause();return}const id=btnA
  else if(id[0]==="t"){const i=+id[1],pr=TPRICE[AGES[P.stage]][i];if(P.money>=pr){UI.mode="buy";UI.ghost=AGES[P.stage]+"_"+(i+1);UI.ghostTier=i+1}else UI.rootLabel="Not enough money!"}
  else if(id==="back"){UI.mode="root";UI.unitLabel=""}
  else if(id==="cancel"){UI.mode=UI.mode==="buy"?"turret":"root";UI.ghost=null}
- else if(id==="sp")sendCmd("special")}
+ else if(id==="sp")sendCmd("special")
+ else if(id==="ak")sendCmd("akker")}
 /* controleer lokaal (voor directe tekst) en stuur door */
 function localCheck(cmd,V,arg){const P=V.P[me];
  if(cmd==="unit"){const ag=AGES[P.stage];if(arg===3){if(P.money>=SUPERCOST&&P.queue.length<5){sendCmd("unit",3);return true}return"Not enough money!"}if(P.money>=UCOST[ag][arg]){if(P.queue.length<5)sendCmd("unit",arg);return true}return"Not enough money!"}
@@ -75,6 +77,8 @@ function drawUI(V){const P=V.P[me];
  if(P.spCd>0){c.fillStyle="rgba(51,51,51,.588)";c.fillRect(1059,149,48,41);const SD=SPCD*BAL.spcd,v=Math.round((SD-P.spCd)/SD*100);
   c.fillStyle="rgba(20,20,20,.75)";c.fillRect(1027,145,113,50);c.fillStyle="rgba(84,150,220,.85)";c.fillRect(1029,147,109*v/100,46);txt(v+"%",1083,160,16,"#fff",{align:"center"})}
  else if(hov==="sp"){c.fillStyle="rgba(255,255,255,.15)";c.fillRect(1027,145,113,50)}
+ // akker en graanschuur (alleen bij 1v1 + graanschuur)
+ if(RULES==="gran")drawGranary(P,hov==="ak");
  // menuknop rechtsonder
  const mh=UI.inside&&inR(UI.mouse,1102,598,42,42);c.fillStyle=mh?"rgba(60,40,20,.95)":"rgba(40,25,10,.8)";c.beginPath();c.roundRect(1102,598,42,42,8);c.fill();c.strokeStyle="#e8c27a";c.lineWidth=2;c.stroke();
  c.fillStyle="#f2e6c9";for(let i=0;i<3;i++)c.fillRect(1113,608+i*9,20,4)}
@@ -98,3 +102,12 @@ function uiFrame(dt,V){
  cam.x=Math.max(550,Math.min(1625,cam.x+Math.trunc(v*dt*800)));
  // muis boven eenheid: levensbalk
  UI.hoverUnit=-1;if(UI.inside){const[mx,my]=mouseWorld();for(const u of V.U){if(u.dying)continue;const col=M.units[u.k].col;if(mx>=u.x-col[0]/2&&mx<=u.x+col[0]/2&&my>=GY+col[2]-col[1]/2&&my<=GY+col[2]+col[1]/2){UI.hoverUnit=u.id;break}}}}
+
+function akPrice(P){return Math.round(BAL.akCost*ERASC[P.stage]*(1+BAL.akStep*(P.ak||0)))}
+function drawGranary(P,h){const x=12,y=86,full=(P.ak||0)>=BAL.akMax;
+ c.fillStyle=h&&!full?"rgba(70,48,22,.95)":"rgba(45,30,12,.82)";c.beginPath();c.roundRect(x,y,128,32,7);c.fill();c.strokeStyle="#e8c27a";c.lineWidth=1.5;c.stroke();
+ c.save();c.translate(x+16,y+16);c.strokeStyle="#e9c046";c.lineWidth=2;for(const dx of[-5,0,5]){c.beginPath();c.moveTo(dx,11);c.lineTo(dx,-6);c.stroke();for(let k=0;k<3;k++){c.beginPath();c.ellipse(dx-2,-6+k*4,1.8,3,-.5,0,7);c.ellipse(dx+2,-6+k*4,1.8,3,.5,0,7);c.fillStyle="#e9c046";c.fill()}}c.restore();
+ txt("Akker "+(P.ak||0)+"/"+BAL.akMax,x+34,y+7,14,"#f2e6c9");
+ const g=Math.floor(P.gr||0);c.fillStyle="rgba(45,30,12,.82)";c.beginPath();c.roundRect(x,y+36,128,22,6);c.fill();
+ const cap=Math.max(1,(P.ak||0)*BAL.grInc*ERASC[P.stage]/BAL.grDecay);c.fillStyle="#c9a33a";c.fillRect(x+3,y+39,122*Math.min(1,g/cap),16);
+ txt("Graan "+g,x+64,y+39,13,"#fff",{align:"center"})}
