@@ -54,7 +54,7 @@ Derde keuze in het hoofdmenu. Dit is de 1v1-balans met een school en onderzoek:
 - **Aanval of verdediging:** per type eenheid kies je aanval (meer schade) of verdediging (meer levens), elk maximaal 3 niveaus. De bonus schaalt mee met de prijs van de eenheid: melee +6%, range +8%, tank +12% per niveau.
 - **Range:** doet in deze regelset 10% minder schade. Onderzoek kost XP (een kwart van de volgende evolutie per niveau), dus je kiest tussen evolueren en onderzoeken.
 - **Betere eenheden zijn duurder:** +4% goud per onderzoeksniveau van dat type.
-- **Schoolpaneel:** onder de special. Daar zie je je schoolniveau en het onderzoek van jou en je tegenstander (geel = aanval, blauw = verdediging).
+- **Schoolpaneel:** onder de special. Ga met de muis over de schoolknop om te zien wat je tegenstander heeft onderzocht.
 
 **Tegen de computer:** bij beide 1v1-regelsets speelt de computer met dezelfde bot als in het balanslab, inclusief special en akkers. Per potje kiest hij een strategie uit de optimale mix; welke dat is, zie je in het pauzemenu.
 
