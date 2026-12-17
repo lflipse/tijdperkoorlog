@@ -40,7 +40,6 @@ function drawWorld(V){// V = weergavetoestand (lokaal G of snapshot van de host)
  for(const u of V.U)if(u.dying)drawUnit(u,V);
  for(let s=0;s<2;s++)drawBase(s,V.P[s]);
  if(RULES==="gran")for(let s=0;s<2;s++)drawFarms(s,V.P[s]);
- if(RULES==="tech")for(let s=0;s<2;s++)drawTechBoard(s,V.P[s]);
  for(const u of V.U)if(!u.dying&&u.s===1)drawUnit(u,V);
  for(const u of V.U)if(!u.dying&&u.s===0)drawUnit(u,V);
  for(let s=0;s<2;s++)for(const t of V.P[s].base.tur)if(t)drawTurret(t);
