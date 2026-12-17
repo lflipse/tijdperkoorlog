@@ -43,7 +43,7 @@ function setRules(r){if(!ORIG.u){ORIG.u={};for(const k in M.units)ORIG.u[k]={hp:
  if(r==="bal"||r==="gran"||r==="tech"){const D=BALDEF;for(const k in D.hp)M.units[k].hp=Math.round(M.units[k].hp*D.hp[k]);for(const k in D.dmg)M.units[k].dmg=Math.round(M.units[k].dmg*D.dmg[k]);
   for(const a in TPRICE)TPRICE[a]=TPRICE[a].map(v=>Math.round(v*D.tp));
   Object.assign(BAL,{atkRew:1.4,defRew:.85,spcd:1.25,baseXp:D.baseXp,train:D.train,ctr:D.ctr,combo:D.combo,spst:D.spst.slice(),spdm:D.spdm,m0:D.m0,rewst:D.rewst.slice()});
-  if(r==="tech")Object.assign(BAL,{tech:1,schCost:300,schRate:.03,rCost:.25,rBonus:.1,rMax:3,rMaxTot:99,schMax:2,schStep:2.5,rCostUp:.04});
+  if(r==="tech")Object.assign(BAL,{tech:1,schCost:300,schRate:.03,rCost:.25,rBonus:.1,rMax:3,rMaxTot:99,schMax:2,schStep:1.75,rCostUp:.04});
   if(r==="gran"){for(const k in M.units){if(k.endsWith("_tank"))M.units[k].hp=Math.round(M.units[k].hp*1.12);if(k.endsWith("_range"))M.units[k].dmg=Math.round(M.units[k].dmg*.9)}
   Object.assign(BAL,{killRew:.75,gran:1,grInc:1,grDecay:.02,akCost:250,akStep:.5,akMax:4,tct:[1,1,.8],bdm:[1,1,1.35]})}}
  RULES=r==="bal"||r==="gran"||r==="tech"?r:"orig"}
@@ -111,6 +111,7 @@ function queueTick(s){const p=G.P[s];
 function trySpawnQ(s){const p=G.P[s];if(!spawnBlocked(s)){const[type,,stage]=p.queue[0];spawnUnit(s,stage+"_"+type,s===0?SPAWNX[0]:(G.mode==="ai"?1874:SPAWNX[1]));p.tw=0;p.loading=false;p.queue.shift();p.loadFinish=false}else p.loadFinish=true}
 const CMD={
  school(s){const p=G.P[s];if(!BAL.tech||p.sch>=BAL.schMax)return"Max";const c=Math.round(BAL.schCost*ERASC[p.stage]*Math.pow(BAL.schStep,p.sch));if(p.money<c)return"Not enough money!";p.money-=c;p.sch++;if(G.stat)G.stat[s].eco+=c;ev({t:"build",s,k:"school"});return true},
+ sellSchool(s){const p=G.P[s];if(!BAL.tech||!p.sch)return"Max";const c=Math.round(BAL.schCost*ERASC[p.stage]*Math.pow(BAL.schStep,p.sch-1)*.5);p.money+=c;p.sch--;ev({t:"build",s,k:"sellschool"});return true},
  research(s,ty,kd=0){const p=G.P[s];if(!BAL.tech||!p.sch)return"Max";const L=kd?p.rd:p.ra;if(L[ty]>=BAL.rMax)return"Max";if(p.rg[p.stage]>=p.sch)return"Volgende generatie weer";const c=Math.round(BAL.rCost*XS[p.stage]*(L[ty]+1));if(p.exp<c)return"Not enough XP!";p.exp-=c;L[ty]++;p.rl[ty]=p.ra[ty]+p.rd[ty];p.rg[p.stage]++;ev({t:"build",s,k:"research",ty});return true},
  akker(s){const p=G.P[s];if(!BAL.gran||p.ak>=BAL.akMax)return"Max";const c=Math.round(BAL.akCost*ERASC[p.stage]*(1+BAL.akStep*p.ak));if(p.money<c)return"Not enough money!";p.money-=c;p.ak++;if(G.stat)G.stat[s].eco+=c;ev({t:"build",s,k:"akker"});return true},
  haven(s){const p=G.P[s];if(!BAL.dual||!BAL.trade||p.hav)return"Max";const c=Math.round(BAL.havCost*ERASC[p.stage]);if(p.money<c)return"Not enough money!";p.money-=c;p.hav=1;if(G.stat)G.stat[s].eco+=c;ev({t:"build",s,k:"haven"});return true},
