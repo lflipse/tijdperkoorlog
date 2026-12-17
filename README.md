@@ -51,7 +51,8 @@ Derde keuze in het hoofdmenu. Dit is de 1v1-balans met een school en onderzoek:
 
 - **School:** knop rechtsboven in het menu. Kost goud (300 in de steentijd, schaalt mee per generatie) en levert een beetje XP per seconde op. Niveau 2 kost 1,75× zoveel. Verkopen kan ook (helft van de laatste schoolprijs terug, onderzoek blijft).
 - **Onderzoek per generatie:** schoolniveau 1 geeft 1 onderzoek per generatie, niveau 2 geeft er 2.
-- **Aanval of verdediging:** per type eenheid kies je aanval (+10% schade) of verdediging (+10% levens), elk maximaal 3 niveaus. Onderzoek kost XP (een kwart van de volgende evolutie per niveau), dus je kiest tussen evolueren en onderzoeken.
+- **Aanval of verdediging:** per type eenheid kies je aanval (meer schade) of verdediging (meer levens), elk maximaal 3 niveaus. De bonus schaalt mee met de prijs van de eenheid: melee +6%, range +8%, tank +12% per niveau.
+- **Range:** doet in deze regelset 10% minder schade. Onderzoek kost XP (een kwart van de volgende evolutie per niveau), dus je kiest tussen evolueren en onderzoeken.
 - **Betere eenheden zijn duurder:** +4% goud per onderzoeksniveau van dat type.
 - **Schoolbord:** bij beide bases (geel = aanval, blauw = verdediging), zodat je ziet wat je tegenstander doet.
 
