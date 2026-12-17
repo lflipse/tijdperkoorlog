@@ -36,7 +36,7 @@ function bot(s,p,st,sty){const ag=H.AGES[p.stage],C=H.UCOST[ag];st.spent=st.spen
   if(H.BAL.tech&&p.sch&&p.base.hp<.3*p.base.max&&threat>0&&p.money<C[0])H.CMD.sellSchool(s)}
  if(H.BAL.dual&&H.BAL.trade&&!p.hav&&p.money>=H.BAL.havCost*[1,3.33,13.3,100,333][p.stage]*1.2)H.CMD.haven(s);
  if(H.BAL.tech&&sty.rT!==undefined&&!st.rush){const sN=sty.sN||1;if(p.sch<sN&&threat===0&&H.G.t>=(sty.sT||0)){if(H.CMD.school(s)===true)return}
-  if(p.sch&&p.rg[p.stage]<p.sch){const ty=sty.rT<0?[0,1,2].sort((x,y)=>(p.ra[x]+p.rd[x])-(p.ra[y]+p.rd[y]))[0]:sty.rT;const kd=p.ra[ty]<=p.rd[ty]?0:1,L=kd?p.rd:p.ra;if(L[ty]<H.BAL.rMax&&p.exp>=H.BAL.rCost*H.XS[p.stage]*(L[ty]+1))H.CMD.research(s,ty,kd)}}
+  if(p.sch&&p.rg[p.stage]<p.sch+H.BAL.rgExtra){const ty=sty.rT<0?[0,1,2].sort((x,y)=>(p.ra[x]+p.rd[x])-(p.ra[y]+p.rd[y]))[0]:sty.rT;const kd=p.ra[ty]<=p.rd[ty]?0:1,L=kd?p.rd:p.ra;if(L[ty]<H.BAL.rMax&&p.exp>=H.BAL.rCost*H.XS[p.stage]*(L[ty]+1))H.CMD.research(s,ty,kd)}}
  if(H.BAL.dual&&threat===0){if(sty.fN&&p.fl<sty.fN&&H.CMD.farmUp(s)===true)return;if(sty.gN&&p.gl<sty.gN&&H.CMD.goldUp(s)===true)return}
  if(H.BAL.gran&&sty.fN&&p.ak<sty.fN&&threat===0&&H.G.t>=(sty.fT||0)){if(H.CMD.akker(s)===true)return}
  if(H.BAL.farm&&sty.fN&&p.farms<sty.fN&&threat===0&&H.G.t>=(sty.fT||0)){if(H.CMD.farm(s)===true)return;if(p.queue.length>0||H.G.U.some(u=>u.s===s&&!u.dying))return}

@@ -40,6 +40,7 @@ function drawWorld(V){// V = weergavetoestand (lokaal G of snapshot van de host)
  for(const u of V.U)if(u.dying)drawUnit(u,V);
  for(let s=0;s<2;s++)drawBase(s,V.P[s]);
  if(RULES==="gran")for(let s=0;s<2;s++)drawFarms(s,V.P[s]);
+ for(const b of (V.B||[]))drawBarb(b);
  for(const u of V.U)if(!u.dying&&u.s===1)drawUnit(u,V);
  for(const u of V.U)if(!u.dying&&u.s===0)drawUnit(u,V);
  for(let s=0;s<2;s++)for(const t of V.P[s].base.tur)if(t)drawTurret(t);
@@ -70,6 +71,21 @@ function drawBase(s,p){const ag=AGES[p.stage],b=p.base;c.save();c.translate(BASE
 function drawTechBoard(s,p){if(!p.sch)return;const ra=p.ra||[0,0,0],rd=p.rd||[0,0,0],x0=300,x=s?MIRROR-x0-80:x0,y=GY-74;
  c.fillStyle="#5b3d1c";c.fillRect(x+38,y+44,4,30);c.fillStyle="#3b4a2f";c.fillRect(x,y,80,46);c.strokeStyle="#8a6a3a";c.lineWidth=3;c.strokeRect(x,y,80,46);
  c.font="11px sans-serif";["M","R","T"].forEach((n,i)=>{c.fillStyle="#e9e3cf";c.fillText(n,x+5,y+13+i*13);for(let k=0;k<3;k++){c.fillStyle=k<ra[i]?"#f0c419":"rgba(255,255,255,.18)";c.fillRect(x+17+k*10,y+5+i*13,8,8);c.fillStyle=k<rd[i]?"#5aa0e6":"rgba(255,255,255,.18)";c.fillRect(x+49+k*10,y+5+i*13,8,8)}})}
+/* barbaar: eigen getekend figuurtje (bruin vel, knots), loopt naar de basis van de afwachtende speler */
+function drawBarb(b){const t=performance.now()/80+b.id,sw=Math.sin(t)*7,dir=b.s?1:-1,x=b.x,y=GY,st=b.st||0;c.save();c.translate(x,y);c.scale(-dir,1);
+ const SK=["#8b5a2b","#7a6a5a","#6b4a6b","#4a5a3a","#3a3a4a"][st],HD=["#5a3a1a","#9a9a9a","#7a5a2a","#b03030","#202020"][st];
+ c.strokeStyle="#2b1a0a";c.lineWidth=5;c.lineCap="round";c.beginPath();c.moveTo(0,-30);c.lineTo(-7+sw,0);c.moveTo(0,-30);c.lineTo(7-sw,0);c.stroke();
+ c.fillStyle=SK;c.beginPath();c.ellipse(0,-44,13,17,0,0,7);c.fill();c.fillStyle="#e0b48a";c.beginPath();c.arc(0,-68,10,0,7);c.fill();
+ c.fillStyle=HD;c.beginPath();c.arc(0,-72,10.5,Math.PI,0);c.fill();
+ if(st===1){c.fillStyle="#e8e0c8";c.beginPath();c.moveTo(-9,-74);c.lineTo(-16,-88);c.lineTo(-5,-78);c.fill();c.beginPath();c.moveTo(9,-74);c.lineTo(16,-88);c.lineTo(5,-78);c.fill()}
+ if(st===4){c.fillStyle="#3cf";c.fillRect(-2,-72,12,3)}
+ c.strokeStyle="#6b4a2a";c.lineWidth=st===2?3:5;c.beginPath();c.moveTo(8,-48);c.lineTo(st===2?28:22,(st===2?-90:-72)+sw);c.stroke();
+ if(st===0){c.fillStyle="#6b4a2a";c.beginPath();c.arc(23,-75+sw,7,0,7);c.fill()}
+ if(st===1){c.fillStyle="#b8b8b8";c.beginPath();c.moveTo(20,-70+sw);c.lineTo(30,-80+sw);c.lineTo(30,-62+sw);c.closePath();c.fill()}
+ if(st===2){c.fillStyle="#c8c8c8";c.beginPath();c.moveTo(28,-90+sw);c.lineTo(32,-100+sw);c.lineTo(25,-93+sw);c.fill()}
+ if(st===3){c.fillStyle="#d0d0d0";c.fillRect(20,-76+sw,4,10)}
+ if(st===4){c.strokeStyle="#5ff";c.lineWidth=3;c.beginPath();c.moveTo(22,-72+sw);c.lineTo(34,-92+sw);c.stroke()}
+ c.restore()}
 /* eigen getekende akkers voor de basis; kleur van het gewas wisselt per generatie */
 const FARMCOL=["#d9b54a","#c9a33a","#b8c44a","#9fbf3f","#7fd0c8"];
 function drawFarms(s,p){const n=p.ak||0;if(!n)return;for(let i=0;i<n;i++){const x0=330+i*58,x=s?MIRROR-x0-50:x0,y=GY+6;

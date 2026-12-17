@@ -154,7 +154,7 @@ const SLOTPRICE=[0,1000,3000,7500,Infinity];
 const SUPERCOST=150000,SPCD=100;
 const DIFHP=[1,1.25,1.5];
 /* balans-instellingen voor 1v1 (0 = origineel gedrag) */
-const BAL={terr:0,baseGold:0,baseXp:0,defRew:1,atkRew:1,spcd:1,siegeT:0,siegeR:120,war:0,wave:0,sdT:0,sdRate:0,var:0,crit:0,inc:0,bhp:1,train:1,spdmg:1,m0:175,ctr:null,combo:0,comboR:220,spdm:1,spst:[1,1,1,1,1],rewst:[1,1,1,1,1],bord:0,bs:1,fT:2,fR:250,tinc:0,spLand:0,spDeath:0,turLand:0,tup:0,locGold:1,bounty:0,rwPos:0,tct:[1,1,1],bdm:[1,1,1],spRes:1,spAct:0,farm:0,fCost:200,fInc:2,fMax:3,fStep:.5,fDis:0,bk:0,bkCost:300,bkMax:3,killRew:1,fFull:0,dual:0,fd0:175,g0:100,fBase:2,fUp:.5,fuCost:150,fuMax:3,fCapD:300,gUp:.25,guCost:200,guMax:3,trade:0,havCost:500,gran:0,grInc:1.5,grDecay:.01,akCost:150,akStep:.5,akMax:4,gmarg:1,supc:1,lastB:1,tech:0,schCost:300,schRate:.03,rCost:.25,rBonus:.1,rMax:3,rMaxTot:99,schMax:2,schStep:2.5,rCostUp:.04,rBt:null};
+const BAL={terr:0,baseGold:0,baseXp:0,defRew:1,atkRew:1,spcd:1,siegeT:0,siegeR:120,war:0,wave:0,sdT:0,sdRate:0,var:0,crit:0,inc:0,bhp:1,train:1,spdmg:1,m0:175,ctr:null,combo:0,comboR:220,spdm:1,spst:[1,1,1,1,1],rewst:[1,1,1,1,1],bord:0,bs:1,fT:2,fR:250,tinc:0,spLand:0,spDeath:0,turLand:0,tup:0,locGold:1,bounty:0,rwPos:0,tct:[1,1,1],bdm:[1,1,1],spRes:1,spAct:0,farm:0,fCost:200,fInc:2,fMax:3,fStep:.5,fDis:0,bk:0,bkCost:300,bkMax:3,killRew:1,fFull:0,dual:0,fd0:175,g0:100,fBase:2,fUp:.5,fuCost:150,fuMax:3,fCapD:300,gUp:.25,guCost:200,guMax:3,trade:0,havCost:500,gran:0,grInc:1.5,grDecay:.01,akCost:150,akStep:.5,akMax:4,gmarg:1,supc:1,lastB:1,tech:0,schCost:300,schRate:.03,rCost:.25,rBonus:.1,rMax:3,rMaxTot:99,schMax:2,schStep:2.5,rCostUp:.04,rBt:null,schBuild:0,rgExtra:0,barb:0,barbT:20,barbN:3,barbDmg:.05,barbSpd:110,schZone:.2};
 const RBON=t=>BAL.rBt?BAL.rBt[t]:BAL.rBonus;
 function uPrice(p,i){const ag=AGES[p.stage];return Math.round(UCOST[ag][i]*(BAL.tech&&p.ra?1+BAL.rCostUp*(p.ra[i]+p.rd[i]):1))}
 function schPrice(p,lvl){return Math.round(BAL.schCost*Math.sqrt(ERASC[p.stage])*Math.pow(BAL.schStep,lvl))}
@@ -174,7 +174,7 @@ for(const f of Object.values(M.fx))for(const a of Object.values(f.anims))a.n=fra
 const rnd=(a,b)=>a+Math.random()*(b-a),rndi=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 
 let G=null;
-function newPlayer(){return{money:BAL.dual?BAL.g0:BAL.m0,exp:0,stage:0,base:{hp:500*BAL.bhp,max:500*BAL.bhp,slots:[0,-1,-1,-1],tur:[null,null,null,null]},queue:[],loading:false,loadFinish:false,tw:0,twDur:0,spCd:0,heal:0,healOn:false,aura:0,farms:0,bkl:[0,0,0],fd:BAL.dual?BAL.fd0:0,fl:0,gl:0,hav:0,gr:0,ak:0,sch:0,rl:[0,0,0],ra:[0,0,0],rd:[0,0,0],rg:[0,0,0,0,0]}}
+function newPlayer(){return{money:BAL.dual?BAL.g0:BAL.m0,exp:0,stage:0,base:{hp:500*BAL.bhp,max:500*BAL.bhp,slots:[0,-1,-1,-1],tur:[null,null,null,null]},queue:[],loading:false,loadFinish:false,tw:0,twDur:0,spCd:0,heal:0,healOn:false,aura:0,farms:0,bkl:[0,0,0],fd:BAL.dual?BAL.fd0:0,fl:0,gl:0,hav:0,gr:0,ak:0,sch:0,rl:[0,0,0],ra:[0,0,0],rd:[0,0,0],rg:[0,0,0,0,0],sb:0,idle:0}}
 
 /* regelsets: "orig" = origineel, "bal" = 1v1-balans, "gran" = 1v1-balans + graanschuur en tank/range-aanpassingen */
 let RULES="orig";const ORIG={};
@@ -182,15 +182,15 @@ const BALDEF={"hp": {"cave_melee": 1, "cave_range": 1, "cave_tank": 1.2, "knight
 function setRules(r){if(!ORIG.u){ORIG.u={};for(const k in M.units)ORIG.u[k]={hp:M.units[k].hp,rew:M.units[k].rew,dmg:M.units[k].dmg};ORIG.t={};for(const k in M.turrets)ORIG.t[k]=M.turrets[k].dmg;ORIG.uc=JSON.stringify(UCOST);ORIG.tp=JSON.stringify(TPRICE)}
  for(const k in ORIG.u)Object.assign(M.units[k],ORIG.u[k]);for(const k in ORIG.t)M.turrets[k].dmg=ORIG.t[k];
  const uc=JSON.parse(ORIG.uc),tp=JSON.parse(ORIG.tp);for(const a in uc)UCOST[a]=uc[a];for(const a in tp)TPRICE[a]=tp[a];
- Object.assign(BAL,{rBt:null,tech:0,killRew:1,gran:0,tct:[1,1,1],bdm:[1,1,1],bord:0,tinc:0,locGold:1,bounty:0,spDeath:0,spLand:0,turLand:0,tup:0,atkRew:1,defRew:1,spcd:1,baseXp:0,train:1,ctr:null,combo:0,spst:[1,1,1,1,1],spdm:1,m0:175,rewst:[1,1,1,1,1]});
+ Object.assign(BAL,{schBuild:0,rgExtra:0,barb:0,rBt:null,tech:0,killRew:1,gran:0,tct:[1,1,1],bdm:[1,1,1],bord:0,tinc:0,locGold:1,bounty:0,spDeath:0,spLand:0,turLand:0,tup:0,atkRew:1,defRew:1,spcd:1,baseXp:0,train:1,ctr:null,combo:0,spst:[1,1,1,1,1],spdm:1,m0:175,rewst:[1,1,1,1,1]});
  if(r==="bal"||r==="gran"||r==="tech"){const D=BALDEF;for(const k in D.hp)M.units[k].hp=Math.round(M.units[k].hp*D.hp[k]);for(const k in D.dmg)M.units[k].dmg=Math.round(M.units[k].dmg*D.dmg[k]);
   for(const a in TPRICE)TPRICE[a]=TPRICE[a].map(v=>Math.round(v*D.tp));
   Object.assign(BAL,{atkRew:1.4,defRew:.85,spcd:1.25,baseXp:D.baseXp,train:D.train,ctr:D.ctr,combo:D.combo,spst:D.spst.slice(),spdm:D.spdm,m0:D.m0,rewst:D.rewst.slice()});
-  if(r==="tech")Object.assign(BAL,{tech:1,schCost:300,schRate:.03,rCost:.25,rBonus:.1,rMax:3,rMaxTot:99,schMax:2,schStep:1.5,rCostUp:.04,rBt:[.06,.08,.12]});for(const k in M.units)if(k.endsWith("_range"))M.units[k].dmg=Math.max(1,Math.round(M.units[k].dmg*.9));
+  if(r==="tech")Object.assign(BAL,{tech:1,schCost:300,schRate:.03,rCost:.25,rBonus:.1,rMax:3,rMaxTot:99,schMax:2,schStep:1.5,rCostUp:.04,rBt:[.06,.08,.12],m0:400,schBuild:35,rgExtra:1,barb:1});BAL.schCost=250;for(const k in M.units)if(k.endsWith("_range"))M.units[k].dmg=Math.max(1,Math.round(M.units[k].dmg*.9));
   if(r==="gran"){for(const k in M.units){if(k.endsWith("_tank"))M.units[k].hp=Math.round(M.units[k].hp*1.12);if(k.endsWith("_range"))M.units[k].dmg=Math.round(M.units[k].dmg*.9)}
   Object.assign(BAL,{killRew:.75,gran:1,grInc:1,grDecay:.02,akCost:250,akStep:.5,akMax:4,tct:[1,1,.8],bdm:[1,1,1.35]})}}
  RULES=r==="bal"||r==="gran"||r==="tech"?r:"orig"}
-function newGame(mode,diff=0,rules,ctf){if(rules&&typeof M!=='undefined'&&M.units)setRules(rules||'orig');if(ctf!==undefined){BAL.bord=ctf?3:0;BAL.tinc=ctf?1:0}G={tick:0,t:0,mode,diff,ph:"play",win:-1,nid:1,U:[],J:[],P:[newPlayer(),newPlayer()],ai:null,ev:[],evId:0,shake:[0,0]};if(mode==="ai")G.ai=(RULES!=="orig"&&typeof newBotAI!=="undefined")?newBotAI():newAI();G.stat=[0,1].map(()=>({kgS:[0,0,0,0,0],gpS:[0,0,0,0,0],tS:[0,0,0,0,0],gp:0,gu:0,kg:0,eco:0,kt:[0,0,0],ut:[0,0,0],kv:{u:0,t:0,s:0},first:-1,tspend:0,gold0:0}));}
+function newGame(mode,diff=0,rules,ctf){if(rules&&typeof M!=='undefined'&&M.units)setRules(rules||'orig');if(ctf!==undefined){BAL.bord=ctf?3:0;BAL.tinc=ctf?1:0}G={B:[],tick:0,t:0,mode,diff,ph:"play",win:-1,nid:1,U:[],J:[],P:[newPlayer(),newPlayer()],ai:null,ev:[],evId:0,shake:[0,0]};if(mode==="ai")G.ai=(RULES!=="orig"&&typeof newBotAI!=="undefined")?newBotAI():newAI();G.stat=[0,1].map(()=>({kgS:[0,0,0,0,0],gpS:[0,0,0,0,0],tS:[0,0,0,0,0],gp:0,gu:0,kg:0,eco:0,kt:[0,0,0],ut:[0,0,0],kv:{u:0,t:0,s:0},first:-1,tspend:0,gold0:0}));}
 
 /* ---- events: geluid en beeld, lokaal afgespeeld en naar de gast gestuurd ---- */
 function ev(e){e.id=++G.evId;G.ev.push(e);if(G.ev.length>60)G.ev.shift();applyEv(e)}
@@ -253,9 +253,9 @@ function queueTick(s){const p=G.P[s];
  else if(p.queue.length&&p.loading&&p.loadFinish&&!spawnBlocked(s))trySpawnQ(s)}
 function trySpawnQ(s){const p=G.P[s];if(!spawnBlocked(s)){const[type,,stage]=p.queue[0];spawnUnit(s,stage+"_"+type,s===0?SPAWNX[0]:(G.mode==="ai"?1874:SPAWNX[1]));p.tw=0;p.loading=false;p.queue.shift();p.loadFinish=false}else p.loadFinish=true}
 const CMD={
- school(s){const p=G.P[s];if(!BAL.tech||p.sch>=BAL.schMax)return"Max";const c=schPrice(p,p.sch);if(p.money<c)return"Not enough money!";p.money-=c;p.sch++;if(G.stat)G.stat[s].eco+=c;ev({t:"build",s,k:"school"});return true},
+ school(s){const p=G.P[s];if(!BAL.tech||p.sch>=BAL.schMax)return"Max";if(p.sb>0)return"School wordt al gebouwd";const c=schPrice(p,p.sch);if(p.money<c)return"Not enough money!";p.money-=c;if(BAL.schBuild>0)p.sb=BAL.schBuild;else p.sch++;if(G.stat)G.stat[s].eco+=c;ev({t:"build",s,k:"school"});return true},
  sellSchool(s){const p=G.P[s];if(!BAL.tech||!p.sch)return"Max";const c=Math.round(schPrice(p,p.sch-1)*.5);p.money+=c;p.sch--;ev({t:"build",s,k:"sellschool"});return true},
- research(s,ty,kd=0){const p=G.P[s];if(!BAL.tech||!p.sch)return"Max";const L=kd?p.rd:p.ra;if(L[ty]>=BAL.rMax)return"Max";if(p.rg[p.stage]>=p.sch)return"Volgende generatie weer";const c=Math.round(BAL.rCost*XS[p.stage]*(L[ty]+1));if(p.exp<c)return"Not enough XP!";p.exp-=c;L[ty]++;p.rl[ty]=p.ra[ty]+p.rd[ty];p.rg[p.stage]++;ev({t:"build",s,k:"research",ty});return true},
+ research(s,ty,kd=0){const p=G.P[s];if(!BAL.tech||!p.sch)return"Max";const L=kd?p.rd:p.ra;if(L[ty]>=BAL.rMax)return"Max";if(p.rg[p.stage]>=p.sch+BAL.rgExtra)return"Volgende generatie weer";const c=Math.round(BAL.rCost*XS[p.stage]*(L[ty]+1));if(p.exp<c)return"Not enough XP!";p.exp-=c;L[ty]++;p.rl[ty]=p.ra[ty]+p.rd[ty];p.rg[p.stage]++;ev({t:"build",s,k:"research",ty});return true},
  akker(s){const p=G.P[s];if(!BAL.gran||p.ak>=BAL.akMax)return"Max";const c=Math.round(BAL.akCost*ERASC[p.stage]*(1+BAL.akStep*p.ak));if(p.money<c)return"Not enough money!";p.money-=c;p.ak++;if(G.stat)G.stat[s].eco+=c;ev({t:"build",s,k:"akker"});return true},
  haven(s){const p=G.P[s];if(!BAL.dual||!BAL.trade||p.hav)return"Max";const c=Math.round(BAL.havCost*ERASC[p.stage]);if(p.money<c)return"Not enough money!";p.money-=c;p.hav=1;if(G.stat)G.stat[s].eco+=c;ev({t:"build",s,k:"haven"});return true},
  farmUp(s){const p=G.P[s];if(!BAL.dual||p.fl>=BAL.fuMax)return"Max";const c=Math.round(BAL.fuCost*ERASC[p.stage]*(p.fl+1));if(p.money<c)return"Not enough money!";p.money-=c;p.fl++;if(G.stat)G.stat[s].eco+=c;ev({t:"build",s,k:"farmUp"});return true},
@@ -333,11 +333,19 @@ function borderTick(){if(G.bx===undefined){G.bx=MIRROR/2;G.ft=[0,0];G.fr={x:MIRR
  if(BAL.bord===3){if(G.car){const u=A[0].concat(A[1]).find(v=>v.id===G.car);if(u)G.bx=u.x;else{G.car=0;ev({t:"flagdrop",x:G.bx})}}
   else{for(const u of A[0].concat(A[1]))if(Math.abs(u.x-G.bx)<18){G.car=u.id;G.cs=u.s;ev({t:"flag",s:u.s,x:u.x});break}}}
  if(BAL.bord===0)G.bx=MIRROR/2}
-function step(){if(G.ph!=="play"||G.paused)return;G.tick++;G.t+=DT;
+function barbTick(){if(!G.B||!G.B.length)return;const keep=[];
+ for(const b of G.B){b.x+=(b.s?1:-1)*BAL.barbSpd*DT;
+  if(G.U.some(u=>u.s===b.s&&!u.dying&&Math.abs(u.x-b.x)<30)){ev({t:"barbdead",x:b.x});continue}
+  const home=b.s?SPAWNX[1]-10:SPAWNX[0]+10;if(b.s?b.x>=home:b.x<=home){damage({base:b.s},G.P[b.s].base.max*BAL.barbDmg,null);continue}
+  keep.push(b)}G.B=keep}
+function step(){if(G.ph!=="play"||G.paused)return;G.tick++;G.t+=DT;barbTick();
  if(BAL.wave&&G.t>=(G.nextWave??BAL.wave)){G.nextWave=(G.nextWave??BAL.wave)+BAL.wave;for(let s=0;s<2;s++){const p=G.P[s],ag=AGES[p.stage];for(const ty of["melee","range"])if(p.queue.length<5)p.queue.push([ty,TRAIN[ty],ag]);ev({t:"wave",s})}}
  borderTick();
  for(let s=0;s<2;s++){const p=G.P[s];queueTick(s);if(p.spCd>0){let rt=1;if(BAL.spAct){let f=0;for(const u of G.U)if(u.s===s&&!u.dying){const pr=progX(s,u.x);if(pr>f)f=pr}rt=1-BAL.spAct+BAL.spAct*Math.min(1,2*f)}p.spCd=Math.max(0,p.spCd-DT*rt)}
   if(G.stat)G.stat[s].tS[p.stage]+=DT;
+  if(p.sb>0){if(!G.U.some(u=>u.s!==s&&!u.dying&&progX(s,u.x)<BAL.schZone)){p.sb-=DT;if(p.sb<=0){p.sb=0;p.sch++;ev({t:"build",s,k:"schooldone"})}}}
+  if(BAL.barb){if(G.U.some(u=>u.s===s&&!u.dying&&progX(s,u.x)>.5))p.idle=0;else p.idle+=DT;
+   if(p.idle>=BAL.barbT){p.idle=0;for(let k=0;k<BAL.barbN;k++)G.B.push({s,st:p.stage,x:MIRROR/2+(s?1:-1)*(-k*40),id:G.nid++});ev({t:"barb",s})}}
   if(p.sch){const x=BAL.schRate*p.sch*XS[p.stage]/60*DT;p.exp+=x;if(G.stat)G.stat[s].xs=(G.stat[s].xs||0)+x/XS[p.stage]}
   if(BAL.gran){const add=p.ak*BAL.grInc*ERASC[p.stage]*DT;p.gr+=add-p.gr*BAL.grDecay*DT;if(G.stat){G.stat[s].gp+=add;G.stat[s].gpS[p.stage]+=add/ERASC[p.stage]}}
   if(BAL.dual){const cap=BAL.fCapD*ERASC[p.stage];if(p.fd<cap)p.fd=Math.min(cap,p.fd+BAL.fBase*(1+BAL.fUp*p.fl)*ERASC[p.stage]*DT)}
@@ -490,6 +498,7 @@ function drawWorld(V){// V = weergavetoestand (lokaal G of snapshot van de host)
  for(const u of V.U)if(u.dying)drawUnit(u,V);
  for(let s=0;s<2;s++)drawBase(s,V.P[s]);
  if(RULES==="gran")for(let s=0;s<2;s++)drawFarms(s,V.P[s]);
+ for(const b of (V.B||[]))drawBarb(b);
  for(const u of V.U)if(!u.dying&&u.s===1)drawUnit(u,V);
  for(const u of V.U)if(!u.dying&&u.s===0)drawUnit(u,V);
  for(let s=0;s<2;s++)for(const t of V.P[s].base.tur)if(t)drawTurret(t);
@@ -520,6 +529,21 @@ function drawBase(s,p){const ag=AGES[p.stage],b=p.base;c.save();c.translate(BASE
 function drawTechBoard(s,p){if(!p.sch)return;const ra=p.ra||[0,0,0],rd=p.rd||[0,0,0],x0=300,x=s?MIRROR-x0-80:x0,y=GY-74;
  c.fillStyle="#5b3d1c";c.fillRect(x+38,y+44,4,30);c.fillStyle="#3b4a2f";c.fillRect(x,y,80,46);c.strokeStyle="#8a6a3a";c.lineWidth=3;c.strokeRect(x,y,80,46);
  c.font="11px sans-serif";["M","R","T"].forEach((n,i)=>{c.fillStyle="#e9e3cf";c.fillText(n,x+5,y+13+i*13);for(let k=0;k<3;k++){c.fillStyle=k<ra[i]?"#f0c419":"rgba(255,255,255,.18)";c.fillRect(x+17+k*10,y+5+i*13,8,8);c.fillStyle=k<rd[i]?"#5aa0e6":"rgba(255,255,255,.18)";c.fillRect(x+49+k*10,y+5+i*13,8,8)}})}
+/* barbaar: eigen getekend figuurtje (bruin vel, knots), loopt naar de basis van de afwachtende speler */
+function drawBarb(b){const t=performance.now()/80+b.id,sw=Math.sin(t)*7,dir=b.s?1:-1,x=b.x,y=GY,st=b.st||0;c.save();c.translate(x,y);c.scale(-dir,1);
+ const SK=["#8b5a2b","#7a6a5a","#6b4a6b","#4a5a3a","#3a3a4a"][st],HD=["#5a3a1a","#9a9a9a","#7a5a2a","#b03030","#202020"][st];
+ c.strokeStyle="#2b1a0a";c.lineWidth=5;c.lineCap="round";c.beginPath();c.moveTo(0,-30);c.lineTo(-7+sw,0);c.moveTo(0,-30);c.lineTo(7-sw,0);c.stroke();
+ c.fillStyle=SK;c.beginPath();c.ellipse(0,-44,13,17,0,0,7);c.fill();c.fillStyle="#e0b48a";c.beginPath();c.arc(0,-68,10,0,7);c.fill();
+ c.fillStyle=HD;c.beginPath();c.arc(0,-72,10.5,Math.PI,0);c.fill();
+ if(st===1){c.fillStyle="#e8e0c8";c.beginPath();c.moveTo(-9,-74);c.lineTo(-16,-88);c.lineTo(-5,-78);c.fill();c.beginPath();c.moveTo(9,-74);c.lineTo(16,-88);c.lineTo(5,-78);c.fill()}
+ if(st===4){c.fillStyle="#3cf";c.fillRect(-2,-72,12,3)}
+ c.strokeStyle="#6b4a2a";c.lineWidth=st===2?3:5;c.beginPath();c.moveTo(8,-48);c.lineTo(st===2?28:22,(st===2?-90:-72)+sw);c.stroke();
+ if(st===0){c.fillStyle="#6b4a2a";c.beginPath();c.arc(23,-75+sw,7,0,7);c.fill()}
+ if(st===1){c.fillStyle="#b8b8b8";c.beginPath();c.moveTo(20,-70+sw);c.lineTo(30,-80+sw);c.lineTo(30,-62+sw);c.closePath();c.fill()}
+ if(st===2){c.fillStyle="#c8c8c8";c.beginPath();c.moveTo(28,-90+sw);c.lineTo(32,-100+sw);c.lineTo(25,-93+sw);c.fill()}
+ if(st===3){c.fillStyle="#d0d0d0";c.fillRect(20,-76+sw,4,10)}
+ if(st===4){c.strokeStyle="#5ff";c.lineWidth=3;c.beginPath();c.moveTo(22,-72+sw);c.lineTo(34,-92+sw);c.stroke()}
+ c.restore()}
 /* eigen getekende akkers voor de basis; kleur van het gewas wisselt per generatie */
 const FARMCOL=["#d9b54a","#c9a33a","#b8c44a","#9fbf3f","#7fd0c8"];
 function drawFarms(s,p){const n=p.ak||0;if(!n)return;for(let i=0;i<n;i++){const x0=330+i*58,x=s?MIRROR-x0-50:x0,y=GY+6;
@@ -580,7 +604,7 @@ function btnAt(p,V){const P=V.P[me];
  if(inR(p,1027,145,113,50))return"sp";
  return null}
 function btnDisabled(id,V){const P=V.P[me];if(id==="sp")return P.spCd>0;if(id==="u3")return P.stage!==4;if(id==="r4")return P.stage>=4;return false}
-function hoverText(id,V){const P=V.P[me],ag=AGES[P.stage];if(id==="sc"){const O=V.P[1-me],oa=O.ra||[0,0,0],od=O.rd||[0,0,0],pt=[];["Melee","Range","Tank"].forEach((n,i)=>{if(oa[i])pt.push(n+" aanval "+oa[i]);if(od[i])pt.push(n+" verd. "+od[i])});const opp=" | Tegenstander: "+(O.sch?(pt.join(", ")||"school, nog geen onderzoek"):"geen school");return["r",(P.sch?"Onderzoek kiezen":"School: "+schPrice(P,0)+" goud")+opp]}if(id==="ss")return["r","School verkopen: "+Math.round(schPrice(P,Math.max(0,P.sch-1))*.5)+" goud terug, onderzoek blijft"];if(id==="su"){if(P.sch>=BAL.schMax)return["r","School is maximaal"];return["r","School niveau "+(P.sch+1)+": "+schPrice(P,P.sch)+" goud, "+(P.sch+1)+" onderzoek per generatie"]}if(id&&id[0]==="x"){const i=+id[2],kd=id[1]==="d",L=kd?(P.rd||[0,0,0]):(P.ra||[0,0,0]),n=["Melee","Range","Tank"][i]+(kd?" verdediging":" aanval");if(L[i]>=BAL.rMax)return["r",n+": maximaal"];if((P.rg||[])[P.stage]>=P.sch)return["r","Deze generatie al "+P.sch+"x onderzocht"];return["r",n+" +"+Math.round(RBON(i)*100)+"%: "+Math.round(BAL.rCost*XS[P.stage]*(L[i]+1))+" XP, eenheid +"+Math.round(BAL.rCostUp*100)+"% duurder"]}if(id==="ak"){if((P.ak||0)>=BAL.akMax)return["r","Alle akkers gebouwd"];return["r","Akker: "+akPrice(P)+" goud, +"+Math.round(BAL.grInc*ERASC[P.stage]*10)/10+" graan/s"]}
+function hoverText(id,V){const P=V.P[me],ag=AGES[P.stage];if(id==="sc"){const O=V.P[1-me],oa=O.ra||[0,0,0],od=O.rd||[0,0,0],pt=[];["Melee","Range","Tank"].forEach((n,i)=>{if(oa[i])pt.push(n+" aanval "+oa[i]);if(od[i])pt.push(n+" verd. "+od[i])});const opp=" | Tegenstander: "+(O.sch?(pt.join(", ")||"school, nog geen onderzoek"):"geen school");return["r",(P.sb>0?"School in aanbouw (ligt stil als er vijanden vlak bij je basis staan)":P.sch?"Onderzoek kiezen":"School: "+schPrice(P,0)+" goud, 35 s bouwen")+opp]}if(id==="ss")return["r","School verkopen: "+Math.round(schPrice(P,Math.max(0,P.sch-1))*.5)+" goud terug, onderzoek blijft"];if(id==="su"){if(P.sch>=BAL.schMax)return["r","School is maximaal"];return["r","School niveau "+(P.sch+1)+": "+schPrice(P,P.sch)+" goud, "+(P.sch+1)+" onderzoek per generatie"]}if(id&&id[0]==="x"){const i=+id[2],kd=id[1]==="d",L=kd?(P.rd||[0,0,0]):(P.ra||[0,0,0]),n=["Melee","Range","Tank"][i]+(kd?" verdediging":" aanval");if(L[i]>=BAL.rMax)return["r",n+": maximaal"];if((P.rg||[])[P.stage]>=P.sch+BAL.rgExtra)return["r","Deze generatie al "+(P.sch+BAL.rgExtra)+"x onderzocht"];return["r",n+" +"+Math.round(RBON(i)*100)+"%: "+Math.round(BAL.rCost*XS[P.stage]*(L[i]+1))+" XP, eenheid +"+Math.round(BAL.rCostUp*100)+"% duurder"]}if(id==="ak"){if((P.ak||0)>=BAL.akMax)return["r","Alle akkers gebouwd"];return["r","Akker: "+akPrice(P)+" goud, +"+Math.round(BAL.grInc*ERASC[P.stage]*10)/10+" graan/s"]}
  switch(id){case"r0":return["r","Train units menu"];case"r1":return["r","Build turrets menu"];case"r2":return["r","Sell a turret"];
   case"r3":{const n=P.base.slots.filter(v=>v>=0).length,pr=SLOTPRICE[n];return["r",pr===Infinity?"Cannot add any more turret spots":`$${pr} - Add a turret spot`]}
   case"r4":return["r",XPN[P.stage]===Infinity?"Already at max age!":`${XPN[P.stage]} Xp - Evolve to next age`];
@@ -606,7 +630,7 @@ function uiClick(p,V){if(inR(p,1102,598,42,42)){openPause();return}const id=btnA
  else if(id==="cancel"){UI.mode=UI.mode==="buy"?"turret":"root";UI.ghost=null}
  else if(id==="sp")sendCmd("special")
  else if(id==="ak")sendCmd("akker")
- else if(id==="sc"){if(!P.sch)sendCmd("school");else UI.mode="research"}
+ else if(id==="sc"){if(!P.sch&&!(P.sb>0))sendCmd("school");else if(P.sch)UI.mode="research"}
  else if(id==="su")sendCmd("school")
  else if(id==="ss"){sendCmd("sellSchool");UI.mode="root"}
  else if(id[0]==="x")sendCmd("research",+id[2],id[1]==="d"?1:0)}
@@ -687,8 +711,8 @@ function themedBtn(x,y,w,h,hl,dim){c.fillStyle=hl?"#9b9b9b":"#7d7d7d";c.fillRect
 function schoolIcon(x,y,s){c.save();c.translate(x,y);c.scale(s,s);c.fillStyle="#f2ead2";c.beginPath();c.moveTo(-20,0);c.lineTo(0,-14);c.lineTo(20,0);c.closePath();c.fill();c.fillRect(-15,0,30,16);c.fillStyle="#6b6b6b";for(const dx of[-9,0,9])c.fillRect(dx-2,4,4,12);c.restore()}
 function pips(x,y,n,col){for(let k=0;k<BAL.rMax;k++){c.fillStyle=k<n?col:"rgba(0,0,0,.35)";c.fillRect(x+k*9,y,7,6)}}
 function drawSchool(P,hov,V){const ra=P.ra||[0,0,0],rd=P.rd||[0,0,0],used=(P.rg||[])[P.stage]||0;
- if(UI.mode==="research"){if(!imgC(`i:ui_units_${P.stage}`,938,74,.5)){c.fillStyle="#6b4423";c.fillRect(733,40,410,68)}txt("Onderzoek "+used+"/"+P.sch+" deze generatie",733,3,22,"#fff");
-  for(let i=0;i<3;i++){const x=UB[i],L=[ra[i],rd[i]];[0,1].forEach(k=>{const y=40+k*34,h=hov===(k?"xd":"xa")+i,full=L[k]>=BAL.rMax||used>=P.sch;
+ if(UI.mode==="research"){if(!imgC(`i:ui_units_${P.stage}`,938,74,.5)){c.fillStyle="#6b4423";c.fillRect(733,40,410,68)}txt("Onderzoek "+used+"/"+(P.sch+BAL.rgExtra)+" deze generatie",733,3,22,"#fff");
+  for(let i=0;i<3;i++){const x=UB[i],L=[ra[i],rd[i]];[0,1].forEach(k=>{const y=40+k*34,h=hov===(k?"xd":"xa")+i,full=L[k]>=BAL.rMax||used>=P.sch+BAL.rgExtra;
     c.fillStyle=h&&!full?"rgba(255,255,255,.22)":full?"rgba(0,0,0,.35)":"rgba(0,0,0,.12)";c.fillRect(x+4,y+2,60,30);
     c.fillStyle="rgba(0,0,0,.55)";c.fillRect(x+4,y+(k?20:2),60,12);txt(k?"verdediging":"aanval",x+34,y+(k?19:1),10,"#fff",{align:"center"});pips(x+20,y+(k?14:16),L[k],k?"#5aa0e6":"#f0c419")})}
   const x=UB[3];c.fillStyle="#6b4423";c.fillRect(x,40,68,68);[["su","School +",P.sch>=BAL.schMax],["ss","Verkoop",!P.sch]].forEach(([id,t,dim],k)=>{c.fillStyle=hov===id&&!dim?"#8a5a2b":"#5b3a1c";c.fillRect(x+3,43+k*33,62,30);c.strokeStyle="#e8c27a";c.lineWidth=1.5;c.strokeRect(x+3,43+k*33,62,30);txt(t,x+34,50+k*33,12,dim?"#999":"#fff",{align:"center"})})
@@ -696,7 +720,8 @@ function drawSchool(P,hov,V){const ra=P.ra||[0,0,0],rd=P.rd||[0,0,0],used=(P.rg|
 
 function drawSchoolPanel(P,hov){fitRect("i:ui_right",898,134,490,153);c.fillStyle="rgba(0,0,0,.31)";c.fillRect(900,178,306,40);txt("School:",942,229,20,"#fff");
  const bx=1027,by=222;c.fillStyle=hov==="sc"?"#8a5a2b":"#6b4423";c.fillRect(bx,by,113,46);c.strokeStyle="#e8c27a";c.lineWidth=2;c.strokeRect(bx+1,by+1,111,44);
- schoolIcon(bx+26,by+20,.8);txt(P.sch?"niveau "+P.sch:"bouwen",bx+76,by+14,14,"#fff",{align:"center"})}
+ schoolIcon(bx+26,by+20,.8);txt(P.sb>0?"bouwt "+Math.ceil(P.sb)+"s":P.sch?"niveau "+P.sch:"bouwen",bx+76,by+14,14,"#fff",{align:"center"});
+ if(BAL.barb&&(P.idle||0)>BAL.barbT-8)txt("Barbaren over "+Math.max(0,Math.ceil(BAL.barbT-P.idle))+"s, val aan!",163,80,18,"#ff6a3d")}
 
 /* ================= ONLINE 1v1 (room-capability, host rekent alles) ================= */
 const ANAMES=["walk","idle","attack","attack_1","attack_2","die","idle_attack","melee_attack","melee_attack_1","melee_attack_2","walk_attack","default"];
@@ -737,11 +762,11 @@ function sendCmd(name,...args){
 
 /* ---- snapshot ---- */
 function pack(){const P=G.P.map(p=>[Math.floor(p.money),Math.floor(p.exp),p.stage,Math.round(p.base.hp),p.base.max,p.base.slots,p.queue.map(q=>UTYPES.indexOf(q[0])*10+AGES.indexOf(q[2])),p.loading?1:0,p.loadFinish?1:0,p.twDur?Math.round(p.tw/p.twDur*100):0,Math.ceil(p.spCd*10),p.healOn?1:0,
-  p.base.tur.map(t=>t?[TKEYS.indexOf(t.k),t.an.n==="attack"?1:0,t.an.f,Math.round(t.rot*100)]:0),Math.floor(p.gr||0),p.ak||0,p.sch||0,p.rl||[0,0,0],p.ra||[0,0,0],p.rd||[0,0,0],p.rg||[0,0,0,0,0]]);
+  p.base.tur.map(t=>t?[TKEYS.indexOf(t.k),t.an.n==="attack"?1:0,t.an.f,Math.round(t.rot*100)]:0),Math.floor(p.gr||0),p.ak||0,p.sch||0,p.rl||[0,0,0],p.ra||[0,0,0],p.rd||[0,0,0],p.rg||[0,0,0,0,0],Math.ceil(p.sb||0),Math.floor(p.idle||0)]);
  const U=[];for(const u of G.U)U.push(u.id,UKEYS.indexOf(u.k),u.s,Math.round(u.x),Math.max(0,Math.round(u.hp)),Math.round(u.max),ANAMES.indexOf(u.st),ANAMES.indexOf(u.an.n),u.an.f,u.dying?1:0);
  const J=[];for(const j of G.J){const ki=PK.indexOf(j.k);if(ki<0||(j.k==="c"&&j.dead))continue;J.push([ki,Math.round(j.x),Math.round(j.y),Math.round((j.rot||0)*100),j.k==="p"||j.k==="o"?M.img_idx[j.tex]??0:(j.an?j.an.f:0),j.s,Math.round(j.vx||0),Math.round(j.vy||0)])}
  const E=G.ev.filter(e=>e.id>(NET.sentEv||0)-40).slice(-30).map(packEv);
- let o={g:NET.gid,k:G.tick,t:Math.round(G.t*100)/100,ph:G.ph,w:G.win,P,U,J,E,mo:G.mode,ru:RULES,bx:Math.round(G.bx??MIRROR/2),fc:G.car?1:0,cf:BAL.bord===3?1:0};let s=JSON.stringify(o);
+ let o={g:NET.gid,k:G.tick,t:Math.round(G.t*100)/100,ph:G.ph,w:G.win,P,U,J,E,B:(G.B||[]).map(b=>[b.s,Math.round(b.x),b.id,b.st||0]),mo:G.mode,ru:RULES,bx:Math.round(G.bx??MIRROR/2),fc:G.car?1:0,cf:BAL.bord===3?1:0};let s=JSON.stringify(o);
  while(s.length>3900&&o.J.length){o.J=o.J.slice(0,Math.floor(o.J.length*.7));s=JSON.stringify(o)}
  while(s.length>3900&&o.E.length>3){o.E=o.E.slice(-Math.floor(o.E.length*.6));s=JSON.stringify(o)}
  return o}
@@ -754,8 +779,8 @@ function hostSend(){if(NET.role!=="host"||!NET.r||!NET.guest||!G)return;if(G.tic
 const GV={U:[],J:[],P:null,mode:"net",ph:"play"};
 function onSnapshot(o){if(!o||typeof o!=="object")return;NET.snapAt=performance.now();if(typeof o.t==="number"){NET.hostT=o.t;NET.hostTAt=performance.now()}
  if(NET.snap&&o.g!==NET.snap.g){GV.U=[];GV.J=[];NET.evSeen=0;VIS.fx=[];UI.reset();hideOverlay()}
- NET.snap=o;if(o.ru&&o.ru!==RULES)setRules(o.ru);GV.bx=o.bx;GV.fc=o.fc;GV.cf=o.cf;GV.mode=o.mo||"net";GV.ph=o.ph;
- GV.P=o.P.map(a=>({money:a[0],exp:a[1],stage:a[2],base:{hp:a[3],max:a[4],slots:a[5],tur:a[12].map((t,i)=>t?{k:TKEYS[t[0]],s:0,an:{n:t[1]?"attack":"idle",f:t[2],t:0,on:true},rot:t[3]/100}:null)},queue:a[6].map(v=>[UTYPES[Math.floor(v/10)],0,AGES[v%10]]),loading:!!a[7],loadFinish:!!a[8],tw:a[9],twDur:100,spCd:a[10]/10,healOn:!!a[11],gr:a[13]||0,ak:a[14]||0,sch:a[15]||0,rl:a[16]||[0,0,0],ra:a[17]||[0,0,0],rd:a[18]||[0,0,0],rg:a[19]||[0,0,0,0,0]}));
+ NET.snap=o;if(o.ru&&o.ru!==RULES)setRules(o.ru);GV.bx=o.bx;GV.B=(o.B||[]).map(a=>({s:a[0],x:a[1],id:a[2],st:a[3]}));GV.fc=o.fc;GV.cf=o.cf;GV.mode=o.mo||"net";GV.ph=o.ph;
+ GV.P=o.P.map(a=>({money:a[0],exp:a[1],stage:a[2],base:{hp:a[3],max:a[4],slots:a[5],tur:a[12].map((t,i)=>t?{k:TKEYS[t[0]],s:0,an:{n:t[1]?"attack":"idle",f:t[2],t:0,on:true},rot:t[3]/100}:null)},queue:a[6].map(v=>[UTYPES[Math.floor(v/10)],0,AGES[v%10]]),loading:!!a[7],loadFinish:!!a[8],tw:a[9],twDur:100,spCd:a[10]/10,healOn:!!a[11],gr:a[13]||0,ak:a[14]||0,sch:a[15]||0,rl:a[16]||[0,0,0],ra:a[17]||[0,0,0],rd:a[18]||[0,0,0],rg:a[19]||[0,0,0,0,0],sb:a[20]||0,idle:a[21]||0}));
  GV.P.forEach((p,s)=>p.base.tur.forEach((t,i)=>{if(t){t.s=s;const[x,y]=slotWorld(s,i);t.x=x;t.y=y}}));
  const old=new Map(GV.U.map(u=>[u.id,u])),U=[];const a=o.U;
  for(let i=0;i+9<a.length+0&&i<a.length;i+=10){const id=a[i],k=UKEYS[a[i+1]],s=a[i+2],x=a[i+3],st=ANAMES[a[i+6]],an=ANAMES[a[i+7]],f=a[i+8];if(!k)continue;
