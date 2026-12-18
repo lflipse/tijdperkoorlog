@@ -46,7 +46,7 @@ function setRules(r){if(!ORIG.u){ORIG.u={};for(const k in M.units)ORIG.u[k]={hp:
  if(r==="bal"||r==="gran"||r==="tech"){const D=BALDEF;for(const k in D.hp)M.units[k].hp=Math.round(M.units[k].hp*D.hp[k]);for(const k in D.dmg)M.units[k].dmg=Math.round(M.units[k].dmg*D.dmg[k]);
   for(const a in TPRICE)TPRICE[a]=TPRICE[a].map(v=>Math.round(v*D.tp));
   Object.assign(BAL,{atkRew:1.4,defRew:.85,spcd:1.25,baseXp:D.baseXp,train:D.train,ctr:D.ctr,combo:D.combo,spst:D.spst.slice(),spdm:D.spdm,m0:D.m0,rewst:D.rewst.slice()});
-  if(r==="tech")Object.assign(BAL,{tech:1,schCost:300,schRate:.03,rCost:.25,rBonus:.1,rMax:3,rMaxTot:99,schMax:2,schStep:1.5,rCostUp:.04,rBt:[.06,.08,.12],m0:400,schBuild:35,rgExtra:1,barb:1});BAL.schCost=250;for(const k in M.units)if(k.endsWith("_range"))M.units[k].dmg=Math.max(1,Math.round(M.units[k].dmg*.9));
+  if(r==="tech")Object.assign(BAL,{tech:1,schCost:300,schRate:.03,rCost:.25,rBonus:.1,rMax:3,rMaxTot:99,schMax:2,schStep:1.5,rCostUp:.04,rBt:[.06,.08,.09],m0:400,schBuild:35,rgExtra:1,barb:1});BAL.schCost=250;for(const k in M.units)if(k.endsWith("_range"))M.units[k].dmg=Math.max(1,Math.round(M.units[k].dmg*.9));
   if(r==="gran"){for(const k in M.units){if(k.endsWith("_tank"))M.units[k].hp=Math.round(M.units[k].hp*1.12);if(k.endsWith("_range"))M.units[k].dmg=Math.round(M.units[k].dmg*.9)}
   Object.assign(BAL,{killRew:.75,gran:1,grInc:1,grDecay:.02,akCost:250,akStep:.5,akMax:4,tct:[1,1,.8],bdm:[1,1,1.35]})}}
  RULES=r==="bal"||r==="gran"||r==="tech"?r:"orig"}
