@@ -341,7 +341,7 @@ function step(){if(G.ph!=="play"||G.paused)return;G.tick++;G.t+=DT;
  for(let s=0;s<2;s++){const p=G.P[s];queueTick(s);if(p.spCd>0){let rt=1;if(BAL.spAct){let f=0;for(const u of G.U)if(u.s===s&&!u.dying){const pr=progX(s,u.x);if(pr>f)f=pr}rt=1-BAL.spAct+BAL.spAct*Math.min(1,2*f)}p.spCd=Math.max(0,p.spCd-DT*rt)}
   if(G.stat)G.stat[s].tS[p.stage]+=DT;
   if(p.sb>0){if(!G.U.some(u=>u.s!==s&&!u.dying&&progX(s,u.x)<BAL.schZone)){p.sb-=DT;if(p.sb<=0){p.sb=0;p.sch++;ev({t:"build",s,k:"schooldone"})}}}
-  if(BAL.barb){if(G.U.some(u=>u.s===s&&!u.barb&&!u.dying&&progX(s,u.x)>.5))p.idle=0;else p.idle+=DT;if(p.idle>=BAL.barbT){p.idle=0;spawnBarb(s)}}
+  if(BAL.barb){if(G.U.some(u=>u.s===s&&!u.barb&&!u.dying))p.idle=0;else p.idle+=DT;if(p.idle>=BAL.barbT){p.idle=0;spawnBarb(s)}}
   if(p.sch){const x=BAL.schRate*p.sch*XS[p.stage]/60*DT;p.exp+=x;if(G.stat)G.stat[s].xs=(G.stat[s].xs||0)+x/XS[p.stage]}
   if(BAL.gran){const add=p.ak*BAL.grInc*ERASC[p.stage]*DT;p.gr+=add-p.gr*BAL.grDecay*DT;if(G.stat){G.stat[s].gp+=add;G.stat[s].gpS[p.stage]+=add/ERASC[p.stage]}}
   if(BAL.dual){const cap=BAL.fCapD*ERASC[p.stage];if(p.fd<cap)p.fd=Math.min(cap,p.fd+BAL.fBase*(1+BAL.fUp*p.fl)*ERASC[p.stage]*DT)}
@@ -701,7 +701,7 @@ function drawSchool(P,hov,V){const ra=P.ra||[0,0,0],rd=P.rd||[0,0,0],used=(P.rg|
 function drawSchoolPanel(P,hov){fitRect("i:ui_right",898,134,490,153);c.fillStyle="rgba(0,0,0,.31)";c.fillRect(900,178,306,40);txt("School:",942,229,20,"#fff");
  const bx=1027,by=222;c.fillStyle=hov==="sc"?"#8a5a2b":"#6b4423";c.fillRect(bx,by,113,46);c.strokeStyle="#e8c27a";c.lineWidth=2;c.strokeRect(bx+1,by+1,111,44);
  schoolIcon(bx+26,by+20,.8);txt(P.sb>0?"bouwt "+Math.ceil(P.sb)+"s":P.sch?"niveau "+P.sch:"bouwen",bx+76,by+14,14,"#fff",{align:"center"});
- if(BAL.barb){const left=Math.max(0,BAL.barbT-(P.idle||0)),w=150,urg=left<8;c.fillStyle="rgba(0,0,0,.45)";c.fillRect(163,70,w+4,24);c.fillStyle=urg?"#ff6a3d":"#9a9a9a";c.fillRect(165,72,w*left/BAL.barbT,20);txt("Barbaren "+Math.ceil(left)+"s",165+w/2+2,75,14,"#fff",{align:"center"});if(urg)txt("val aan op hun helft!",165+w/2+2,98,13,"#ff6a3d",{align:"center"})}
+ if(BAL.barb&&(P.idle||0)>0){const left=Math.max(0,BAL.barbT-(P.idle||0)),w=150,urg=left<8;c.fillStyle="rgba(0,0,0,.45)";c.fillRect(163,70,w+4,24);c.fillStyle=urg?"#ff6a3d":"#9a9a9a";c.fillRect(165,72,w*left/BAL.barbT,20);txt("Barbaren "+Math.ceil(left)+"s",165+w/2+2,75,14,"#fff",{align:"center"});if(urg)txt("zet eenheden in het veld!",165+w/2+2,98,13,"#ff6a3d",{align:"center"})}
  }
 
 /* ================= ONLINE 1v1 (room-capability, host rekent alles) ================= */

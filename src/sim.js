@@ -201,7 +201,7 @@ function step(){if(G.ph!=="play"||G.paused)return;G.tick++;G.t+=DT;
  for(let s=0;s<2;s++){const p=G.P[s];queueTick(s);if(p.spCd>0){let rt=1;if(BAL.spAct){let f=0;for(const u of G.U)if(u.s===s&&!u.dying){const pr=progX(s,u.x);if(pr>f)f=pr}rt=1-BAL.spAct+BAL.spAct*Math.min(1,2*f)}p.spCd=Math.max(0,p.spCd-DT*rt)}
   if(G.stat)G.stat[s].tS[p.stage]+=DT;
   if(p.sb>0){if(!G.U.some(u=>u.s!==s&&!u.dying&&progX(s,u.x)<BAL.schZone)){p.sb-=DT;if(p.sb<=0){p.sb=0;p.sch++;ev({t:"build",s,k:"schooldone"})}}}
-  if(BAL.barb){if(G.U.some(u=>u.s===s&&!u.barb&&!u.dying&&progX(s,u.x)>.5))p.idle=0;else p.idle+=DT;if(p.idle>=BAL.barbT){p.idle=0;spawnBarb(s)}}
+  if(BAL.barb){if(G.U.some(u=>u.s===s&&!u.barb&&!u.dying))p.idle=0;else p.idle+=DT;if(p.idle>=BAL.barbT){p.idle=0;spawnBarb(s)}}
   if(p.sch){const x=BAL.schRate*p.sch*XS[p.stage]/60*DT;p.exp+=x;if(G.stat)G.stat[s].xs=(G.stat[s].xs||0)+x/XS[p.stage]}
   if(BAL.gran){const add=p.ak*BAL.grInc*ERASC[p.stage]*DT;p.gr+=add-p.gr*BAL.grDecay*DT;if(G.stat){G.stat[s].gp+=add;G.stat[s].gpS[p.stage]+=add/ERASC[p.stage]}}
   if(BAL.dual){const cap=BAL.fCapD*ERASC[p.stage];if(p.fd<cap)p.fd=Math.min(cap,p.fd+BAL.fBase*(1+BAL.fUp*p.fl)*ERASC[p.stage]*DT)}
