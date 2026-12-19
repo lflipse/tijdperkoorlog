@@ -36,7 +36,7 @@ function bot(s,p,st,sty){const ag=AGES[p.stage],C=UCOST[ag];st.spent=st.spent||[
   const sc=[1,3.33,13.3,100,333][p.stage],my=val(s);st.rush=G_.t>60&&my>120*sc&&((my+p.money>1.6*theirs+150*sc)||(eb<.35&&my>.8*theirs));st.force=tv(e)>0&&ownFront(s)>.6*MIRROR&&val(e)<.5*val(s);
   if(BAL.tech&&p.sch&&p.base.hp<.3*p.base.max&&threat>0&&p.money<C[0])CMD.sellSchool(s)}
  if(BAL.dual&&BAL.trade&&!p.hav&&p.money>=BAL.havCost*[1,3.33,13.3,100,333][p.stage]*1.2)CMD.haven(s);
- if(BAL.tech&&sty.rT!==undefined&&!st.rush){const sN=sty.sN||1;if(p.sch<sN&&threat===0&&G.t>=(sty.sT||0)){if(CMD.school(s)===true)return}
+ if(BAL.tech&&sty.rT!==undefined&&!st.rush){const sN=Math.min(BAL.schMax,(sty.sN||1)+(p.stage>=2?1:0)+(p.stage>=3&&sty.sN>=2?1:0));if(p.sch<sN&&threat===0&&G.t>=(sty.sT||0)){if(CMD.school(s)===true)return}
   if(p.sch&&p.rg[p.stage]<p.sch){const ty=sty.rT<0?[0,1,2].sort((x,y)=>(p.ra[x]+p.rd[x])-(p.ra[y]+p.rd[y]))[0]:sty.rT;const kd=p.ra[ty]<=p.rd[ty]?0:1,L=kd?p.rd:p.ra;if(L[ty]<BAL.rMax&&p.exp>=BAL.rCost*XS[p.stage]*(L[ty]+1))CMD.research(s,ty,kd)}}
  if(BAL.dual&&threat===0){if(sty.fN&&p.fl<sty.fN&&CMD.farmUp(s)===true)return;if(sty.gN&&p.gl<sty.gN&&CMD.goldUp(s)===true)return}
  if(BAL.gran&&sty.fN&&p.ak<sty.fN&&threat===0&&G.t>=(sty.fT||0)){if(CMD.akker(s)===true)return}
