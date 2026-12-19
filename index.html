@@ -154,7 +154,7 @@ const SLOTPRICE=[0,1000,3000,7500,Infinity];
 const SUPERCOST=150000,SPCD=100;
 const DIFHP=[1,1.25,1.5];
 /* balans-instellingen voor 1v1 (0 = origineel gedrag) */
-const BAL={barb:0,barbT:25,barbN:2,barbAt:.15,terr:0,baseGold:0,baseXp:0,defRew:1,atkRew:1,spcd:1,siegeT:0,siegeR:120,war:0,wave:0,sdT:0,sdRate:0,var:0,crit:0,inc:0,bhp:1,train:1,spdmg:1,m0:175,ctr:null,combo:0,comboR:220,spdm:1,spst:[1,1,1,1,1],rewst:[1,1,1,1,1],bord:0,bs:1,fT:2,fR:250,tinc:0,spLand:0,spDeath:0,turLand:0,tup:0,locGold:1,bounty:0,rwPos:0,tct:[1,1,1],bdm:[1,1,1],spRes:1,spAct:0,farm:0,fCost:200,fInc:2,fMax:3,fStep:.5,fDis:0,bk:0,bkCost:300,bkMax:3,killRew:1,fFull:0,dual:0,fd0:175,g0:100,fBase:2,fUp:.5,fuCost:150,fuMax:3,fCapD:300,gUp:.25,guCost:200,guMax:3,trade:0,havCost:500,gran:0,grInc:1.5,grDecay:.01,akCost:150,akStep:.5,akMax:4,gmarg:1,supc:1,lastB:1,tech:0,schCost:300,schRate:.03,rCost:.25,rBonus:.1,rMax:3,rMaxTot:99,schMax:2,schStep:2.5,rCostUp:.04,rBt:null,schBuild:0,rgExtra:0,barb:0,schZone:.2};
+const BAL={barb:0,barbT:15,barbN:2,barbAt:.15,terr:0,baseGold:0,baseXp:0,defRew:1,atkRew:1,spcd:1,siegeT:0,siegeR:120,war:0,wave:0,sdT:0,sdRate:0,var:0,crit:0,inc:0,bhp:1,train:1,spdmg:1,m0:175,ctr:null,combo:0,comboR:220,spdm:1,spst:[1,1,1,1,1],rewst:[1,1,1,1,1],bord:0,bs:1,fT:2,fR:250,tinc:0,spLand:0,spDeath:0,turLand:0,tup:0,locGold:1,bounty:0,rwPos:0,tct:[1,1,1],bdm:[1,1,1],spRes:1,spAct:0,farm:0,fCost:200,fInc:2,fMax:3,fStep:.5,fDis:0,bk:0,bkCost:300,bkMax:3,killRew:1,fFull:0,dual:0,fd0:175,g0:100,fBase:2,fUp:.5,fuCost:150,fuMax:3,fCapD:300,gUp:.25,guCost:200,guMax:3,trade:0,havCost:500,gran:0,grInc:1.5,grDecay:.01,akCost:150,akStep:.5,akMax:4,gmarg:1,supc:1,lastB:1,tech:0,schCost:300,schRate:.03,rCost:.25,rBonus:.1,rMax:3,rMaxTot:99,schMax:2,schStep:2.5,rCostUp:.04,rBt:null,schBuild:0,rgExtra:0,barb:0,schZone:.2};
 const RBON=t=>BAL.rBt?BAL.rBt[t]:BAL.rBonus;
 function uPrice(p,i){const ag=AGES[p.stage];return Math.round(UCOST[ag][i]*(BAL.tech&&p.ra?1+BAL.rCostUp*(p.ra[i]+p.rd[i]):1))}
 function schPrice(p,lvl){return Math.round(BAL.schCost*Math.sqrt(ERASC[p.stage])*Math.pow(BAL.schStep,lvl))}
@@ -701,7 +701,7 @@ function drawSchool(P,hov,V){const ra=P.ra||[0,0,0],rd=P.rd||[0,0,0],used=(P.rg|
 function drawSchoolPanel(P,hov){fitRect("i:ui_right",898,134,490,153);c.fillStyle="rgba(0,0,0,.31)";c.fillRect(900,178,306,40);txt("School:",942,229,20,"#fff");
  const bx=1027,by=222;c.fillStyle=hov==="sc"?"#8a5a2b":"#6b4423";c.fillRect(bx,by,113,46);c.strokeStyle="#e8c27a";c.lineWidth=2;c.strokeRect(bx+1,by+1,111,44);
  schoolIcon(bx+26,by+20,.8);txt(P.sb>0?"bouwt "+Math.ceil(P.sb)+"s":P.sch?"niveau "+P.sch:"bouwen",bx+76,by+14,14,"#fff",{align:"center"});
- if(BAL.barb&&(P.idle||0)>0){const left=Math.max(0,BAL.barbT-(P.idle||0)),w=150,urg=left<8;c.fillStyle="rgba(0,0,0,.45)";c.fillRect(163,70,w+4,24);c.fillStyle=urg?"#ff6a3d":"#9a9a9a";c.fillRect(165,72,w*left/BAL.barbT,20);txt("Barbaren "+Math.ceil(left)+"s",165+w/2+2,75,14,"#fff",{align:"center"});if(urg)txt("zet eenheden in het veld!",165+w/2+2,98,13,"#ff6a3d",{align:"center"})}
+ if(BAL.barb&&(P.idle||0)>0){const left=Math.max(0,BAL.barbT-P.idle),w=120;c.fillStyle="rgba(0,0,0,.3)";c.fillRect(163,72,w+4,18);c.fillStyle=left<5?"#b08a4a":"#8a8a8a";c.fillRect(165,74,w*left/BAL.barbT,14);txt("Barbaren "+Math.ceil(left)+"s",165+w/2+2,75,12,"#fff",{align:"center"})}
  }
 
 /* ================= ONLINE 1v1 (room-capability, host rekent alles) ================= */
