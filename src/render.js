@@ -65,7 +65,13 @@ function drawBase(s,p){const ag=AGES[p.stage],b=p.base;c.save();c.translate(BASE
  c.fillStyle="rgba(255,255,255,.588)";c.fillRect(-91,-443,21,250);c.fillStyle="#f00";const h=Math.max(0,250*b.hp/b.max);c.fillRect(-91,-193-h,21,h);
  c.strokeStyle="#000";c.lineWidth=2;c.strokeRect(-91,-443,21,250);
  c.restore();
- const sbx=me?MIRROR-BASEX[s]:BASEX[s],lx=sbx<1000?sbx-68:sbx+48;wtext(String(Math.round(b.hp)),me?MIRROR-lx:lx,BASEY-405,18,"#d10000",{shadow:false})}
+ const sbx=me?MIRROR-BASEX[s]:BASEX[s],left=sbx<1000,
+  // rechts valt het HUD over de balk, dus daar staan levens en onderzoek eronder, links van de balk
+  ax=left?sbx-68:sbx+62,y0=left?BASEY-405:BASEY-272,al=left?"left":"right";
+ wtext(String(Math.round(b.hp)),me?MIRROR-ax:ax,y0,18,"#d10000",{shadow:false,align:al})
+ // onderzoek van deze speler, onder de levens bij zijn eigen basis
+ if(RULES==="tech"){const ra=p.ra||[0,0,0],rd=p.rd||[0,0,0],L=[];if(p.sch)L.push("School "+p.sch);["Melee","Range","Tank"].forEach((n,i)=>{const q=[];if(ra[i])q.push("aanval "+ra[i]);if(rd[i])q.push("verd. "+rd[i]);if(q.length)L.push(n+": "+q.join(", "))});
+  L.forEach((t,i)=>wtext(t,me?MIRROR-ax:ax,y0+27+i*17,14,"#fff",{align:al}))}}
 /* eigen getekend schoolbord bij de basis: toont of er een school is en de onderzoeksniveaus */
 function drawTechBoard(s,p){if(!p.sch)return;const ra=p.ra||[0,0,0],rd=p.rd||[0,0,0],x0=300,x=s?MIRROR-x0-80:x0,y=GY-74;
  c.fillStyle="#5b3d1c";c.fillRect(x+38,y+44,4,30);c.fillStyle="#3b4a2f";c.fillRect(x,y,80,46);c.strokeStyle="#8a6a3a";c.lineWidth=3;c.strokeRect(x,y,80,46);

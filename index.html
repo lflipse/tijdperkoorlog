@@ -163,7 +163,8 @@ const DIFHP=[1,1.25,1.5];
 /* balans-instellingen voor 1v1 (0 = origineel gedrag) */
 const BAL={barb:0,barbT:15,barbN:2,barbAt:.15,terr:0,baseGold:0,baseXp:0,defRew:1,atkRew:1,spcd:1,siegeT:0,siegeR:120,war:0,wave:0,sdT:0,sdRate:0,var:0,crit:0,inc:0,bhp:1,train:1,spdmg:1,m0:175,ctr:null,combo:0,comboR:220,spdm:1,spst:[1,1,1,1,1],rewst:[1,1,1,1,1],bord:0,bs:1,fT:2,fR:250,tinc:0,spLand:0,spDeath:0,turLand:0,tup:0,locGold:1,bounty:0,rwPos:0,tct:[1,1,1],bdm:[1,1,1],spRes:1,spAct:0,farm:0,fCost:200,fInc:2,fMax:3,fStep:.5,fDis:0,bk:0,bkCost:300,bkMax:3,killRew:1,fFull:0,dual:0,fd0:175,g0:100,fBase:2,fUp:.5,fuCost:150,fuMax:3,fCapD:300,gUp:.25,guCost:200,guMax:3,trade:0,havCost:500,gran:0,grInc:1.5,grDecay:.01,akCost:150,akStep:.5,akMax:4,gmarg:1,supc:1,lastB:1,tech:0,schCost:300,schRate:.03,rCost:.25,rBonus:.1,rMax:3,rMaxTot:99,schMax:2,schStep:2.5,rCostUp:.04,rBt:null,schBuild:0,rgExtra:0,barb:0,schZone:.2};
 const RBON=t=>BAL.rBt?BAL.rBt[t]:BAL.rBonus;
-function uPrice(p,i){const ag=AGES[p.stage];return Math.round(UCOST[ag][i]*(BAL.tech&&p.ra?1+BAL.rCostUp*(p.ra[i]+p.rd[i]):1))}
+/* elk onderzoeksniveau maakt de eenheid rCostUp duurder, minstens 1 goud per niveau (anders verdwijnt het bij afronden) */
+function uPrice(p,i){const b=UCOST[AGES[p.stage]][i];if(!BAL.tech||!p.ra)return b;return b+Math.max(1,Math.round(b*BAL.rCostUp))*(p.ra[i]+p.rd[i])}
 function schPrice(p,lvl){return Math.round(BAL.schCost*Math.sqrt(ERASC[p.stage])*Math.pow(BAL.schStep,lvl))}
 const XS=[4000,14000,45000,200000,400000];
 function progX(s,x){const xx=s?MIRROR-x:x;return Math.max(0,Math.min(1,(xx-SPAWNX[0])/(SPAWNX[1]-SPAWNX[0])))}
@@ -272,7 +273,7 @@ const CMD={
  farm(s){const p=G.P[s];if(!BAL.farm||p.farms>=BAL.fMax)return"Max";const c=Math.round(BAL.fCost*ERASC[p.stage]*(1+BAL.fStep*p.farms));if(p.money<c)return"Not enough money!";p.money-=c;p.farms++;if(G.stat)G.stat[s].eco+=c;ev({t:"build",s,k:"farm"});return true},
  upg(s,ty){const p=G.P[s];if(!BAL.bk||p.bkl[ty]>=BAL.bkMax)return"Max";const c=Math.round(BAL.bkCost*ERASC[p.stage]*(p.bkl[ty]+1));if(p.money<c)return"Not enough money!";p.money-=c;p.bkl[ty]++;if(G.stat)G.stat[s].eco+=c;ev({t:"build",s,k:"upg",ty});return true},
  unit(s,i){const p=G.P[s],ag=AGES[p.stage];if(i===3){if(p.stage!==4)return"";if((BAL.dual?p.fd:p.money)>=SUPERCOST*BAL.supc&&p.queue.length<5){if(BAL.dual)p.fd-=SUPERCOST*BAL.supc;else p.money-=SUPERCOST*BAL.supc;p.queue.push(["super_soldier",10,ag]);return true}return"Not enough money!"}
-  const c=Math.round(UCOST[ag][i]*(BAL.tech&&p.ra?1+BAL.rCostUp*(p.ra[i]+p.rd[i]):1));if(BAL.dual){const tg=p.hav&&BAL.trade?Math.max(0,c-p.fd)*BAL.trade:0;if(p.fd>=c||(tg>0&&p.money>=tg)){if(p.queue.length<5){if(p.fd>=c)p.fd-=c;else{p.money-=tg;p.fd=0}if(G.stat)G.stat[s].ut[i]+=c;p.queue.push([UTYPES[i],TRAIN[UTYPES[i]]*BAL.train,ag]);return true}return false}return"Not enough food!"}
+  const c=uPrice(p,i);if(BAL.dual){const tg=p.hav&&BAL.trade?Math.max(0,c-p.fd)*BAL.trade:0;if(p.fd>=c||(tg>0&&p.money>=tg)){if(p.queue.length<5){if(p.fd>=c)p.fd-=c;else{p.money-=tg;p.fd=0}if(G.stat)G.stat[s].ut[i]+=c;p.queue.push([UTYPES[i],TRAIN[UTYPES[i]]*BAL.train,ag]);return true}return false}return"Not enough food!"}
   const gu=BAL.gran?Math.min(p.gr,c):0,gc=(c-gu)*(BAL.gran?BAL.gmarg:1);if(p.money>=gc){if(p.queue.length<5){p.gr-=gu;p.money-=gc;if(G.stat)G.stat[s].gu+=gu;if(G.stat)G.stat[s].ut[i]+=c;p.queue.push([UTYPES[i],TRAIN[UTYPES[i]]*BAL.train,ag]);return true}return false}return"Not enough money!"},
  turret(s,tier,slot){const p=G.P[s],ag=AGES[p.stage],c=TPRICE[ag][tier-1];if(p.base.slots[slot]!==0)return false;if(p.money<c)return"Not enough money!";p.money-=c;if(G.stat)G.stat[s].tspend+=c;placeTurret(s,slot,ag+"_"+tier);return true},
  sell(s,slot){const b=G.P[s].base,t=b.tur[slot];if(!t||b.slots[slot]!==1)return false;const[ag,n]=t.k.split("_");G.P[s].money+=Math.floor(TPRICE[ag][n-1]/2);b.tur[slot]=null;b.slots[slot]=0;return true},
@@ -526,7 +527,13 @@ function drawBase(s,p){const ag=AGES[p.stage],b=p.base;c.save();c.translate(BASE
  c.fillStyle="rgba(255,255,255,.588)";c.fillRect(-91,-443,21,250);c.fillStyle="#f00";const h=Math.max(0,250*b.hp/b.max);c.fillRect(-91,-193-h,21,h);
  c.strokeStyle="#000";c.lineWidth=2;c.strokeRect(-91,-443,21,250);
  c.restore();
- const sbx=me?MIRROR-BASEX[s]:BASEX[s],lx=sbx<1000?sbx-68:sbx+48;wtext(String(Math.round(b.hp)),me?MIRROR-lx:lx,BASEY-405,18,"#d10000",{shadow:false})}
+ const sbx=me?MIRROR-BASEX[s]:BASEX[s],left=sbx<1000,
+  // rechts valt het HUD over de balk, dus daar staan levens en onderzoek eronder, links van de balk
+  ax=left?sbx-68:sbx+62,y0=left?BASEY-405:BASEY-272,al=left?"left":"right";
+ wtext(String(Math.round(b.hp)),me?MIRROR-ax:ax,y0,18,"#d10000",{shadow:false,align:al})
+ // onderzoek van deze speler, onder de levens bij zijn eigen basis
+ if(RULES==="tech"){const ra=p.ra||[0,0,0],rd=p.rd||[0,0,0],L=[];if(p.sch)L.push("School "+p.sch);["Melee","Range","Tank"].forEach((n,i)=>{const q=[];if(ra[i])q.push("aanval "+ra[i]);if(rd[i])q.push("verd. "+rd[i]);if(q.length)L.push(n+": "+q.join(", "))});
+  L.forEach((t,i)=>wtext(t,me?MIRROR-ax:ax,y0+27+i*17,14,"#fff",{align:al}))}}
 /* eigen getekend schoolbord bij de basis: toont of er een school is en de onderzoeksniveaus */
 function drawTechBoard(s,p){if(!p.sch)return;const ra=p.ra||[0,0,0],rd=p.rd||[0,0,0],x0=300,x=s?MIRROR-x0-80:x0,y=GY-74;
  c.fillStyle="#5b3d1c";c.fillRect(x+38,y+44,4,30);c.fillStyle="#3b4a2f";c.fillRect(x,y,80,46);c.strokeStyle="#8a6a3a";c.lineWidth=3;c.strokeRect(x,y,80,46);
