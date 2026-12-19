@@ -59,9 +59,9 @@ function ensureAges(V){if(packReady!==true||!V)return;for(const p of V.P){const 
 function openPause(){if(screen!=="game")return;screen="paused";if(G&&NET.role!=="host"&&G.mode==="ai")G.paused=true;
  const online=NET.role==="host"||NET.role==="guest";
  overlay(`<h1>${online?"Menu":"Pauze"}</h1>${online?'<p class="small">Het spel loopt door zolang je online speelt.</p>':""}${G&&G.ai&&G.ai.bot?'<p class="small">Computer speelt: '+(AINAME[G.ai.style]||G.ai.style)+'</p>':""}
- <button class="btn main" id="resume">Verder spelen</button><button class="btn" id="pmute">${AU.muted?"Geluid aan":"Geluid uit"}</button>
+ <button class="btn main" id="resume">Verder spelen</button><div class="vol"><label>Gevecht <input type="range" id="vsfx" min="0" max="100" value="${Math.round(AU.sfxVol*100)}"></label><label>Muziek <input type="range" id="vmus" min="0" max="100" value="${Math.round(AU.musicVol*100)}"></label></div><button class="btn" id="pmute">${AU.muted?"Geluid aan":"Geluid uit"}</button>
  <button class="btn" id="quit">Naar hoofdmenu</button>${online?'<p class="small">Als je naar het hoofdmenu gaat, stopt het potje voor jullie allebei.</p>':""}`);
- $("resume").onclick=closePause;$("pmute").onclick=()=>{AU.setMuted(!AU.muted);$("pmute").textContent=AU.muted?"Geluid aan":"Geluid uit"};$("quit").onclick=()=>{AU.stopMusic();showMenu()}}
+ $("resume").onclick=closePause;$("vsfx").oninput=e=>AU.setVol("sfx",e.target.value/100);$("vmus").oninput=e=>AU.setVol("mus",e.target.value/100);$("pmute").onclick=()=>{AU.setMuted(!AU.muted);$("pmute").textContent=AU.muted?"Geluid aan":"Geluid uit"};$("quit").onclick=()=>{AU.stopMusic();showMenu()}}
 function closePause(){if(screen!=="paused")return;screen="game";if(G)G.paused=false;hideOverlay()}
 addEventListener("keydown",e=>{if(e.key==="Escape"){if(screen==="game")openPause();else if(screen==="paused")closePause()}});
 document.addEventListener("pointerdown",()=>{AU.init();if(screen==="menu"||screen==="lobby"||screen==="start")AU.menuMusic()},true);

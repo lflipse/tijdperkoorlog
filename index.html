@@ -16,6 +16,7 @@ body{display:grid;place-items:center;font:16px Lora,Georgia,serif;color:#fff;use
 .panel h1{margin:0;font-size:44px;line-height:1}
 .panel p{margin:0;font-size:15px;line-height:1.4}
 .panel .row{display:flex;gap:8px;flex-wrap:wrap;justify-content:center}
+.vol{display:flex;flex-direction:column;gap:6px;margin:4px 0 10px;font:700 15px Lora,serif}.vol label{display:flex;justify-content:space-between;align-items:center;gap:12px}.vol input{width:170px;accent-color:#c8962e}
 .btn{font:700 17px Lora,serif;min-height:44px;padding:0 20px;border-radius:8px;border:2px solid #1a1208;background:#fff;color:#1a1208;cursor:pointer}
 .btn.main{background:#c0392b;color:#fff}
 .btn.sel{background:#1a1208;color:#fff}
@@ -111,15 +112,19 @@ const A={g:{},pending:{},failed:{},
  commonKeys(){return[...Object.keys(M.img).map(k=>"i:"+k),...Object.entries(M.turrets).flatMap(([k,t])=>Object.keys(t.anims).map(a=>`t:${k}:${a}`)),...Object.keys(M.fx).map(k=>"f:"+k)]}};
 
 /* tekent frame i gecentreerd zoals Godot (centered=true) in de lokale ruimte van de node (al vertaald/geschaald door de aanroeper) */
+/* grijze kopie van een spritevel (voor barbaren); werkt ook in browsers zonder canvas-filter */
+let SPRGREY=false;
+function greyImg(a){if(a.grey!==undefined)return a.grey;a.grey=null;try{const w=a.img.naturalWidth||a.img.width,h=a.img.naturalHeight||a.img.height,cv=document.createElement("canvas");cv.width=w;cv.height=h;const x=cv.getContext("2d");x.drawImage(a.img,0,0);const im=x.getImageData(0,0,w,h),p=im.data;for(let i=0;i<p.length;i+=4){const l=(p[i]*.3+p[i+1]*.59+p[i+2]*.11)*.85;p[i]=p[i+1]=p[i+2]=l}x.putImageData(im,0,0);a.grey=cv}catch(e){}return a.grey}
 function spr(c,key,i,flip=false,offx=0,offy=0){const a=A.get(key);if(!a)return false;const f=a.fr[Math.max(0,Math.min(i,a.fr.length-1))];if(!f)return false;
  const k=1/a.sc,W=f[6]*k,H=f[7]*k,x=offx-W/2,y=offy-H/2,dx=x+f[4]*k,dy=y+f[5]*k,dw=f[2]*k,dh=f[3]*k;
- if(flip){c.save();c.translate(2*x+W,0);c.scale(-1,1);c.drawImage(a.img,f[0],f[1],f[2],f[3],dx,dy,dw,dh);c.restore()}else c.drawImage(a.img,f[0],f[1],f[2],f[3],dx,dy,dw,dh);return true}
+ const img=SPRGREY&&greyImg(a)||a.img;
+ if(flip){c.save();c.translate(2*x+W,0);c.scale(-1,1);c.drawImage(img,f[0],f[1],f[2],f[3],dx,dy,dw,dh);c.restore()}else c.drawImage(img,f[0],f[1],f[2],f[3],dx,dy,dw,dh);return true}
 function nFrames(key){const a=A.get(key);return a?a.fr.length:0}
 function imgSize(key){const a=A.get(key);if(!a)return null;const f=a.fr[0];return f?[f[6]/a.sc,f[7]/a.sc]:null}
 
 /* ================= GELUID ================= */
-const AU={ctx:null,buf:{},muted:false,music:null,musicVol:.5,
- init(){if(!this.ctx){try{this.ctx=new (window.AudioContext||window.webkitAudioContext)();this.master=this.ctx.createGain();this.master.connect(this.ctx.destination);this.sfx=this.ctx.createGain();this.sfx.connect(this.master);this.mus=this.ctx.createGain();this.mus.gain.value=this.musicVol;this.mus.connect(this.master)}catch(e){}}this.ctx&&this.ctx.resume()},
+const AU={ctx:null,buf:{},muted:false,music:null,musicVol:.5,sfxVol:1,
+ init(){if(!this.ctx){try{this.ctx=new (window.AudioContext||window.webkitAudioContext)();this.master=this.ctx.createGain();this.master.connect(this.ctx.destination);this.sfx=this.ctx.createGain();this.sfx.gain.value=this.sfxVol;this.sfx.connect(this.master);this.mus=this.ctx.createGain();this.mus.gain.value=this.musicVol;this.mus.connect(this.master)}catch(e){}}this.ctx&&this.ctx.resume()},
  bp:{},buffer(p){if(this.bp[p])return this.bp[p];this.buf[p]=null;this.bp[p]=(async()=>{try{const ab=LOCAL?await fetch("/assets/"+p.split("/").map(encodeURIComponent).join("/")).then(r=>r.ok?r.arrayBuffer():null):await DB.get("a:"+p);if(ab&&this.ctx)this.buf[p]=await this.ctx.decodeAudioData(ab.slice(0))}catch(e){}if(!this.buf[p]&&!this.ctx)delete this.bp[p];return this.buf[p]})();return this.bp[p]},
  dur(p){const b=this.buf[p];if(b===undefined)this.buffer(p);return b?b.duration:1},
  play(p,x,opt={}){if(!this.ctx||this.muted||!p)return null;const b=this.buf[p];if(b===undefined){this.buffer(p);return null}if(!b)return null;
@@ -136,7 +141,9 @@ const AU={ctx:null,buf:{},muted:false,music:null,musicVol:.5,
  startMusic(){return this.playTrack("game",()=>this.buffer("audio/music/Glorious Morning.mp3"))},
  menuMusic(){if(!LOCAL){this.stopMusic();return}return this.playTrack("menu",async()=>{if(this.buf.__theme!==undefined)return this.buf.__theme;this.buf.__theme=null;try{const r=await fetch("/music/theme.mp3");if(r.ok&&this.ctx)this.buf.__theme=await this.ctx.decodeAudioData(await r.arrayBuffer())}catch(e){}return this.buf.__theme})},
  stopMusic(){this.want=null;if(this.music){try{this.music.stop()}catch(e){}this.music=null}this.track=null},
+ setVol(kind,v){v=Math.max(0,Math.min(1,v));if(kind==="sfx"){this.sfxVol=v;if(this.sfx)this.sfx.gain.value=v}else{this.musicVol=v;if(this.mus)this.mus.gain.value=v}try{localStorage.setItem("aow_vol",JSON.stringify([this.sfxVol,this.musicVol]))}catch(e){}},
  setMuted(m){this.muted=m;if(this.master)this.master.gain.value=m?0:1}};
+try{const v=JSON.parse(localStorage.getItem("aow_vol")||"null");if(v){AU.sfxVol=v[0];AU.musicVol=v[1]}}catch(e){}
 
 /* ================= SPELREGELS (overgenomen uit de Godot-remake) ================= */
 const DT=1/60,GY=570,FLOORY=581,MIRROR=2132;
@@ -534,7 +541,7 @@ const VSCALE={cave:1,knight:1,medival:.75,miltary:.85,future:.76};
 function drawUnit(u,V){const S=M.units[u.k];c.save();c.translate(u.x,GY);
  if(!u.dying){c.save();const sh=S.shadow||[.5,.5];c.scale(u.s?-sh[0]:sh[0],sh[1]);spr(c,"i:shadow",0);c.restore()}
  c.save();const vs=VSCALE[u.k.split('_')[0]]||1;c.scale(vs,vs);c.translate(u.pos[0],u.pos[1]);c.scale(S.sc[0],S.sc[1]);
- if(u.barb)c.filter="grayscale(1) brightness(.8) contrast(1.1)";const ok=spr(c,`u:${u.k}:${u.an.n}`,u.an.f,u.s===1);c.filter="none";c.restore();
+ SPRGREY=!!u.barb;const ok=spr(c,`u:${u.k}:${u.an.n}`,u.an.f,u.s===1);SPRGREY=false;c.restore();
  if(!ok){const col=S.col;c.fillStyle=u.s?"#c0392b":"#2c6fbf";c.globalAlpha=u.dying?.4:1;c.fillRect(-col[0]/2,col[2]-col[1]/2,col[0],col[1]);c.globalAlpha=1}
  if(V.P[u.s].healOn&&!u.dying){c.save();c.translate(0,-74);c.scale(.8*.5,.8*.5);spr(c,"i:heal",0);c.restore()}
  if(!u.dying&&UI.hoverUnit===u.id){c.fillStyle="rgba(150,150,150,.588)";const bx=u.s?-25:-23;c.fillRect(bx,-97,48,5);c.fillStyle="#f00";c.fillRect(bx,-97,48*Math.max(0,u.hp/u.max),5)}
@@ -839,9 +846,9 @@ function ensureAges(V){if(packReady!==true||!V)return;for(const p of V.P){const 
 function openPause(){if(screen!=="game")return;screen="paused";if(G&&NET.role!=="host"&&G.mode==="ai")G.paused=true;
  const online=NET.role==="host"||NET.role==="guest";
  overlay(`<h1>${online?"Menu":"Pauze"}</h1>${online?'<p class="small">Het spel loopt door zolang je online speelt.</p>':""}${G&&G.ai&&G.ai.bot?'<p class="small">Computer speelt: '+(AINAME[G.ai.style]||G.ai.style)+'</p>':""}
- <button class="btn main" id="resume">Verder spelen</button><button class="btn" id="pmute">${AU.muted?"Geluid aan":"Geluid uit"}</button>
+ <button class="btn main" id="resume">Verder spelen</button><div class="vol"><label>Gevecht <input type="range" id="vsfx" min="0" max="100" value="${Math.round(AU.sfxVol*100)}"></label><label>Muziek <input type="range" id="vmus" min="0" max="100" value="${Math.round(AU.musicVol*100)}"></label></div><button class="btn" id="pmute">${AU.muted?"Geluid aan":"Geluid uit"}</button>
  <button class="btn" id="quit">Naar hoofdmenu</button>${online?'<p class="small">Als je naar het hoofdmenu gaat, stopt het potje voor jullie allebei.</p>':""}`);
- $("resume").onclick=closePause;$("pmute").onclick=()=>{AU.setMuted(!AU.muted);$("pmute").textContent=AU.muted?"Geluid aan":"Geluid uit"};$("quit").onclick=()=>{AU.stopMusic();showMenu()}}
+ $("resume").onclick=closePause;$("vsfx").oninput=e=>AU.setVol("sfx",e.target.value/100);$("vmus").oninput=e=>AU.setVol("mus",e.target.value/100);$("pmute").onclick=()=>{AU.setMuted(!AU.muted);$("pmute").textContent=AU.muted?"Geluid aan":"Geluid uit"};$("quit").onclick=()=>{AU.stopMusic();showMenu()}}
 function closePause(){if(screen!=="paused")return;screen="game";if(G)G.paused=false;hideOverlay()}
 addEventListener("keydown",e=>{if(e.key==="Escape"){if(screen==="game")openPause();else if(screen==="paused")closePause()}});
 document.addEventListener("pointerdown",()=>{AU.init();if(screen==="menu"||screen==="lobby"||screen==="start")AU.menuMusic()},true);

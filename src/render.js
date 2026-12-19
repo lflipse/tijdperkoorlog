@@ -80,7 +80,7 @@ const VSCALE={cave:1,knight:1,medival:.75,miltary:.85,future:.76};
 function drawUnit(u,V){const S=M.units[u.k];c.save();c.translate(u.x,GY);
  if(!u.dying){c.save();const sh=S.shadow||[.5,.5];c.scale(u.s?-sh[0]:sh[0],sh[1]);spr(c,"i:shadow",0);c.restore()}
  c.save();const vs=VSCALE[u.k.split('_')[0]]||1;c.scale(vs,vs);c.translate(u.pos[0],u.pos[1]);c.scale(S.sc[0],S.sc[1]);
- if(u.barb)c.filter="grayscale(1) brightness(.8) contrast(1.1)";const ok=spr(c,`u:${u.k}:${u.an.n}`,u.an.f,u.s===1);c.filter="none";c.restore();
+ SPRGREY=!!u.barb;const ok=spr(c,`u:${u.k}:${u.an.n}`,u.an.f,u.s===1);SPRGREY=false;c.restore();
  if(!ok){const col=S.col;c.fillStyle=u.s?"#c0392b":"#2c6fbf";c.globalAlpha=u.dying?.4:1;c.fillRect(-col[0]/2,col[2]-col[1]/2,col[0],col[1]);c.globalAlpha=1}
  if(V.P[u.s].healOn&&!u.dying){c.save();c.translate(0,-74);c.scale(.8*.5,.8*.5);spr(c,"i:heal",0);c.restore()}
  if(!u.dying&&UI.hoverUnit===u.id){c.fillStyle="rgba(150,150,150,.588)";const bx=u.s?-25:-23;c.fillRect(bx,-97,48,5);c.fillStyle="#f00";c.fillRect(bx,-97,48*Math.max(0,u.hp/u.max),5)}

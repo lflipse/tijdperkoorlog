@@ -69,15 +69,19 @@ const A={g:{},pending:{},failed:{},
  commonKeys(){return[...Object.keys(M.img).map(k=>"i:"+k),...Object.entries(M.turrets).flatMap(([k,t])=>Object.keys(t.anims).map(a=>`t:${k}:${a}`)),...Object.keys(M.fx).map(k=>"f:"+k)]}};
 
 /* tekent frame i gecentreerd zoals Godot (centered=true) in de lokale ruimte van de node (al vertaald/geschaald door de aanroeper) */
+/* grijze kopie van een spritevel (voor barbaren); werkt ook in browsers zonder canvas-filter */
+let SPRGREY=false;
+function greyImg(a){if(a.grey!==undefined)return a.grey;a.grey=null;try{const w=a.img.naturalWidth||a.img.width,h=a.img.naturalHeight||a.img.height,cv=document.createElement("canvas");cv.width=w;cv.height=h;const x=cv.getContext("2d");x.drawImage(a.img,0,0);const im=x.getImageData(0,0,w,h),p=im.data;for(let i=0;i<p.length;i+=4){const l=(p[i]*.3+p[i+1]*.59+p[i+2]*.11)*.85;p[i]=p[i+1]=p[i+2]=l}x.putImageData(im,0,0);a.grey=cv}catch(e){}return a.grey}
 function spr(c,key,i,flip=false,offx=0,offy=0){const a=A.get(key);if(!a)return false;const f=a.fr[Math.max(0,Math.min(i,a.fr.length-1))];if(!f)return false;
  const k=1/a.sc,W=f[6]*k,H=f[7]*k,x=offx-W/2,y=offy-H/2,dx=x+f[4]*k,dy=y+f[5]*k,dw=f[2]*k,dh=f[3]*k;
- if(flip){c.save();c.translate(2*x+W,0);c.scale(-1,1);c.drawImage(a.img,f[0],f[1],f[2],f[3],dx,dy,dw,dh);c.restore()}else c.drawImage(a.img,f[0],f[1],f[2],f[3],dx,dy,dw,dh);return true}
+ const img=SPRGREY&&greyImg(a)||a.img;
+ if(flip){c.save();c.translate(2*x+W,0);c.scale(-1,1);c.drawImage(img,f[0],f[1],f[2],f[3],dx,dy,dw,dh);c.restore()}else c.drawImage(img,f[0],f[1],f[2],f[3],dx,dy,dw,dh);return true}
 function nFrames(key){const a=A.get(key);return a?a.fr.length:0}
 function imgSize(key){const a=A.get(key);if(!a)return null;const f=a.fr[0];return f?[f[6]/a.sc,f[7]/a.sc]:null}
 
 /* ================= GELUID ================= */
-const AU={ctx:null,buf:{},muted:false,music:null,musicVol:.5,
- init(){if(!this.ctx){try{this.ctx=new (window.AudioContext||window.webkitAudioContext)();this.master=this.ctx.createGain();this.master.connect(this.ctx.destination);this.sfx=this.ctx.createGain();this.sfx.connect(this.master);this.mus=this.ctx.createGain();this.mus.gain.value=this.musicVol;this.mus.connect(this.master)}catch(e){}}this.ctx&&this.ctx.resume()},
+const AU={ctx:null,buf:{},muted:false,music:null,musicVol:.5,sfxVol:1,
+ init(){if(!this.ctx){try{this.ctx=new (window.AudioContext||window.webkitAudioContext)();this.master=this.ctx.createGain();this.master.connect(this.ctx.destination);this.sfx=this.ctx.createGain();this.sfx.gain.value=this.sfxVol;this.sfx.connect(this.master);this.mus=this.ctx.createGain();this.mus.gain.value=this.musicVol;this.mus.connect(this.master)}catch(e){}}this.ctx&&this.ctx.resume()},
  bp:{},buffer(p){if(this.bp[p])return this.bp[p];this.buf[p]=null;this.bp[p]=(async()=>{try{const ab=LOCAL?await fetch("/assets/"+p.split("/").map(encodeURIComponent).join("/")).then(r=>r.ok?r.arrayBuffer():null):await DB.get("a:"+p);if(ab&&this.ctx)this.buf[p]=await this.ctx.decodeAudioData(ab.slice(0))}catch(e){}if(!this.buf[p]&&!this.ctx)delete this.bp[p];return this.buf[p]})();return this.bp[p]},
  dur(p){const b=this.buf[p];if(b===undefined)this.buffer(p);return b?b.duration:1},
  play(p,x,opt={}){if(!this.ctx||this.muted||!p)return null;const b=this.buf[p];if(b===undefined){this.buffer(p);return null}if(!b)return null;
@@ -94,4 +98,6 @@ const AU={ctx:null,buf:{},muted:false,music:null,musicVol:.5,
  startMusic(){return this.playTrack("game",()=>this.buffer("audio/music/Glorious Morning.mp3"))},
  menuMusic(){if(!LOCAL){this.stopMusic();return}return this.playTrack("menu",async()=>{if(this.buf.__theme!==undefined)return this.buf.__theme;this.buf.__theme=null;try{const r=await fetch("/music/theme.mp3");if(r.ok&&this.ctx)this.buf.__theme=await this.ctx.decodeAudioData(await r.arrayBuffer())}catch(e){}return this.buf.__theme})},
  stopMusic(){this.want=null;if(this.music){try{this.music.stop()}catch(e){}this.music=null}this.track=null},
+ setVol(kind,v){v=Math.max(0,Math.min(1,v));if(kind==="sfx"){this.sfxVol=v;if(this.sfx)this.sfx.gain.value=v}else{this.musicVol=v;if(this.mus)this.mus.gain.value=v}try{localStorage.setItem("aow_vol",JSON.stringify([this.sfxVol,this.musicVol]))}catch(e){}},
  setMuted(m){this.muted=m;if(this.master)this.master.gain.value=m?0:1}};
+try{const v=JSON.parse(localStorage.getItem("aow_vol")||"null");if(v){AU.sfxVol=v[0];AU.musicVol=v[1]}}catch(e){}
