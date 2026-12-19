@@ -134,4 +134,4 @@ function drawSchool(P,hov,V){const ra=P.ra||[0,0,0],rd=P.rd||[0,0,0],used=(P.rg|
 function drawSchoolPanel(P,hov){fitRect("i:ui_right",898,134,490,153);c.fillStyle="rgba(0,0,0,.31)";c.fillRect(900,178,306,40);txt("School:",942,229,20,"#fff");
  const bx=1027,by=222;c.fillStyle=hov==="sc"?"#8a5a2b":"#6b4423";c.fillRect(bx,by,113,46);c.strokeStyle="#e8c27a";c.lineWidth=2;c.strokeRect(bx+1,by+1,111,44);
  schoolIcon(bx+26,by+20,.8);txt(P.sb>0?"bouwt "+Math.ceil(P.sb)+"s":P.sch?"niveau "+P.sch:"bouwen",bx+76,by+14,14,"#fff",{align:"center"});
- if(BAL.barb&&(P.idle||0)>BAL.barbT-8)txt("Barbaren over "+Math.max(0,Math.ceil(BAL.barbT-P.idle))+"s, val aan!",163,80,18,"#ff6a3d")}
+ }

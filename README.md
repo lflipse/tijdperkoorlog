@@ -47,13 +47,12 @@ In het hoofdmenu kies je de regels. De host bepaalt welke regels gelden in een o
 
 ## Regels: 1v1 + school (experimenteel)
 
-Derde keuze in het hoofdmenu. Dit is de 1v1-balans met een school, onderzoek en barbaren:
+Derde keuze in het hoofdmenu. Dit is de 1v1-balans met een school en onderzoek:
 
 - **Start:** je begint met 400 goud. De school kost 250 (stijgt per generatie minder hard dan eenheden), dus je kunt meteen bouwen en houdt geld over om een overval af te slaan.
 - **Bouwtijd:** de school wordt 35 seconden gebouwd. Staan er vijanden vlak bij je basis (laatste 20% van het veld), dan ligt de bouw stil.
 - **Onderzoek:** per type eenheid aanval (meer schade) of verdediging (meer levens), elk maximaal 3 niveaus. De bonus schaalt mee met de prijs: melee +6%, range +8%, tank +9% per niveau. Onderzoek kost XP. Schoolniveau 1 geeft 2 onderzoeken per generatie, niveau 2 geeft er 3. Onderzochte eenheden kosten 4% meer goud per niveau. De school kun je ook verkopen (helft van de laatste prijs terug, onderzoek blijft).
 - **Range:** doet in deze regelset 10% minder schade.
-- **Barbaren:** zijn je eenheden 20 seconden niet op de helft van de tegenstander geweest, dan komt er een groepje van 3 barbaren snel op je basis af. Daarna komt er elke 20 seconden een nieuw groepje zolang je niet aanvalt. Torens raken ze niet. Elke eigen eenheid doodt er één in één klap. Halen ze je basis, dan kost dat 5% van je levens per barbaar. Ze zien er per generatie anders uit.
 - **Schoolpaneel:** onder de special. Ga met de muis over de schoolknop om te zien wat je tegenstander heeft onderzocht.
 
 **Tegen de computer:** bij beide 1v1-regelsets speelt de computer met dezelfde bot als in het balanslab, inclusief special en akkers. Per potje kiest hij een strategie uit de optimale mix; welke dat is, zie je in het pauzemenu.
