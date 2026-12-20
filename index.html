@@ -112,12 +112,14 @@ const A={g:{},pending:{},failed:{},
  commonKeys(){return[...Object.keys(M.img).map(k=>"i:"+k),...Object.entries(M.turrets).flatMap(([k,t])=>Object.keys(t.anims).map(a=>`t:${k}:${a}`)),...Object.keys(M.fx).map(k=>"f:"+k)]}};
 
 /* tekent frame i gecentreerd zoals Godot (centered=true) in de lokale ruimte van de node (al vertaald/geschaald door de aanroeper) */
-/* grijze kopie van een spritevel (voor barbaren); werkt ook in browsers zonder canvas-filter */
-let SPRGREY=false;
-function greyImg(a){if(a.grey!==undefined)return a.grey;a.grey=null;try{const w=a.img.naturalWidth||a.img.width,h=a.img.naturalHeight||a.img.height,cv=document.createElement("canvas");cv.width=w;cv.height=h;const x=cv.getContext("2d");x.drawImage(a.img,0,0);const im=x.getImageData(0,0,w,h),p=im.data;for(let i=0;i<p.length;i+=4){const l=(p[i]*.3+p[i+1]*.59+p[i+2]*.11)*.85;p[i]=p[i+1]=p[i+2]=l}x.putImageData(im,0,0);a.grey=cv}catch(e){}return a.grey}
+/* getinte kopie van een spritevel: "grey" voor barbaren, "mil" (sepia) voor militie; werkt ook in browsers zonder canvas-filter */
+let SPRTINT=null;
+function tintImg(a,mode){a.tint=a.tint||{};if(a.tint[mode]!==undefined)return a.tint[mode];a.tint[mode]=null;try{const w=a.img.naturalWidth||a.img.width,h=a.img.naturalHeight||a.img.height,cv=document.createElement("canvas");cv.width=w;cv.height=h;const x=cv.getContext("2d");x.drawImage(a.img,0,0);const im=x.getImageData(0,0,w,h),p=im.data;
+ for(let i=0;i<p.length;i+=4){const r=p[i],g=p[i+1],b=p[i+2];if(mode==="grey"){const l=(r*.3+g*.59+b*.11)*.85;p[i]=p[i+1]=p[i+2]=l}else{p[i]=Math.min(255,r*.393+g*.769+b*.189);p[i+1]=Math.min(255,r*.349+g*.686+b*.168);p[i+2]=r*.272+g*.534+b*.131}}
+ x.putImageData(im,0,0);a.tint[mode]=cv}catch(e){}return a.tint[mode]}
 function spr(c,key,i,flip=false,offx=0,offy=0){const a=A.get(key);if(!a)return false;const f=a.fr[Math.max(0,Math.min(i,a.fr.length-1))];if(!f)return false;
  const k=1/a.sc,W=f[6]*k,H=f[7]*k,x=offx-W/2,y=offy-H/2,dx=x+f[4]*k,dy=y+f[5]*k,dw=f[2]*k,dh=f[3]*k;
- const img=SPRGREY&&greyImg(a)||a.img;
+ const img=SPRTINT&&tintImg(a,SPRTINT)||a.img;
  if(flip){c.save();c.translate(2*x+W,0);c.scale(-1,1);c.drawImage(img,f[0],f[1],f[2],f[3],dx,dy,dw,dh);c.restore()}else c.drawImage(img,f[0],f[1],f[2],f[3],dx,dy,dw,dh);return true}
 function nFrames(key){const a=A.get(key);return a?a.fr.length:0}
 function imgSize(key){const a=A.get(key);if(!a)return null;const f=a.fr[0];return f?[f[6]/a.sc,f[7]/a.sc]:null}
@@ -182,7 +184,7 @@ for(const f of Object.values(M.fx))for(const a of Object.values(f.anims))a.n=fra
 const rnd=(a,b)=>a+Math.random()*(b-a),rndi=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 
 let G=null;
-function newPlayer(){return{money:BAL.dual?BAL.g0:BAL.m0,exp:0,stage:0,base:{hp:500*BAL.bhp,max:500*BAL.bhp,slots:[0,-1,-1,-1],tur:[null,null,null,null]},queue:[],loading:false,loadFinish:false,tw:0,twDur:0,spCd:0,heal:0,healOn:false,aura:0,farms:0,bkl:[0,0,0],fd:BAL.dual?BAL.fd0:0,fl:0,gl:0,hav:0,gr:0,ak:0,sch:0,rl:[0,0,0],ra:[0,0,0],rd:[0,0,0],rg:[0,0,0,0,0],sb:0,idle:0}}
+function newPlayer(){return{money:BAL.dual?BAL.g0:BAL.m0,exp:0,stage:0,base:{hp:500*BAL.bhp,max:500*BAL.bhp,slots:[0,-1,-1,-1],tur:[null,null,null,null]},queue:[],loading:false,loadFinish:false,tw:0,twDur:0,spCd:0,heal:0,healOn:false,aura:0,farms:0,bkl:[0,0,0],fd:BAL.dual?BAL.fd0:0,fl:0,gl:0,hav:0,gr:0,ak:0,sch:0,rl:[0,0,0],ra:[0,0,0],rd:[0,0,0],rg:[0,0,0,0,0],sb:0,idle:0,idk:0}}
 
 /* regelsets: "orig" = origineel, "bal" = 1v1-balans, "gran" = 1v1-balans + graanschuur en tank/range-aanpassingen */
 let RULES="orig";const ORIG={};
@@ -209,10 +211,10 @@ function spawnUnit(s,key,x){const S=M.units[key];let hp=S.hp;if(G.mode==="ai"&&s
  const u={id:G.nid++,s,k:key,ty:TYI[key.split('_')[1]]??0,S,x,hp,max:hp,st:"walk",an:{n:"walk",f:0,t:0,on:true},dying:false,dieT:-1,pos:null};setPos(u,"walk");G.U.push(u);
  G.P[s].aura=1;ev({t:"aura",s});return u}
 /* barbaren: grijze melee-eenheden van jouw generatie, verschijnen vlak voor je basis als je te lang niet aanvalt */
-function spawnBarb(s){const p=G.P[s],key=AGES[p.stage]+"_melee";for(let k=0;k<BAL.barbN;k++){const xx=SPAWNX[0]+(BAL.barbAt+k*.03)*(SPAWNX[1]-SPAWNX[0]),u=spawnUnit(1-s,key,s?MIRROR-xx:xx);u.barb=1;u.hp=u.max=M.units[key].hp}ev({t:"barb",s})}
+function spawnBarb(s){const p=G.P[s],key=AGES[p.stage]+"_melee";for(let k=0;k<BAL.barbN;k++){const xx=SPAWNX[0]+(BAL.barbAt+k*.03)*(SPAWNX[1]-SPAWNX[0]),u=spawnUnit(1-s,key,s?MIRROR-xx:xx);u.barb=1;u.hp=u.max=M.units[key].hp}if(G.stat)G.stat[s].barb=(G.stat[s].barb||0)+1;ev({t:"barb",s})}
 /* militie: wie blut is en niets in het veld heeft, krijgt 2 gratis melee-eenheden in plaats van barbaren */
 function broke(p){return p.money<uPrice(p,0)}
-function spawnMil(s){const key=AGES[G.P[s].stage]+"_melee";const x0=s===0?SPAWNX[0]:(G.mode==="ai"?1874:SPAWNX[1]);for(let k=0;k<BAL.barbN;k++)spawnUnit(s,key,x0+(s?1:-1)*k*30);ev({t:"mil",s})}
+function spawnMil(s){const key=AGES[G.P[s].stage]+"_melee";const x0=s===0?SPAWNX[0]:(G.mode==="ai"?1874:SPAWNX[1]);for(let k=0;k<BAL.barbN;k++)spawnUnit(s,key,x0+(s?1:-1)*k*30).mil=1;if(G.stat)G.stat[s].mil=(G.stat[s].mil||0)+1;ev({t:"mil",s})}
 function setPos(u,state){const p=u.S.pos[state]||[0,0];u.pos=[u.s?-p[0]:p[0],p[1]]}
 function play(u,name){if(u.an.n===name&&u.an.on)return;u.an={n:name,f:0,t:0,on:true}}
 function setState(u,st){u.st=st;setPos(u,st);
@@ -352,7 +354,7 @@ function step(){if(G.ph!=="play"||G.paused)return;G.tick++;G.t+=DT;
  for(let s=0;s<2;s++){const p=G.P[s];queueTick(s);if(p.spCd>0){let rt=1;if(BAL.spAct){let f=0;for(const u of G.U)if(u.s===s&&!u.dying){const pr=progX(s,u.x);if(pr>f)f=pr}rt=1-BAL.spAct+BAL.spAct*Math.min(1,2*f)}p.spCd=Math.max(0,p.spCd-DT*rt)}
   if(G.stat)G.stat[s].tS[p.stage]+=DT;
   if(p.sb>0){if(!G.U.some(u=>u.s!==s&&!u.dying&&progX(s,u.x)<BAL.schZone)){p.sb-=DT;if(p.sb<=0){p.sb=0;p.sch++;ev({t:"build",s,k:"schooldone"})}}}
-  if(BAL.barb){if(G.U.some(u=>u.s===s&&!u.barb&&!u.dying))p.idle=0;else p.idle+=DT;if(p.idle>=BAL.barbT){p.idle=0;if(BAL.mil&&broke(p))spawnMil(s);else spawnBarb(s)}}
+  if(BAL.barb){/* klok loopt alleen bij een leeg veld en zolang er geen barbaren meer bij je basis staan */if(G.U.some(u=>!u.dying&&(u.s===s&&!u.barb||u.barb&&u.s!==s)))p.idle=0;else {/* soort vastleggen bij de start van de klok: blut = militie, anders barbaren */if(p.idle===0)p.idk=BAL.mil&&broke(p)?2:1;p.idle+=DT}if(p.idle>=BAL.barbT){p.idle=0;if(p.idk===2)spawnMil(s);else spawnBarb(s)}}
   if(p.sch){const x=BAL.schRate*p.sch*XS[p.stage]/60*DT;p.exp+=x;if(G.stat)G.stat[s].xs=(G.stat[s].xs||0)+x/XS[p.stage]}
   if(BAL.gran){const add=p.ak*BAL.grInc*ERASC[p.stage]*DT;p.gr+=add-p.gr*BAL.grDecay*DT;if(G.stat){G.stat[s].gp+=add;G.stat[s].gpS[p.stage]+=add/ERASC[p.stage]}}
   if(BAL.dual){const cap=BAL.fCapD*ERASC[p.stage];if(p.fd<cap)p.fd=Math.min(cap,p.fd+BAL.fBase*(1+BAL.fUp*p.fl)*ERASC[p.stage]*DT)}
@@ -507,6 +509,8 @@ function drawWorld(V){// V = weergavetoestand (lokaal G of snapshot van de host)
  if(RULES==="gran")for(let s=0;s<2;s++)drawFarms(s,V.P[s]);
  for(const u of V.U)if(!u.dying&&u.s===1)drawUnit(u,V);
  for(const u of V.U)if(!u.dying&&u.s===0)drawUnit(u,V);
+ // militie herkenbaar maken: groen label boven elke militie-eenheid
+ for(const u of V.U)if(u.mil&&!u.dying)wtext("Militie",u.x,GY-106,16,"#8ff09a",{align:"center"});
  for(let s=0;s<2;s++)for(const t of V.P[s].base.tur)if(t)drawTurret(t);
  // spawn-aura
  for(let s=0;s<2;s++)if(VIS.aura[s]>.01){c.save();const ax=V.mode==="ai"&&s===1?1874-10:(s?MIRROR-(233-26):233-26);c.translate(ax,565-43);c.globalAlpha=VIS.aura[s];c.scale(.5,.5);spr(c,"i:heal",0);c.restore()}
@@ -551,7 +555,7 @@ const VSCALE={cave:1,knight:1,medival:.75,miltary:.85,future:.76};
 function drawUnit(u,V){const S=M.units[u.k];c.save();c.translate(u.x,GY);
  if(!u.dying){c.save();const sh=S.shadow||[.5,.5];c.scale(u.s?-sh[0]:sh[0],sh[1]);spr(c,"i:shadow",0);c.restore()}
  c.save();const vs=VSCALE[u.k.split('_')[0]]||1;c.scale(vs,vs);c.translate(u.pos[0],u.pos[1]);c.scale(S.sc[0],S.sc[1]);
- SPRGREY=!!u.barb;const ok=spr(c,`u:${u.k}:${u.an.n}`,u.an.f,u.s===1);SPRGREY=false;c.restore();
+ SPRTINT=u.barb?"grey":u.mil?"mil":null;const ok=spr(c,`u:${u.k}:${u.an.n}`,u.an.f,u.s===1);SPRTINT=null;c.restore();
  if(!ok){const col=S.col;c.fillStyle=u.s?"#c0392b":"#2c6fbf";c.globalAlpha=u.dying?.4:1;c.fillRect(-col[0]/2,col[2]-col[1]/2,col[0],col[1]);c.globalAlpha=1}
  if(V.P[u.s].healOn&&!u.dying){c.save();c.translate(0,-74);c.scale(.8*.5,.8*.5);spr(c,"i:heal",0);c.restore()}
  if(!u.dying&&UI.hoverUnit===u.id){c.fillStyle="rgba(150,150,150,.588)";const bx=u.s?-25:-23;c.fillRect(bx,-97,48,5);c.fillStyle="#f00";c.fillRect(bx,-97,48*Math.max(0,u.hp/u.max),5)}
@@ -717,8 +721,9 @@ function drawSchool(P,hov,V){const ra=P.ra||[0,0,0],rd=P.rd||[0,0,0],used=(P.rg|
 
 function drawSchoolPanel(P,hov){fitRect("i:ui_right",898,134,490,153);c.fillStyle="rgba(0,0,0,.31)";c.fillRect(900,178,306,40);txt("School:",942,229,20,"#fff");
  const bx=1027,by=222;c.fillStyle=hov==="sc"?"#8a5a2b":"#6b4423";c.fillRect(bx,by,113,46);c.strokeStyle="#e8c27a";c.lineWidth=2;c.strokeRect(bx+1,by+1,111,44);
- schoolIcon(bx+26,by+20,.8);txt(P.sb>0?"bouwt "+Math.ceil(P.sb)+"s":P.sch?"niveau "+P.sch:"bouwen",bx+76,by+14,14,"#fff",{align:"center"});
- if(BAL.barb&&(P.idle||0)>0){const left=Math.max(0,BAL.barbT-P.idle),w=120;c.fillStyle="rgba(0,0,0,.3)";c.fillRect(163,72,w+4,18);c.fillStyle=left<5?"#b08a4a":"#8a8a8a";c.fillRect(165,74,w*left/BAL.barbT,14);txt((BAL.mil&&broke(P)?"Militie ":"Barbaren ")+Math.ceil(left)+"s",165+w/2+2,75,12,"#fff",{align:"center"})}
+ schoolIcon(bx+26,by+20,.8);txt(P.sb>0?"bouwt "+Math.ceil(P.sb)+"s":P.sch?"niveau "+P.sch:"bouwen",bx+76,by+7,14,"#fff",{align:"center"});
+ if(!(P.sb>0))txt(P.sch>=BAL.schMax?"max":"$"+schPrice(P,P.sch),bx+76,by+25,13,P.sch<BAL.schMax&&P.money<schPrice(P,P.sch)?"#ff8a7a":"#ffd84a",{align:"center"});
+ if(BAL.barb&&(P.idle||0)>0){const left=Math.max(0,BAL.barbT-P.idle),w=150,mil=P.idk===2;c.fillStyle="rgba(0,0,0,.35)";c.fillRect(163,72,w+4,20);c.fillStyle=mil?"#3f8f4a":(left<5?"#b08a4a":"#8a8a8a");c.fillRect(165,74,w*left/BAL.barbT,16);txt((mil?"Militie helpt over ":"Barbaren over ")+Math.ceil(left)+"s",165+w/2+2,76,12,"#fff",{align:"center"})}
  }
 
 /* ================= ONLINE 1v1 (room-capability, host rekent alles) ================= */
@@ -760,8 +765,8 @@ function sendCmd(name,...args){
 
 /* ---- snapshot ---- */
 function pack(){const P=G.P.map(p=>[Math.floor(p.money),Math.floor(p.exp),p.stage,Math.round(p.base.hp),p.base.max,p.base.slots,p.queue.map(q=>UTYPES.indexOf(q[0])*10+AGES.indexOf(q[2])),p.loading?1:0,p.loadFinish?1:0,p.twDur?Math.round(p.tw/p.twDur*100):0,Math.ceil(p.spCd*10),p.healOn?1:0,
-  p.base.tur.map(t=>t?[TKEYS.indexOf(t.k),t.an.n==="attack"?1:0,t.an.f,Math.round(t.rot*100)]:0),Math.floor(p.gr||0),p.ak||0,p.sch||0,p.rl||[0,0,0],p.ra||[0,0,0],p.rd||[0,0,0],p.rg||[0,0,0,0,0],Math.ceil(p.sb||0),Math.floor(p.idle||0)]);
- const U=[];for(const u of G.U)U.push(u.id,UKEYS.indexOf(u.k),u.s,Math.round(u.x),Math.max(0,Math.round(u.hp)),Math.round(u.max),ANAMES.indexOf(u.st),ANAMES.indexOf(u.an.n),u.an.f,u.dying?1:0,u.barb?1:0);
+  p.base.tur.map(t=>t?[TKEYS.indexOf(t.k),t.an.n==="attack"?1:0,t.an.f,Math.round(t.rot*100)]:0),Math.floor(p.gr||0),p.ak||0,p.sch||0,p.rl||[0,0,0],p.ra||[0,0,0],p.rd||[0,0,0],p.rg||[0,0,0,0,0],Math.ceil(p.sb||0),Math.floor(p.idle||0),p.idk||0]);
+ const U=[];for(const u of G.U)U.push(u.id,UKEYS.indexOf(u.k),u.s,Math.round(u.x),Math.max(0,Math.round(u.hp)),Math.round(u.max),ANAMES.indexOf(u.st),ANAMES.indexOf(u.an.n),u.an.f,u.dying?1:0,u.barb?1:u.mil?2:0);
  const J=[];for(const j of G.J){const ki=PK.indexOf(j.k);if(ki<0||(j.k==="c"&&j.dead))continue;J.push([ki,Math.round(j.x),Math.round(j.y),Math.round((j.rot||0)*100),j.k==="p"||j.k==="o"?M.img_idx[j.tex]??0:(j.an?j.an.f:0),j.s,Math.round(j.vx||0),Math.round(j.vy||0)])}
  const E=G.ev.filter(e=>e.id>(NET.sentEv||0)-40).slice(-30).map(packEv);
  let o={g:NET.gid,k:G.tick,t:Math.round(G.t*100)/100,ph:G.ph,w:G.win,P,U,J,E,mo:G.mode,ru:RULES,bx:Math.round(G.bx??MIRROR/2),fc:G.car?1:0,cf:BAL.bord===3?1:0};let s=JSON.stringify(o);
@@ -778,12 +783,12 @@ const GV={U:[],J:[],P:null,mode:"net",ph:"play"};
 function onSnapshot(o){if(!o||typeof o!=="object")return;NET.snapAt=performance.now();if(typeof o.t==="number"){NET.hostT=o.t;NET.hostTAt=performance.now()}
  if(NET.snap&&o.g!==NET.snap.g){GV.U=[];GV.J=[];NET.evSeen=0;VIS.fx=[];UI.reset();hideOverlay()}
  NET.snap=o;if(o.ru&&o.ru!==RULES)setRules(o.ru);GV.bx=o.bx;GV.fc=o.fc;GV.cf=o.cf;GV.mode=o.mo||"net";GV.ph=o.ph;
- GV.P=o.P.map(a=>({money:a[0],exp:a[1],stage:a[2],base:{hp:a[3],max:a[4],slots:a[5],tur:a[12].map((t,i)=>t?{k:TKEYS[t[0]],s:0,an:{n:t[1]?"attack":"idle",f:t[2],t:0,on:true},rot:t[3]/100}:null)},queue:a[6].map(v=>[UTYPES[Math.floor(v/10)],0,AGES[v%10]]),loading:!!a[7],loadFinish:!!a[8],tw:a[9],twDur:100,spCd:a[10]/10,healOn:!!a[11],gr:a[13]||0,ak:a[14]||0,sch:a[15]||0,rl:a[16]||[0,0,0],ra:a[17]||[0,0,0],rd:a[18]||[0,0,0],rg:a[19]||[0,0,0,0,0],sb:a[20]||0,idle:a[21]||0}));
+ GV.P=o.P.map(a=>({money:a[0],exp:a[1],stage:a[2],base:{hp:a[3],max:a[4],slots:a[5],tur:a[12].map((t,i)=>t?{k:TKEYS[t[0]],s:0,an:{n:t[1]?"attack":"idle",f:t[2],t:0,on:true},rot:t[3]/100}:null)},queue:a[6].map(v=>[UTYPES[Math.floor(v/10)],0,AGES[v%10]]),loading:!!a[7],loadFinish:!!a[8],tw:a[9],twDur:100,spCd:a[10]/10,healOn:!!a[11],gr:a[13]||0,ak:a[14]||0,sch:a[15]||0,rl:a[16]||[0,0,0],ra:a[17]||[0,0,0],rd:a[18]||[0,0,0],rg:a[19]||[0,0,0,0,0],sb:a[20]||0,idle:a[21]||0,idk:a[22]||0}));
  GV.P.forEach((p,s)=>p.base.tur.forEach((t,i)=>{if(t){t.s=s;const[x,y]=slotWorld(s,i);t.x=x;t.y=y}}));
  const old=new Map(GV.U.map(u=>[u.id,u])),U=[];const a=o.U;
  for(let i=0;i+10<a.length;i+=11){const id=a[i],k=UKEYS[a[i+1]],s=a[i+2],x=a[i+3],st=ANAMES[a[i+6]],an=ANAMES[a[i+7]],f=a[i+8];if(!k)continue;
   let u=old.get(id);if(!u){u={id,k,s,x,dx:x,an:{n:an,f,t:0,on:true}}}
-  u.x=x;u.hp=a[i+4];u.max=a[i+5];u.st=st;u.dying=!!a[i+9];u.barb=a[i+10];const S=M.units[k];const p=S.pos[st]||[0,0];u.pos=[s?-p[0]:p[0],p[1]];
+  u.x=x;u.hp=a[i+4];u.max=a[i+5];u.st=st;u.dying=!!a[i+9];u.barb=a[i+10]===1;u.mil=a[i+10]===2;const S=M.units[k];const p=S.pos[st]||[0,0];u.pos=[s?-p[0]:p[0],p[1]];
   const AN=S.anims[an],cnt=AN?AN.n:1,df=Math.abs(u.an.f-f),dist=AN&&AN.loop?Math.min(df,cnt-df):df;
   if(u.an.n!==an||dist>2){u.an={n:an,f,t:0,on:f<cnt-1||(AN&&AN.loop)}}
   U.push(u)}

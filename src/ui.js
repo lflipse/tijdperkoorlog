@@ -133,6 +133,7 @@ function drawSchool(P,hov,V){const ra=P.ra||[0,0,0],rd=P.rd||[0,0,0],used=(P.rg|
 
 function drawSchoolPanel(P,hov){fitRect("i:ui_right",898,134,490,153);c.fillStyle="rgba(0,0,0,.31)";c.fillRect(900,178,306,40);txt("School:",942,229,20,"#fff");
  const bx=1027,by=222;c.fillStyle=hov==="sc"?"#8a5a2b":"#6b4423";c.fillRect(bx,by,113,46);c.strokeStyle="#e8c27a";c.lineWidth=2;c.strokeRect(bx+1,by+1,111,44);
- schoolIcon(bx+26,by+20,.8);txt(P.sb>0?"bouwt "+Math.ceil(P.sb)+"s":P.sch?"niveau "+P.sch:"bouwen",bx+76,by+14,14,"#fff",{align:"center"});
- if(BAL.barb&&(P.idle||0)>0){const left=Math.max(0,BAL.barbT-P.idle),w=120;c.fillStyle="rgba(0,0,0,.3)";c.fillRect(163,72,w+4,18);c.fillStyle=left<5?"#b08a4a":"#8a8a8a";c.fillRect(165,74,w*left/BAL.barbT,14);txt((BAL.mil&&broke(P)?"Militie ":"Barbaren ")+Math.ceil(left)+"s",165+w/2+2,75,12,"#fff",{align:"center"})}
+ schoolIcon(bx+26,by+20,.8);txt(P.sb>0?"bouwt "+Math.ceil(P.sb)+"s":P.sch?"niveau "+P.sch:"bouwen",bx+76,by+7,14,"#fff",{align:"center"});
+ if(!(P.sb>0))txt(P.sch>=BAL.schMax?"max":"$"+schPrice(P,P.sch),bx+76,by+25,13,P.sch<BAL.schMax&&P.money<schPrice(P,P.sch)?"#ff8a7a":"#ffd84a",{align:"center"});
+ if(BAL.barb&&(P.idle||0)>0){const left=Math.max(0,BAL.barbT-P.idle),w=150,mil=P.idk===2;c.fillStyle="rgba(0,0,0,.35)";c.fillRect(163,72,w+4,20);c.fillStyle=mil?"#3f8f4a":(left<5?"#b08a4a":"#8a8a8a");c.fillRect(165,74,w*left/BAL.barbT,16);txt((mil?"Militie helpt over ":"Barbaren over ")+Math.ceil(left)+"s",165+w/2+2,76,12,"#fff",{align:"center"})}
  }

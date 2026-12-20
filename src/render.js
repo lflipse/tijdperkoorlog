@@ -42,6 +42,8 @@ function drawWorld(V){// V = weergavetoestand (lokaal G of snapshot van de host)
  if(RULES==="gran")for(let s=0;s<2;s++)drawFarms(s,V.P[s]);
  for(const u of V.U)if(!u.dying&&u.s===1)drawUnit(u,V);
  for(const u of V.U)if(!u.dying&&u.s===0)drawUnit(u,V);
+ // militie herkenbaar maken: groen label boven elke militie-eenheid
+ for(const u of V.U)if(u.mil&&!u.dying)wtext("Militie",u.x,GY-106,16,"#8ff09a",{align:"center"});
  for(let s=0;s<2;s++)for(const t of V.P[s].base.tur)if(t)drawTurret(t);
  // spawn-aura
  for(let s=0;s<2;s++)if(VIS.aura[s]>.01){c.save();const ax=V.mode==="ai"&&s===1?1874-10:(s?MIRROR-(233-26):233-26);c.translate(ax,565-43);c.globalAlpha=VIS.aura[s];c.scale(.5,.5);spr(c,"i:heal",0);c.restore()}
@@ -86,7 +88,7 @@ const VSCALE={cave:1,knight:1,medival:.75,miltary:.85,future:.76};
 function drawUnit(u,V){const S=M.units[u.k];c.save();c.translate(u.x,GY);
  if(!u.dying){c.save();const sh=S.shadow||[.5,.5];c.scale(u.s?-sh[0]:sh[0],sh[1]);spr(c,"i:shadow",0);c.restore()}
  c.save();const vs=VSCALE[u.k.split('_')[0]]||1;c.scale(vs,vs);c.translate(u.pos[0],u.pos[1]);c.scale(S.sc[0],S.sc[1]);
- SPRGREY=!!u.barb;const ok=spr(c,`u:${u.k}:${u.an.n}`,u.an.f,u.s===1);SPRGREY=false;c.restore();
+ SPRTINT=u.barb?"grey":u.mil?"mil":null;const ok=spr(c,`u:${u.k}:${u.an.n}`,u.an.f,u.s===1);SPRTINT=null;c.restore();
  if(!ok){const col=S.col;c.fillStyle=u.s?"#c0392b":"#2c6fbf";c.globalAlpha=u.dying?.4:1;c.fillRect(-col[0]/2,col[2]-col[1]/2,col[0],col[1]);c.globalAlpha=1}
  if(V.P[u.s].healOn&&!u.dying){c.save();c.translate(0,-74);c.scale(.8*.5,.8*.5);spr(c,"i:heal",0);c.restore()}
  if(!u.dying&&UI.hoverUnit===u.id){c.fillStyle="rgba(150,150,150,.588)";const bx=u.s?-25:-23;c.fillRect(bx,-97,48,5);c.fillStyle="#f00";c.fillRect(bx,-97,48*Math.max(0,u.hp/u.max),5)}

@@ -53,9 +53,9 @@ Derde keuze in het hoofdmenu. Dit is de 1v1-balans met een school, onderzoek, ba
 - **Bouwtijd:** de school wordt 35 seconden gebouwd. Staan er vijanden vlak bij je basis (laatste 20% van het veld), dan ligt de bouw stil.
 - **Onderzoek:** per type eenheid aanval (meer schade) of verdediging (meer levens), elk maximaal 3 niveaus. De bonus schaalt mee met de prijs: melee +6%, range +8%, tank +9% per niveau. Onderzoek kost XP. De school gaat tot niveau 4; elk volgend niveau kost 2,5 keer zoveel als het vorige. Elk schoolniveau geeft meer XP per seconde en 1 extra onderzoek per generatie (niveau 1 geeft er 2). Onderzochte eenheden kosten 10% meer goud per niveau (minstens 1 goud). De school kun je ook verkopen (helft van de laatste prijs terug, onderzoek blijft).
 - **Barbaren:** heb je geen enkele eenheid in het veld, dan telt linksboven een balk 7 seconden af. Staat er dan nog steeds niets, dan verschijnen er 2 grijze melee-eenheden van jouw generatie vlak voor je basis. Het zijn gewone eenheden die je moet verslaan met je eigen eenheden; torens schieten niet op ze en ze leveren geen goud op. Zodra je een eenheid in het veld hebt, begint de klok opnieuw.
-- **Militie:** heb je te weinig goud voor de goedkoopste eenheid, dan staat er bij die klok "Militie" in plaats van "Barbaren". Loopt hij af, dan krijg je 2 gratis melee-eenheden bij je basis in plaats van barbaren.
+- **Militie:** heb je te weinig goud voor de goedkoopste eenheid, dan wordt de klok groen ("Militie helpt over …s") in plaats van grijs. Loopt hij af, dan krijg je 2 gratis melee-eenheden bij je basis, herkenbaar aan hun bruine kleur en het label "Militie". Of het militie of barbaren wordt, ligt vast zodra de klok begint. Er komt pas een nieuwe groep barbaren als de vorige verslagen is.
 - **Range:** doet in deze regelset 10% minder schade.
-- **Schoolpaneel:** onder de special. Het onderzoek van elke speler staat bij zijn basis, onder de levens.
+- **Schoolpaneel:** onder de special, met de prijs van het volgende niveau. Het onderzoek van elke speler staat bij zijn basis, onder de levens.
 
 **Tegen de computer:** bij beide 1v1-regelsets speelt de computer met dezelfde bot als in het balanslab, inclusief special en akkers. Per potje kiest hij een strategie uit de optimale mix; welke dat is, zie je in het pauzemenu.
 

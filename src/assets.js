@@ -69,12 +69,14 @@ const A={g:{},pending:{},failed:{},
  commonKeys(){return[...Object.keys(M.img).map(k=>"i:"+k),...Object.entries(M.turrets).flatMap(([k,t])=>Object.keys(t.anims).map(a=>`t:${k}:${a}`)),...Object.keys(M.fx).map(k=>"f:"+k)]}};
 
 /* tekent frame i gecentreerd zoals Godot (centered=true) in de lokale ruimte van de node (al vertaald/geschaald door de aanroeper) */
-/* grijze kopie van een spritevel (voor barbaren); werkt ook in browsers zonder canvas-filter */
-let SPRGREY=false;
-function greyImg(a){if(a.grey!==undefined)return a.grey;a.grey=null;try{const w=a.img.naturalWidth||a.img.width,h=a.img.naturalHeight||a.img.height,cv=document.createElement("canvas");cv.width=w;cv.height=h;const x=cv.getContext("2d");x.drawImage(a.img,0,0);const im=x.getImageData(0,0,w,h),p=im.data;for(let i=0;i<p.length;i+=4){const l=(p[i]*.3+p[i+1]*.59+p[i+2]*.11)*.85;p[i]=p[i+1]=p[i+2]=l}x.putImageData(im,0,0);a.grey=cv}catch(e){}return a.grey}
+/* getinte kopie van een spritevel: "grey" voor barbaren, "mil" (sepia) voor militie; werkt ook in browsers zonder canvas-filter */
+let SPRTINT=null;
+function tintImg(a,mode){a.tint=a.tint||{};if(a.tint[mode]!==undefined)return a.tint[mode];a.tint[mode]=null;try{const w=a.img.naturalWidth||a.img.width,h=a.img.naturalHeight||a.img.height,cv=document.createElement("canvas");cv.width=w;cv.height=h;const x=cv.getContext("2d");x.drawImage(a.img,0,0);const im=x.getImageData(0,0,w,h),p=im.data;
+ for(let i=0;i<p.length;i+=4){const r=p[i],g=p[i+1],b=p[i+2];if(mode==="grey"){const l=(r*.3+g*.59+b*.11)*.85;p[i]=p[i+1]=p[i+2]=l}else{p[i]=Math.min(255,r*.393+g*.769+b*.189);p[i+1]=Math.min(255,r*.349+g*.686+b*.168);p[i+2]=r*.272+g*.534+b*.131}}
+ x.putImageData(im,0,0);a.tint[mode]=cv}catch(e){}return a.tint[mode]}
 function spr(c,key,i,flip=false,offx=0,offy=0){const a=A.get(key);if(!a)return false;const f=a.fr[Math.max(0,Math.min(i,a.fr.length-1))];if(!f)return false;
  const k=1/a.sc,W=f[6]*k,H=f[7]*k,x=offx-W/2,y=offy-H/2,dx=x+f[4]*k,dy=y+f[5]*k,dw=f[2]*k,dh=f[3]*k;
- const img=SPRGREY&&greyImg(a)||a.img;
+ const img=SPRTINT&&tintImg(a,SPRTINT)||a.img;
  if(flip){c.save();c.translate(2*x+W,0);c.scale(-1,1);c.drawImage(img,f[0],f[1],f[2],f[3],dx,dy,dw,dh);c.restore()}else c.drawImage(img,f[0],f[1],f[2],f[3],dx,dy,dw,dh);return true}
 function nFrames(key){const a=A.get(key);return a?a.fr.length:0}
 function imgSize(key){const a=A.get(key);if(!a)return null;const f=a.fr[0];return f?[f[6]/a.sc,f[7]/a.sc]:null}

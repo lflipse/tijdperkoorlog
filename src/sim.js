@@ -35,7 +35,7 @@ for(const f of Object.values(M.fx))for(const a of Object.values(f.anims))a.n=fra
 const rnd=(a,b)=>a+Math.random()*(b-a),rndi=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
 
 let G=null;
-function newPlayer(){return{money:BAL.dual?BAL.g0:BAL.m0,exp:0,stage:0,base:{hp:500*BAL.bhp,max:500*BAL.bhp,slots:[0,-1,-1,-1],tur:[null,null,null,null]},queue:[],loading:false,loadFinish:false,tw:0,twDur:0,spCd:0,heal:0,healOn:false,aura:0,farms:0,bkl:[0,0,0],fd:BAL.dual?BAL.fd0:0,fl:0,gl:0,hav:0,gr:0,ak:0,sch:0,rl:[0,0,0],ra:[0,0,0],rd:[0,0,0],rg:[0,0,0,0,0],sb:0,idle:0}}
+function newPlayer(){return{money:BAL.dual?BAL.g0:BAL.m0,exp:0,stage:0,base:{hp:500*BAL.bhp,max:500*BAL.bhp,slots:[0,-1,-1,-1],tur:[null,null,null,null]},queue:[],loading:false,loadFinish:false,tw:0,twDur:0,spCd:0,heal:0,healOn:false,aura:0,farms:0,bkl:[0,0,0],fd:BAL.dual?BAL.fd0:0,fl:0,gl:0,hav:0,gr:0,ak:0,sch:0,rl:[0,0,0],ra:[0,0,0],rd:[0,0,0],rg:[0,0,0,0,0],sb:0,idle:0,idk:0}}
 
 /* regelsets: "orig" = origineel, "bal" = 1v1-balans, "gran" = 1v1-balans + graanschuur en tank/range-aanpassingen */
 let RULES="orig";const ORIG={};
@@ -62,10 +62,10 @@ function spawnUnit(s,key,x){const S=M.units[key];let hp=S.hp;if(G.mode==="ai"&&s
  const u={id:G.nid++,s,k:key,ty:TYI[key.split('_')[1]]??0,S,x,hp,max:hp,st:"walk",an:{n:"walk",f:0,t:0,on:true},dying:false,dieT:-1,pos:null};setPos(u,"walk");G.U.push(u);
  G.P[s].aura=1;ev({t:"aura",s});return u}
 /* barbaren: grijze melee-eenheden van jouw generatie, verschijnen vlak voor je basis als je te lang niet aanvalt */
-function spawnBarb(s){const p=G.P[s],key=AGES[p.stage]+"_melee";for(let k=0;k<BAL.barbN;k++){const xx=SPAWNX[0]+(BAL.barbAt+k*.03)*(SPAWNX[1]-SPAWNX[0]),u=spawnUnit(1-s,key,s?MIRROR-xx:xx);u.barb=1;u.hp=u.max=M.units[key].hp}ev({t:"barb",s})}
+function spawnBarb(s){const p=G.P[s],key=AGES[p.stage]+"_melee";for(let k=0;k<BAL.barbN;k++){const xx=SPAWNX[0]+(BAL.barbAt+k*.03)*(SPAWNX[1]-SPAWNX[0]),u=spawnUnit(1-s,key,s?MIRROR-xx:xx);u.barb=1;u.hp=u.max=M.units[key].hp}if(G.stat)G.stat[s].barb=(G.stat[s].barb||0)+1;ev({t:"barb",s})}
 /* militie: wie blut is en niets in het veld heeft, krijgt 2 gratis melee-eenheden in plaats van barbaren */
 function broke(p){return p.money<uPrice(p,0)}
-function spawnMil(s){const key=AGES[G.P[s].stage]+"_melee";const x0=s===0?SPAWNX[0]:(G.mode==="ai"?1874:SPAWNX[1]);for(let k=0;k<BAL.barbN;k++)spawnUnit(s,key,x0+(s?1:-1)*k*30);ev({t:"mil",s})}
+function spawnMil(s){const key=AGES[G.P[s].stage]+"_melee";const x0=s===0?SPAWNX[0]:(G.mode==="ai"?1874:SPAWNX[1]);for(let k=0;k<BAL.barbN;k++)spawnUnit(s,key,x0+(s?1:-1)*k*30).mil=1;if(G.stat)G.stat[s].mil=(G.stat[s].mil||0)+1;ev({t:"mil",s})}
 function setPos(u,state){const p=u.S.pos[state]||[0,0];u.pos=[u.s?-p[0]:p[0],p[1]]}
 function play(u,name){if(u.an.n===name&&u.an.on)return;u.an={n:name,f:0,t:0,on:true}}
 function setState(u,st){u.st=st;setPos(u,st);
@@ -205,7 +205,7 @@ function step(){if(G.ph!=="play"||G.paused)return;G.tick++;G.t+=DT;
  for(let s=0;s<2;s++){const p=G.P[s];queueTick(s);if(p.spCd>0){let rt=1;if(BAL.spAct){let f=0;for(const u of G.U)if(u.s===s&&!u.dying){const pr=progX(s,u.x);if(pr>f)f=pr}rt=1-BAL.spAct+BAL.spAct*Math.min(1,2*f)}p.spCd=Math.max(0,p.spCd-DT*rt)}
   if(G.stat)G.stat[s].tS[p.stage]+=DT;
   if(p.sb>0){if(!G.U.some(u=>u.s!==s&&!u.dying&&progX(s,u.x)<BAL.schZone)){p.sb-=DT;if(p.sb<=0){p.sb=0;p.sch++;ev({t:"build",s,k:"schooldone"})}}}
-  if(BAL.barb){if(G.U.some(u=>u.s===s&&!u.barb&&!u.dying))p.idle=0;else p.idle+=DT;if(p.idle>=BAL.barbT){p.idle=0;if(BAL.mil&&broke(p))spawnMil(s);else spawnBarb(s)}}
+  if(BAL.barb){/* klok loopt alleen bij een leeg veld en zolang er geen barbaren meer bij je basis staan */if(G.U.some(u=>!u.dying&&(u.s===s&&!u.barb||u.barb&&u.s!==s)))p.idle=0;else {/* soort vastleggen bij de start van de klok: blut = militie, anders barbaren */if(p.idle===0)p.idk=BAL.mil&&broke(p)?2:1;p.idle+=DT}if(p.idle>=BAL.barbT){p.idle=0;if(p.idk===2)spawnMil(s);else spawnBarb(s)}}
   if(p.sch){const x=BAL.schRate*p.sch*XS[p.stage]/60*DT;p.exp+=x;if(G.stat)G.stat[s].xs=(G.stat[s].xs||0)+x/XS[p.stage]}
   if(BAL.gran){const add=p.ak*BAL.grInc*ERASC[p.stage]*DT;p.gr+=add-p.gr*BAL.grDecay*DT;if(G.stat){G.stat[s].gp+=add;G.stat[s].gpS[p.stage]+=add/ERASC[p.stage]}}
   if(BAL.dual){const cap=BAL.fCapD*ERASC[p.stage];if(p.fd<cap)p.fd=Math.min(cap,p.fd+BAL.fBase*(1+BAL.fUp*p.fl)*ERASC[p.stage]*DT)}
