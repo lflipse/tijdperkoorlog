@@ -10,14 +10,14 @@ function inR(p,x,y,w,h){return p[0]>=x&&p[0]<x+w&&p[1]>=y&&p[1]<y+h}
 function btnAt(p,V){const P=V.P[me];
  if(UI.mode==="root"){for(let i=0;i<5;i++)if(inR(p,RB[i],40,68,68))return"r"+i;if(RULES==="gran"&&inR(p,653,40,68,68))return"ak";}
  if(RULES==="tech"&&inR(p,1027,222,113,46))return"sc";
- if(UI.mode==="research"){for(let i=0;i<3;i++){if(inR(p,UB[i],40,68,34))return"xa"+i;if(inR(p,UB[i],74,68,34))return"xd"+i}if(inR(p,UB[3],40,68,34))return"su";if(inR(p,UB[3],74,68,34))return"ss";if(inR(p,BACK,40,68,68))return"back"}
+ if(UI.mode==="research"){for(let i=0;i<3;i++){if(inR(p,UB[i],40,68,34))return"xa"+i;if(inR(p,UB[i],74,68,34))return"xd"+i}if(inR(p,UB[3],40,68,23))return"su";if(inR(p,UB[3],63,68,22))return"wp";if(inR(p,UB[3],85,68,23))return"ss";if(inR(p,BACK,40,68,68))return"back"}
  if(UI.mode==="units"){for(let i=0;i<4;i++)if(inR(p,UB[i],40,68,68))return"u"+i;if(inR(p,BACK,40,68,68))return"back"}
  if(UI.mode==="turret"){for(let i=0;i<3;i++)if(inR(p,UB[i],40,68,68))return"t"+i;if(inR(p,BACK,40,68,68))return"back"}
  if(UI.mode==="buy"||UI.mode==="sell"){if(inR(p,750,11,380,90))return"cancel"}
  if(inR(p,1027,145,113,50))return"sp";
  return null}
 function btnDisabled(id,V){const P=V.P[me];if(id==="sp")return P.spCd>0;if(id==="u3")return P.stage!==4;if(id==="r4")return P.stage>=4;return false}
-function hoverText(id,V){const P=V.P[me],ag=AGES[P.stage];if(id==="sc"){const O=V.P[1-me],oa=O.ra||[0,0,0],od=O.rd||[0,0,0],pt=[];["Melee","Range","Tank"].forEach((n,i)=>{if(oa[i])pt.push(n+" aanval "+oa[i]);if(od[i])pt.push(n+" verd. "+od[i])});const opp=" | Tegenstander: "+(O.sch?(pt.join(", ")||"school, nog geen onderzoek"):"geen school");return["r",(P.sb>0?"School in aanbouw (ligt stil als er vijanden vlak bij je basis staan)":P.sch?"Onderzoek kiezen":"School: "+schPrice(P,0)+" goud, 35 s bouwen")+opp]}if(id==="ss")return["r","School verkopen: "+Math.round(schPrice(P,Math.max(0,P.sch-1))*.5)+" goud terug, onderzoek blijft"];if(id==="su"){if(P.sch>=BAL.schMax)return["r","School is maximaal"];return["r","School niveau "+(P.sch+1)+": "+schPrice(P,P.sch)+" goud, "+(P.sch+1)+" onderzoek per generatie"]}if(id&&id[0]==="x"){const i=+id[2],kd=id[1]==="d",L=kd?(P.rd||[0,0,0]):(P.ra||[0,0,0]),n=["Melee","Range","Tank"][i]+(kd?" verdediging":" aanval");if(L[i]>=BAL.rMax)return["r",n+": maximaal"];if((P.rg||[])[P.stage]>=P.sch+BAL.rgExtra)return["r","Deze generatie al "+(P.sch+BAL.rgExtra)+"x onderzocht"];return["r",n+" +"+Math.round(RBON(i)*100)+"%: "+Math.round(BAL.rCost*XS[P.stage]*(L[i]+1))+" XP, eenheid +"+Math.round(BAL.rCostUp*100)+"% duurder"]}if(id==="ak"){if((P.ak||0)>=BAL.akMax)return["r","Alle akkers gebouwd"];return["r","Akker: "+akPrice(P)+" goud, +"+Math.round(BAL.grInc*ERASC[P.stage]*10)/10+" graan/s"]}
+function hoverText(id,V){const P=V.P[me],ag=AGES[P.stage];if(id==="sc"){const O=V.P[1-me],oa=O.ra||[0,0,0],od=O.rd||[0,0,0],pt=[];["Melee","Range","Tank"].forEach((n,i)=>{if(oa[i])pt.push(n+" aanval "+oa[i]);if(od[i])pt.push(n+" verd. "+od[i])});const opp=" | Tegenstander: "+(O.sch?(pt.join(", ")||"school, nog geen onderzoek"):"geen school");return["r",(P.sb>0?"School in aanbouw (ligt stil als er vijanden vlak bij je basis staan)":P.sch?"Onderzoek kiezen":"School: "+schPrice(P,0)+" goud, 35 s bouwen")+opp]}if(id==="ss")return["r","School verkopen: "+Math.round(schPrice(P,Math.max(0,P.sch-1))*.5)+" goud terug, onderzoek blijft"];if(id==="wp"){if(!BAL.wp)return["r","Geen werkplaats in deze regels"];if((P.wp||0)>=BAL.wpMax)return["r","Werkplaats is maximaal"];if(P.sch<BAL.wpSch)return["r","Werkplaats: eerst school niveau "+BAL.wpSch];return["r","Werkplaats "+((P.wp||0)+1)+": "+wpPrice(P)+" goud. Eenheden "+Math.round(BAL.wpSpd*100)+"% sneller opgeleid, rij +"+BAL.wpQ]}if(id==="su"){if(P.sch>=BAL.schMax)return["r","School is maximaal"];return["r","School niveau "+(P.sch+1)+": "+schPrice(P,P.sch)+" goud, "+(P.sch+1)+" onderzoek per generatie"]}if(id&&id[0]==="x"){const i=+id[2],kd=id[1]==="d",L=kd?(P.rd||[0,0,0]):(P.ra||[0,0,0]),n=["Melee","Range","Tank"][i]+(kd?" verdediging":" aanval");if(L[i]>=BAL.rMax)return["r",n+": maximaal"];if((P.rg||[])[P.stage]>=P.sch+BAL.rgExtra)return["r","Deze generatie al "+(P.sch+BAL.rgExtra)+"x onderzocht"];return["r",n+" +"+Math.round(RBON(i)*100)+"%: "+Math.round(BAL.rCost*XS[P.stage]*(L[i]+1))+" XP, eenheid +"+Math.round(BAL.rCostUp*100)+"% duurder"]}if(id==="ak"){if((P.ak||0)>=BAL.akMax)return["r","Alle akkers gebouwd"];return["r","Akker: "+akPrice(P)+" goud, +"+Math.round(BAL.grInc*ERASC[P.stage]*10)/10+" graan/s"]}
  switch(id){case"r0":return["r","Train units menu"];case"r1":return["r","Build turrets menu"];case"r2":return["r","Sell a turret"];
   case"r3":{const n=P.base.slots.filter(v=>v>=0).length,pr=SLOTPRICE[n];return["r",pr===Infinity?"Cannot add any more turret spots":`$${pr} - Add a turret spot`]}
   case"r4":return["r",XPN[P.stage]===Infinity?"Already at max age!":`${XPN[P.stage]} Xp - Evolve to next age`];
@@ -44,12 +44,12 @@ function uiClick(p,V){if(inR(p,1102,598,42,42)){openPause();return}const id=btnA
  else if(id==="sp")sendCmd("special")
  else if(id==="ak")sendCmd("akker")
  else if(id==="sc"){if(!P.sch&&!(P.sb>0))sendCmd("school");else if(P.sch)UI.mode="research"}
- else if(id==="su")sendCmd("school")
+ else if(id==="su")sendCmd("school");else if(id==="wp")sendCmd("workshop")
  else if(id==="ss"){sendCmd("sellSchool");UI.mode="root"}
  else if(id[0]==="x")sendCmd("research",+id[2],id[1]==="d"?1:0)}
 /* controleer lokaal (voor directe tekst) en stuur door */
 function localCheck(cmd,V,arg){const P=V.P[me];
- if(cmd==="unit"){const ag=AGES[P.stage];if(arg===3){if(P.money>=SUPERCOST&&P.queue.length<5){sendCmd("unit",3);return true}return"Not enough money!"}if(P.money>=uPrice(P,arg)){if(P.queue.length<5)sendCmd("unit",arg);return true}return"Not enough money!"}
+ if(cmd==="unit"){const ag=AGES[P.stage];if(arg===3){if(P.money>=SUPERCOST&&P.queue.length<qMax(P)){sendCmd("unit",3);return true}return"Not enough money!"}if(P.money>=uPrice(P,arg)){if(P.queue.length<qMax(P))sendCmd("unit",arg);return true}return"Not enough money!"}
  if(cmd==="slot"){const n=P.base.slots.filter(v=>v>=0).length,c_=SLOTPRICE[n];if(c_===Infinity)return"Already at Max turret spots";if(P.money<c_)return"Not enough money to add a new turret spot";sendCmd("slot");return true}
  if(cmd==="evolve"){if(P.exp>=XPN[P.stage]){sendCmd("evolve");return true}return"Not enough XP!"}}
 function slotUnderMouse(V){const[mx,my]=mouseWorldRaw();for(let i=0;i<4;i++){const[x,y]=slotBtnWorldRaw(i);if(mx>=x&&mx<x+32&&my>=y&&my<y+32)return i}return-1}
@@ -128,7 +128,7 @@ function drawSchool(P,hov,V){const ra=P.ra||[0,0,0],rd=P.rd||[0,0,0],used=(P.rg|
   for(let i=0;i<3;i++){const x=UB[i],L=[ra[i],rd[i]];[0,1].forEach(k=>{const y=40+k*34,h=hov===(k?"xd":"xa")+i,full=L[k]>=BAL.rMax||used>=P.sch+BAL.rgExtra;
     c.fillStyle=h&&!full?"rgba(255,255,255,.22)":full?"rgba(0,0,0,.35)":"rgba(0,0,0,.12)";c.fillRect(x+4,y+2,60,30);
     c.fillStyle="rgba(0,0,0,.55)";c.fillRect(x+4,y+(k?20:2),60,12);txt(k?"verdediging":"aanval",x+34,y+(k?19:1),10,"#fff",{align:"center"});pips(x+20,y+(k?14:16),L[k],k?"#5aa0e6":"#f0c419")})}
-  const x=UB[3];c.fillStyle="#6b4423";c.fillRect(x,40,68,68);[["su","School +",P.sch>=BAL.schMax],["ss","Verkoop",!P.sch]].forEach(([id,t,dim],k)=>{c.fillStyle=hov===id&&!dim?"#8a5a2b":"#5b3a1c";c.fillRect(x+3,43+k*33,62,30);c.strokeStyle="#e8c27a";c.lineWidth=1.5;c.strokeRect(x+3,43+k*33,62,30);txt(t,x+34,50+k*33,12,dim?"#999":"#fff",{align:"center"})})
+  const x=UB[3];c.fillStyle="#6b4423";c.fillRect(x,40,68,68);[["su","School +",P.sch>=BAL.schMax],["wp","Werkplaats",!BAL.wp||P.sch<BAL.wpSch||(P.wp||0)>=BAL.wpMax],["ss","Verkoop",!P.sch]].forEach(([id,t,dim],k)=>{c.fillStyle=hov===id&&!dim?"#8a5a2b":"#5b3a1c";c.fillRect(x+3,42+k*22,62,20);c.strokeStyle="#e8c27a";c.lineWidth=1.5;c.strokeRect(x+3,42+k*22,62,20);txt(t,x+34,45+k*22,11,dim?"#999":"#fff",{align:"center"})})
   btnOne(BACK,hov==="back")}}
 
 function drawSchoolPanel(P,hov){fitRect("i:ui_right",898,134,490,153);c.fillStyle="rgba(0,0,0,.31)";c.fillRect(900,178,306,40);txt("School:",942,229,20,"#fff");

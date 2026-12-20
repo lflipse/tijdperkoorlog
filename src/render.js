@@ -72,7 +72,7 @@ function drawBase(s,p){const ag=AGES[p.stage],b=p.base;c.save();c.translate(BASE
   ax=left?sbx-68:sbx+62,y0=left?BASEY-405:BASEY-272,al=left?"left":"right";
  wtext(String(Math.round(b.hp)),me?MIRROR-ax:ax,y0,18,"#d10000",{shadow:false,align:al})
  // onderzoek van deze speler, onder de levens bij zijn eigen basis
- if(RULES==="tech"){const ra=p.ra||[0,0,0],rd=p.rd||[0,0,0],L=[];if(p.sch)L.push("School "+p.sch);["Melee","Range","Tank"].forEach((n,i)=>{const q=[];if(ra[i])q.push("aanval "+ra[i]);if(rd[i])q.push("verd. "+rd[i]);if(q.length)L.push(n+": "+q.join(", "))});
+ if(RULES==="tech"){const ra=p.ra||[0,0,0],rd=p.rd||[0,0,0],L=[];if(p.sch)L.push("School "+p.sch);if(p.wp)L.push("Werkplaats "+p.wp);["Melee","Range","Tank"].forEach((n,i)=>{const q=[];if(ra[i])q.push("aanval "+ra[i]);if(rd[i])q.push("verd. "+rd[i]);if(q.length)L.push(n+": "+q.join(", "))});
   L.forEach((t,i)=>wtext(t,me?MIRROR-ax:ax,y0+27+i*17,14,"#fff",{align:al}))}}
 /* eigen getekend schoolbord bij de basis: toont of er een school is en de onderzoeksniveaus */
 function drawTechBoard(s,p){if(!p.sch)return;const ra=p.ra||[0,0,0],rd=p.rd||[0,0,0],x0=300,x=s?MIRROR-x0-80:x0,y=GY-74;
