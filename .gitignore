@@ -1,8 +1,10 @@
+node_modules/
+dist/
+/data/
+.env
+.DS_Store
 /age-of-war/
 /age-of-war.zip
 /_uitpakken/
-node_modules/
-.DS_Store
-/pack/
 /music/
-dist/
+/pack/

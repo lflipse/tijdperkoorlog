@@ -6,7 +6,10 @@
 		"packages/*"
 	],
 	"scripts": {
-		"start": "node server.js",
+		"start": "npm run build && npm start --workspace @tijdperk/server",
+		"build": "npm run build --workspace @tijdperk/client",
+		"dev:server": "npm run dev --workspace @tijdperk/server",
+		"dev:client": "npm run dev --workspace @tijdperk/client",
 		"typecheck": "npm run typecheck --workspaces",
 		"lint": "biome check",
 		"format": "biome check --write",

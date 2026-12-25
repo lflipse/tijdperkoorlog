@@ -1,73 +1,123 @@
-# Tijdperkoorlog 1v1
+# Tijdperkoorlog
 
-Lokale versie van het spel, met online 1v1 via je eigen wifi. Tegen de computer spelen kan ook.
+A browser game in the style of Age of War. Play against the computer, or 1v1 online with a four-letter code. The balance of a match is configurable when you start it.
 
-## Wat je nodig hebt
+## Run it
 
-- **Node.js 26 of nieuwer**: download het op [nodejs.org](https://nodejs.org) (de LTS-versie). Gebruik je nvm? Dan is `nvm install` in deze map genoeg.
+With Docker:
 
-## Starten
-
-- **Mac**: dubbelklik op `start.command`. Zegt de Mac dat hij het niet mag openen? Klik dan met rechts op het bestand en kies *Open*.
-- **Windows**: dubbelklik op `start.bat`.
-- **Terminal**: `node server.js` of `npm start` in deze map.
-
-De plaatjes en geluiden zitten in dit project (map `assets/`), dus er wordt niets gedownload. Na het starten zie je in het venster iets als:
-
-```
-Op deze computer:      http://localhost:8000
-Voor je huisgenoot:    http://192.168.1.23:8000   (zelfde wifi)
+```sh
+docker compose up --build -d
 ```
 
-Open het eerste adres in je browser. Het spel start meteen.
+Without Docker you need [Node.js 26](https://nodejs.org) or newer (`nvm install` in this folder works too):
 
-## 1v1 met je huisgenoot
+```sh
+npm ci
+npm start
+```
 
-1. Laat de server draaien.
-2. Jij opent `http://localhost:8000` en klikt op **Host online potje**. Je krijgt een code.
-3. Je huisgenoot opent het tweede adres (met je IP-adres) op een laptop in hetzelfde wifi-netwerk. Hij vult de code in bij **Doe mee**.
+Then open <http://localhost:8000>. Someone on the same network uses the IP address of your computer instead of `localhost`.
 
-Vraagt je Mac of Windows of Node verbindingen mag ontvangen? Kies *Toestaan*, anders kan je huisgenoot er niet bij. Het spel draait op de laptop van de host, dus laat dat tabblad open.
+## Settings
 
-## Regels: Origineel of 1v1-balans
+Set these as environment variables, or in a `.env` file next to `docker-compose.yml`. Docker Compose only passes on `PORT` and `ADMIN_PASSWORD`.
 
-In het hoofdmenu kies je de regels. De host bepaalt welke regels gelden in een online potje. **1v1-balans** is doorgerekend met duizenden gesimuleerde potjes en eenheid-duels, met de nadruk op spelplezier:
+| Variable | Default | Meaning |
+|---|---|---|
+| `PORT` | `8000` | Port of the game |
+| `ADMIN_PASSWORD` | none | Switches on the monitor page; at least 8 characters |
+| `DATA_DIR` | `data/` (`/data` in Docker) | Folder with the saved balance presets |
+| `MAX_ROOMS` | `50` | Maximum number of online matches at the same time |
 
-- Steen-papier-schaar: melee doet 1,5× schade aan range, range 1,5× aan de tank, de tank 1,5× aan melee.
-- Geen extra bonus voor combinaties. Melee voorop met range erachter is in de meeste generaties vanzelf sterker dan één type alleen.
-- Levens en schade zijn per eenheid en per generatie bijgesteld, zodat elk type een rol heeft. Voorbeeld: de ridder-tank doet nu 40% minder schade, de dino 40% meer.
-- Generatie 1 gaat sneller: 250 startgeld, 30% meer goud voor doden, eenheden lopen 15% sneller en trainen 30% sneller.
-- Special: de meteorenregen doet de helft van de schade, de pijlenregen 70%.
-- Torens: 1,5× zo duur, maar met de originele schade.
-- Aanvallen loont een beetje: een dode op de helft van de tegenstander levert 1,4× goud en XP op, een dode op je eigen helft 0,85×. Bewust mild, zodat wie achterstaat nog kan terugkomen.
-- Special: 1,25× zo lang wachten tot je hem weer kunt gebruiken.
+## Playing
 
-## Regels: 1v1 + school (experimenteel)
+- **Camera:** move the pointer to the left or right edge, use the arrow keys or `A`/`D`, or scroll.
+- **`Esc`** opens the menu, **`M`** switches the sound on or off.
+- **Online:** the host picks the rules and shares the code. The guest sees the rules and what was changed, then starts the match.
+- **Lost connection:** the match pauses for up to 30 seconds. After that the other player wins.
+- **Menu music:** optional. Put your own file at `packages/client/public/assets/audio/music/theme.mp3` and build again.
 
-Derde keuze in het hoofdmenu. Dit is de 1v1-balans met een school, onderzoek, barbaren en militie:
+## Rules and balance
 
-- **Start:** je begint met 400 goud. De school kost 250 (stijgt per generatie minder hard dan eenheden), dus je kunt meteen bouwen en houdt geld over om een overval af te slaan.
-- **Bouwtijd:** de school wordt 35 seconden gebouwd. Staan er vijanden vlak bij je basis (laatste 20% van het veld), dan ligt de bouw stil.
-- **Onderzoek:** per type eenheid aanval (meer schade) of verdediging (meer levens), elk maximaal 3 niveaus. De bonus schaalt mee met de prijs: melee +6%, range +8%, tank +9% per niveau. Onderzoek kost XP. De school gaat tot niveau 4; elk volgend niveau kost 2,5 keer zoveel als het vorige. Elk schoolniveau geeft meer XP per seconde en 1 extra onderzoek per generatie (niveau 1 geeft er 2). Onderzochte eenheden kosten 10% meer goud per niveau (minstens 1 goud). De school kun je ook verkopen (helft van de laatste prijs terug, onderzoek blijft).
-- **Barbaren:** heb je geen enkele eenheid in het veld, dan telt linksboven een balk 7 seconden af. Staat er dan nog steeds niets, dan verschijnen er 2 grijze melee-eenheden van jouw generatie vlak voor je basis. Het zijn gewone eenheden die je moet verslaan met je eigen eenheden; torens schieten niet op ze en ze leveren geen goud op. Zodra je een eenheid in het veld hebt, begint de klok opnieuw.
-- **Militie:** heb je te weinig goud voor de goedkoopste eenheid, dan wordt de klok groen ("Militie helpt over …s") in plaats van grijs. Loopt hij af, dan krijg je 2 gratis melee-eenheden bij je basis, herkenbaar aan hun bruine kleur en het label "Militie". Of het militie of barbaren wordt, ligt vast zodra de klok begint. Er komt pas een nieuwe groep barbaren als de vorige verslagen is.
-- **Werkplaats:** vanaf schoolniveau 3 kun je in het onderzoeksmenu een werkplaats kopen (2 niveaus). Elk niveau leidt eenheden 50% sneller op en maakt de rij 2 plekken langer. Zo levert een goudoverschot laat in het spel nog iets op. De prijs schaalt mee met de generatie en verdubbelt per niveau.
-- **Range:** doet in deze regelset 10% minder schade.
-- **Schoolpaneel:** onder de special, met de prijs van het volgende niveau. Het onderzoek van elke speler staat bij zijn basis, onder de levens.
+| Rules | In short |
+|---|---|
+| Original | Close to the Flash game |
+| 1v1 balance | Tuned with thousands of simulated matches. Melee beats range, range beats tank, tank beats melee (1.5× damage). Faster first age, attacking pays a little more |
+| 1v1 + school | 1v1 balance plus the additions below. Ranged units do 10% less damage |
 
-**Tegen de computer:** bij beide 1v1-regelsets speelt de computer met dezelfde bot als in het balanslab, inclusief special en akkers. Per potje kiest hij een strategie uit de optimale mix; welke dat is, zie je in het pauzemenu.
+**1v1 + school** adds:
 
-## Bediening
+- **School:** takes 35 seconds to build and pauses while enemies are close to your base. It gives XP and unlocks research. Each of the 4 levels allows one more research per age.
+- **Research:** attack or defense per unit type, 3 levels each. Paid with XP. Researched units cost 10% more gold per level.
+- **Workshop:** from school level 3. Each of its 2 levels trains units faster and makes the queue 2 longer.
+- **Barbarians:** if you have no units on the field for 7 seconds, two of them attack your base.
+- **Militia:** if you cannot afford any unit at that moment, you get two free units instead.
 
-- Muis tegen de linker- of rechterrand (onderste deel van het scherm), pijltjestoetsen of scrollwiel: camera bewegen.
-- `M`: geluid aan of uit.
-- `Esc` of de knop rechtsonder: menu met *Verder spelen* en *Naar hoofdmenu*.
-- De muziek in het hoofdmenu komt uit `music/theme.mp3`. Vervang dat bestand om een ander nummer te gebruiken.
+On the setup screen you can change every number: global settings such as start gold and walking speed, and the cost, health and damage per unit and turret. Save the result as a preset to use it again.
 
-## Aanpassen
+Presets are JSON files in `DATA_DIR`. **Anyone who can open the game can overwrite or delete them**, so keep a copy of the ones you like:
 
-De broncode staat in `src/`. Na een wijziging: `python3 src/build.py` maakt `index.html` opnieuw. Een andere poort kies je met `PORT=9000 node server.js` (Windows: `set PORT=9000 && node server.js`).
+```sh
+docker compose cp game:/data ./presets-backup
+```
 
-## Over de plaatjes
+## Monitor
 
-De plaatjes en geluiden komen uit de remake [apiotrowski255/age-of-war](https://github.com/apiotrowski255/age-of-war), die ze uit het originele Flash-spel heeft gehaald. De muziek is *Glorious Morning* van Waterflame. In `assets/pack/` staan de sprites als kant-en-klare WebP-atlassen (halve grootte, bijgesneden) en in `assets/audio/` de geluiden. Alleen wat het spel gebruikt zit erin. De spelregels zijn nagebouwd uit diezelfde remake.
+With `ADMIN_PASSWORD` set, `/monitor` lists the live online matches. You can inspect a match, kick a player or close it. Log in as `admin`. Matches against the computer run in the browser and are not listed.
+
+## Putting it on the internet
+
+Use HTTPS. Without it, the monitor password travels unencrypted. A reverse proxy such as [Caddy](https://caddyserver.com) arranges the certificate and passes WebSockets on:
+
+```
+game.example.com {
+	reverse_proxy localhost:8000
+}
+```
+
+Things to know first:
+
+- There is no login. Anyone with the address can play and edit presets.
+- The art and music come from the original game (see [Credits](#credits)) and become publicly downloadable.
+- Docker opens the port on all network interfaces. To allow only the proxy, use `"127.0.0.1:8000:8000"` in `docker-compose.yml`.
+
+### Capacity
+
+Everything runs in one Node process. Restarting it ends the matches that are being played; presets stay.
+
+Measured on a development laptop with about 20 units per match: 25 matches use 13% of one CPU core, and a player receives about 1.3 kB per second.
+
+## Development
+
+```sh
+npm ci
+npm run dev:server   # port 8000, restarts after a change
+npm run dev:client   # in a second terminal, port 5173
+```
+
+| Command | Does |
+|---|---|
+| `npm run typecheck` | Checks the types of all packages |
+| `npm run lint` | Checks style with Biome; `npm run format` fixes it |
+| `npm test` | Runs all tests |
+
+### Layout
+
+| Folder | Contents |
+|---|---|
+| `packages/sim` | The rules of the game. Pure TypeScript, no browser or network |
+| `packages/server` | Online matches (Colyseus), presets, monitor, and the built client |
+| `packages/client` | The game on a canvas, with React for the menus |
+| `tools/balans` | Balance lab: simulates matches to tune numbers |
+| `src` | Frozen copy of the old rules, only for the balance lab |
+
+- **Both modes share the sim.** A match against the computer runs it in the browser, an online match runs it on the server at 60 steps per second.
+- **Golden tests** compare the sim with recordings of the old rules, so a refactor cannot change the game unnoticed. If you change a rule on purpose, remove the scenarios in `packages/sim/test/scenarios.ts` that it breaks and cover the new rule in `rules.test.ts`.
+- **The balance lab still uses the old rules.** It does not know the presets. It also applies the 10% range penalty to 1v1 balance after a school match in the same run, which the game no longer does.
+- **`medival` and `miltary` are misspelled on purpose.** The sprite files use those names.
+- **Texts** are in `packages/client/src/i18n`. A missing translation is a type error.
+
+## Credits
+
+Art and sounds come from the remake [apiotrowski255/age-of-war](https://github.com/apiotrowski255/age-of-war), which extracted them from the original Flash game. The music is *Glorious Morning* by Waterflame.
