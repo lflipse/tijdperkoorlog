@@ -21,7 +21,7 @@ Then open <http://localhost:8000>. Someone on the same network uses the IP addre
 
 ## Settings
 
-Set these as environment variables, or in a `.env` file next to `docker-compose.yml`. Docker Compose only passes on `PORT` and `ADMIN_PASSWORD`.
+Copy `.env.example` to `.env` and adjust it, or set environment variables. Docker Compose only passes on `PORT` and `ADMIN_PASSWORD`.
 
 | Variable | Default | Meaning |
 |---|---|---|
