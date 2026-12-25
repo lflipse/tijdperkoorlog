@@ -9,6 +9,8 @@ const EXPLOSION_SOUND = "audio/sfx/explosion_01.mp3";
 const FIRE_SOUND = "audio/sfx/fire_01.mp3";
 const LASER_SOUND = "audio/sfx/future_tank_attack.mp3";
 const TRAIL_SECONDS = 0.6;
+/** Puffs behind each meteor per second of game time. */
+const TRAIL_RATE = 48;
 const GOLD_SECONDS = 4;
 const COUNTER_SECONDS = 0.8;
 
@@ -119,8 +121,12 @@ export class Effects {
 
 	update(seconds: number, view: MatchView): void {
 		for (const { kind, x, y, spent } of view.projectiles) {
-			if (kind !== "meteor" || spent || Math.random() > 0.8) continue;
-			this.list.push({ kind: "smoke", x: x + between(-6, 6), y: y - 24 + between(-6, 6), age: 0 });
+			if (kind !== "meteor" || spent) continue;
+			// By time and not by frame, so the trail looks the same at every game speed and on every screen.
+			const puffs = Math.floor(TRAIL_RATE * seconds + Math.random());
+			for (let i = 0; i < puffs; i++) {
+				this.list.push({ kind: "smoke", x: x + between(-6, 6), y: y - 24 + between(-6, 6), age: 0 });
+			}
 		}
 		for (const effect of this.list) {
 			if (effect.kind === "gold" || effect.kind === "smoke" || effect.kind === "counter") {
