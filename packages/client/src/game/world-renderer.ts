@@ -4,6 +4,7 @@ import {
 	BASE_Y,
 	CLASS_INDEXES,
 	ENTRANCE_X,
+	FLOOR_Y,
 	GROUND_Y,
 	SIDES,
 	type Side,
@@ -145,30 +146,36 @@ export class WorldRenderer {
 					this.#painter.rect({ x: -300, y: -110, width: 600, height: 360 }, "#8a7a68");
 				});
 			}
-			const bar = { x: -91, y: -443, width: 21, height: 250 };
-			const filled = Math.max(0, (bar.height * base.health) / base.maxHealth);
-			this.#painter.rect(bar, "rgba(255,255,255,.588)");
-			this.#painter.rect({ ...bar, y: bar.y + bar.height - filled, height: filled }, "#f00");
-			this.#painter.outline(bar, "#000");
 		});
-		this.#baseLabels(view, side);
+		this.#baseHealth(player, side);
+		if (view.rules.hasSchool) this.#researchLabels(player, side);
 	}
 
-	/** Health and research next to the base; on the right they sit lower, below the menu. */
-	#baseLabels(view: MatchView, side: Side): void {
-		const player = view.players[side];
+	/** Lies on the ground below the base, where no tower, menu or panel covers it. */
+	#baseHealth({ base }: PlayerView, side: Side): void {
+		const health = Math.max(0, base.health);
+		const bar = { x: BASE_X[side] - 100, y: FLOOR_Y + 1, width: 200, height: 18 };
+		const filled = (bar.width * health) / base.maxHealth;
+		// Both bars empty toward the edge of the field.
+		const x = side === 1 ? bar.x + bar.width - filled : bar.x;
+		this.#painter.rect(bar, "rgba(0,0,0,.5)");
+		this.#painter.rect({ ...bar, x, width: filled }, "#d10000");
+		this.#painter.outline(bar, "#000");
+		const text = `${Math.round(health)} / ${base.maxHealth}`;
+		this.#label(text, { x: BASE_X[side], y: bar.y + 2 }, { size: 14, color: "#fff", align: "center" });
+	}
+
+	/** Next to the tower; on the right they sit lower, below the menu. */
+	#researchLabels(player: PlayerView, side: Side): void {
 		const isMirrored = this.#viewport.side === 1;
 		const screenX = isMirrored ? WORLD_WIDTH - BASE_X[side] : BASE_X[side];
 		const isLeft = screenX < WORLD_WIDTH / 2;
-		const labelX = isLeft ? screenX - 68 : screenX + 62;
+		const labelX = isLeft ? screenX - 112 : screenX + 112;
 		const x = isMirrored ? WORLD_WIDTH - labelX : labelX;
 		const y = isLeft ? BASE_Y - 405 : BASE_Y - 272;
 		const align = isLeft ? "left" : "right";
-		const health = String(Math.max(0, Math.round(player.base.health)));
-		this.#label(health, { x, y }, { size: 18, color: "#d10000", shadow: false, align });
-		if (!view.rules.hasSchool) return;
 		for (const [index, line] of researchLines(player).entries()) {
-			this.#label(line, { x, y: y + 27 + index * 17 }, { size: 14, color: "#fff", align });
+			this.#label(line, { x, y: y + index * 17 }, { size: 14, color: "#fff", align });
 		}
 	}
 
