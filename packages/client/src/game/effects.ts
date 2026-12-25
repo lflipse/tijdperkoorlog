@@ -1,0 +1,124 @@
+import { advanceAnimation, startAnimation } from "@tijdperk/sim/animation";
+import { GROUND_Y, type Side } from "@tijdperk/sim/constants";
+import { manifest } from "@tijdperk/sim/manifest";
+import type { Animation, GameEvent } from "@tijdperk/sim/state";
+import type { MatchView } from "../match/match-view.ts";
+import type { GameAudio } from "./audio.ts";
+
+const EXPLOSION_SOUND = "audio/sfx/explosion_01.mp3";
+const FIRE_SOUND = "audio/sfx/fire_01.mp3";
+const LASER_SOUND = "audio/sfx/future_tank_attack.mp3";
+const TRAIL_SECONDS = 0.6;
+const GOLD_SECONDS = 4;
+
+export type Effect =
+	| { readonly kind: "gold"; readonly x: number; y: number; readonly amount: number; age: number }
+	| { readonly kind: "smoke"; readonly x: number; readonly y: number; age: number }
+	| {
+			readonly kind: "explosion" | "fire" | "laser";
+			readonly x: number;
+			readonly y: number;
+			readonly scale: number;
+			readonly anim: Animation;
+			timeLeft: number;
+	  };
+
+const between = (min: number, max: number) => min + Math.random() * (max - min);
+
+function isOver(effect: Effect): boolean {
+	switch (effect.kind) {
+		case "gold":
+			return effect.age > GOLD_SECONDS;
+		case "smoke":
+			return effect.age > TRAIL_SECONDS;
+		default:
+			return effect.timeLeft <= 0 || (effect.kind === "explosion" && !effect.anim.playing);
+	}
+}
+
+/** Short-lived visuals and sounds that follow from game events. */
+export class Effects {
+	list: Effect[] = [];
+	/** Glow at each spawn point, 0 to 1. */
+	readonly spawnGlow: [number, number] = [0, 0];
+	#shake = 0;
+	readonly #audio: GameAudio;
+
+	constructor(audio: GameAudio) {
+		this.#audio = audio;
+	}
+
+	get cameraOffset(): { x: number; y: number } {
+		return { x: between(-this.#shake, this.#shake), y: between(-this.#shake, this.#shake) };
+	}
+
+	reset(): void {
+		this.list = [];
+		this.#shake = 0;
+	}
+
+	apply(event: GameEvent, side: Side): void {
+		switch (event.type) {
+			case "sound":
+				this.#audio.play(event.path, { x: event.x });
+				return;
+			case "spawn":
+				this.spawnGlow[event.side] = 1;
+				return;
+			case "gold":
+				if (event.side !== side) return;
+				this.list.push({ kind: "gold", x: event.x, y: event.y, amount: event.amount, age: 0 });
+				return;
+			case "explosion":
+				this.#add("explosion", event, EXPLOSION_SOUND);
+				this.#audio.play(EXPLOSION_SOUND, {
+					x: event.x,
+					pitch: between(0.9, 1.1),
+					volume: event.quiet ? 0.316 : 1,
+				});
+				return;
+			case "fire":
+				this.#add("fire", event, FIRE_SOUND);
+				this.#audio.play(FIRE_SOUND, { x: event.x, pitch: between(0.9, 1.1) });
+				return;
+			case "laser":
+				this.#add("laser", { x: event.x, y: GROUND_Y, scale: 0.5 }, LASER_SOUND);
+				this.#audio.play(LASER_SOUND, { x: event.x });
+				return;
+			case "shake":
+				if (event.side === side) this.#shake = 10;
+				return;
+			case "evolve":
+			case "end":
+				return;
+			default:
+				event satisfies never;
+		}
+	}
+
+	update(seconds: number, view: MatchView): void {
+		for (const { kind, x, y, spent } of view.projectiles) {
+			if (kind !== "meteor" || spent || Math.random() > 0.8) continue;
+			this.list.push({ kind: "smoke", x: x + between(-6, 6), y: y - 24 + between(-6, 6), age: 0 });
+		}
+		for (const effect of this.list) {
+			if (effect.kind === "gold" || effect.kind === "smoke") {
+				effect.age += seconds;
+				if (effect.kind === "gold") effect.y -= 20 * seconds;
+				continue;
+			}
+			effect.timeLeft -= seconds;
+			advanceAnimation(effect.anim, manifest.effects[effect.kind], {}, seconds);
+		}
+		this.list = this.list.filter((effect) => !isOver(effect));
+		for (const side of [0, 1] as const) this.spawnGlow[side] *= 1 - Math.min(1, 8 * seconds);
+		this.#shake *= 1 - Math.min(1, seconds);
+		if (this.#shake < 0.05) this.#shake = 0;
+	}
+
+	#add(kind: "explosion" | "fire" | "laser", at: { x: number; y: number; scale: number }, sound: string): void {
+		const { x, y, scale } = at;
+		const timeLeft = this.#audio.duration(sound);
+		this.list.push({ kind, x, y, scale, anim: startAnimation("default"), timeLeft });
+	}
+}

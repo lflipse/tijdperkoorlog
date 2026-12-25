@@ -6,10 +6,15 @@
 	"scripts": {
 		"dev": "vite",
 		"build": "vite build",
-		"typecheck": "tsc"
+		"typecheck": "tsc",
+		"test": "node --test 'test/*.test.ts'"
 	},
 	"dependencies": {
-		"@tijdperk/sim": "*"
+		"@colyseus/sdk": "^0.18.10",
+		"@tijdperk/sim": "*",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1",
+		"zod": "^4.6.7"
 	},
 	"devDependencies": {
 		"@tijdperk/server": "*",

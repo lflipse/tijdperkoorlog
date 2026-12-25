@@ -230,13 +230,13 @@ export function plainBalance(base: BaseRules): BalanceConfig {
 	return { base, knobs: {}, units: {}, turrets: {} };
 }
 
-export type BalanceChange = {
-	readonly group: "knobs" | "units" | "turrets";
-	readonly key: string;
-	readonly stat?: Stat;
-	readonly from: number;
-	readonly to: number;
-};
+/** Points at one number in a balance. */
+export type BalanceField =
+	| { readonly group: "knobs"; readonly key: Knob }
+	| { readonly group: "units"; readonly key: UnitKey; readonly stat: Stat }
+	| { readonly group: "turrets"; readonly key: TurretKey; readonly stat: Exclude<Stat, "health"> };
+
+export type BalanceChange = BalanceField & { readonly from: number; readonly to: number };
 
 /** Lists every value that differs from the base rules, for the lobby and setup screen. */
 export function balanceChanges(config: BalanceConfig): BalanceChange[] {
