@@ -10,31 +10,43 @@ import { startServer, type TestServer, until } from "./helpers.ts";
 type MatchClient = Room<unknown, MatchState>;
 
 /** Rich players and quick units keep the tests short. */
-const RICH: BalanceConfig = { ...plainBalance("school"), knobs: { startGold: 100_000, trainTime: 0.1 } };
+const RICH: BalanceConfig = {
+	...plainBalance("school"),
+	knobs: { startGold: 100_000, trainTime: 0.1 },
+};
 
 describe("match room", { concurrency: true }, () => {
 	let server: TestServer;
 	before(async () => {
 		server = await startServer({ MAX_ROOMS: "20" });
 	});
+
 	after(() => server.stop());
 
 	async function openLobby(balance = RICH): Promise<{ host: MatchClient; guest: MatchClient }> {
-		const host: MatchClient = await new Client(server.url).create("match", { balance, presetName: "test" });
+		const host: MatchClient = await new Client(server.url).create("match", {
+			balance,
+			presetName: "test",
+		});
+
 		const guest: MatchClient = await new Client(server.url).joinById(host.roomId);
 		for (const room of [host, guest]) {
 			room.onMessage("*", () => {});
 			room.reconnection.minUptime = 0;
 		}
+
 		await until(() => host.state.players?.length === 2 && guest.state.players?.length === 2);
+
 		return { host, guest };
 	}
+
 	async function startMatch(balance = RICH): Promise<{ host: MatchClient; guest: MatchClient }> {
 		const { host, guest } = await openLobby(balance);
 		guest.send("ready");
 		await until(() => host.state.phase === "playing" && guest.state.phase === "playing");
 		return { host, guest };
 	}
+
 	const send = (room: MatchClient, command: Command) => room.send("command", command);
 
 	test("shows the guest the balance and starts when the guest is ready", async () => {
@@ -70,6 +82,7 @@ describe("match room", { concurrency: true }, () => {
 		guest.onLeave(() => {
 			isClosed = true;
 		});
+
 		await host.leave();
 		await until(() => isClosed);
 	});
@@ -121,9 +134,12 @@ describe("match room", { concurrency: true }, () => {
 			knobs: { ...RICH.knobs, walkSpeed: 4 },
 			units: { cave_melee: { damage: 1_000_000 } },
 		});
+
 		send(host, { type: "train", unit: 0 });
 		await until(() => guest.state.phase === "ended", 20_000);
+
 		const summary = matchSummarySchema.parse(JSON.parse(guest.state.summary));
+
 		assert.ok(Math.max(...summary.players[0].army) > 0);
 
 		// When - first one and then both ask for a rematch
@@ -133,7 +149,10 @@ describe("match room", { concurrency: true }, () => {
 		guest.send("ready");
 
 		// Then - a fresh round starts
-		await until(() => guest.state.round === 2 && guest.state.phase === "playing" && guest.state.winner === -1);
+		await until(
+			() => guest.state.round === 2 && guest.state.phase === "playing" && guest.state.winner === -1,
+		);
+
 		assert.equal(guest.state.summary, "");
 	});
 

@@ -12,7 +12,14 @@ const COMMANDS: Readonly<Record<string, Command>> = {
 type KeyPress = Pick<KeyboardEvent, "code" | "key" | "repeat" | "ctrlKey" | "metaKey" | "altKey">;
 
 /** The command behind a key. Holding a key gives one command, so nobody spends gold by accident. */
-export function hotkeyCommand({ code, key, repeat, ctrlKey, metaKey, altKey }: KeyPress): Command | null {
+export function hotkeyCommand({
+	code,
+	key,
+	repeat,
+	ctrlKey,
+	metaKey,
+	altKey,
+}: KeyPress): Command | null {
 	if (repeat || ctrlKey || metaKey || altKey) return null;
 	// Digits go by position, because some keyboard layouts need shift for them.
 	const digit = /^(?:Digit|Numpad)(\d)$/.exec(code)?.[1];

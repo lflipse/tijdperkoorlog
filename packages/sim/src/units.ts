@@ -20,25 +20,38 @@ import { manifest, type Reach, type UnitSpec } from "./manifest.ts";
 import { randomInt } from "./random.ts";
 import type { Game, Unit, UnitOrigin } from "./state.ts";
 
-type SpawnOptions = { readonly side: Side; readonly key: UnitKey; readonly x: number; readonly origin?: UnitOrigin };
+type SpawnOptions = {
+	readonly side: Side;
+	readonly key: UnitKey;
+	readonly x: number;
+	readonly origin?: UnitOrigin | null;
+};
 
-export function spawnUnit(game: Game, { side, key, x, origin }: SpawnOptions): Unit {
+type Recruit = Pick<Unit, "side" | "key" | "classIndex" | "origin">;
+
+/** Barbarians belong to nobody, so neither difficulty nor research changes them. */
+function startHealth(game: Game, { side, key, classIndex, origin }: Recruit): number {
+	const { health } = game.rules.units[key];
+	if (origin === "barbarian") return health;
+
+	const isComputer = game.mode === "computer" && side === 1;
+	const scaled = isComputer ? health * DIFFICULTY_HEALTH[game.difficulty] : health;
+	if (!game.rules.hasSchool) return scaled;
+
+	const level = game.players[side].defenseResearch[classIndex];
+	return Math.round(scaled * (1 + SCHOOL.researchBonus[classIndex] * level));
+}
+
+export function spawnUnit(game: Game, { side, key, x, origin = null }: SpawnOptions): Unit {
 	const classIndex = classOf(key);
-	let health = game.rules.units[key].health;
-	if (origin !== "barbarian") {
-		if (game.mode === "computer" && side === 1) health *= DIFFICULTY_HEALTH[game.difficulty];
-		if (game.rules.hasSchool) {
-			const bonus = SCHOOL.researchBonus[classIndex] * game.players[side].defenseResearch[classIndex];
-			health = Math.round(health * (1 + bonus));
-		}
-	}
+	const health = startHealth(game, { side, key, classIndex, origin });
 	const unit: Unit = {
 		id: game.nextUnitId++,
 		side,
 		key,
 		classIndex,
 		spec: manifest.units[key],
-		origin: origin ?? null,
+		origin,
 		x,
 		health,
 		maxHealth: health,
@@ -49,8 +62,10 @@ export function spawnUnit(game: Game, { side, key, x, origin }: SpawnOptions): U
 		gone: false,
 		lastSound: null,
 	};
+
 	game.units.push(unit);
 	game.events.push({ type: "spawn", side });
+
 	return unit;
 }
 
@@ -100,53 +115,81 @@ function overlappingFriend(game: Game, unit: Unit): Unit | undefined {
 	});
 }
 
+type Obstacle = { readonly left: number; readonly right: number; readonly hit: Hit };
+
+/** Every unit and base at the height of a ray, whether or not it is in reach. */
+function obstaclesAt(game: Game, unit: Unit, y: number): Obstacle[] {
+	const obstacles: Obstacle[] = [];
+
+	for (const other of game.units) {
+		if (other === unit || other.dying) continue;
+
+		const { left, right, top, bottom } = unitBox(other);
+		if (y < top || y > bottom) continue;
+
+		const isFriend = other.side === unit.side;
+		const hit: Hit = isFriend
+			? { kind: "friend", unit: other, isOverlapping: false }
+			: { kind: "enemy", unit: other };
+		obstacles.push({ left, right, hit });
+	}
+
+	if (y >= BASE_Y - BASE_HEIGHT && y <= BASE_Y) {
+		const side = opponentOf(unit.side);
+		const left = BASE_X[side] - BASE_HALF_WIDTH;
+		const right = BASE_X[side] + BASE_HALF_WIDTH;
+		obstacles.push({ left, right, hit: { kind: "base", side } });
+	}
+
+	return obstacles;
+}
+
 /** Finds the nearest unit or enemy base in front of a unit. */
 function castRay(game: Game, unit: Unit, reach: Reach, ignoreFriends = false): Hit | null {
 	const friend = ignoreFriends ? undefined : overlappingFriend(game, unit);
 	if (friend) return { kind: "friend", unit: friend, isOverlapping: true };
+
 	const direction = directionOf(unit.side);
-	const originX = unit.x;
-	const originY = GROUND_Y + reach.offsetY;
-	const endX = originX + direction * reach.length;
-	const low = Math.min(originX, endX);
-	const high = Math.max(originX, endX);
+	const startX = unit.x;
+	const endX = startX + direction * reach.length;
+	const low = Math.min(startX, endX);
+	const high = Math.max(startX, endX);
+
 	let nearest: Hit | null = null;
-	let nearestDistance = 1e9;
-	const consider = (left: number, right: number, hit: Hit) => {
-		if (originX >= left && originX <= right) return;
-		if (right < low || left > high) return;
-		const distance = direction > 0 ? left - originX : originX - right;
-		if (distance >= nearestDistance) return;
+	let nearestDistance = Number.POSITIVE_INFINITY;
+
+	for (const { left, right, hit } of obstaclesAt(game, unit, GROUND_Y + reach.offsetY)) {
+		if (ignoreFriends && hit.kind === "friend") continue;
+
+		const isInside = startX >= left && startX <= right;
+		const isOutOfReach = right < low || left > high;
+		if (isInside || isOutOfReach) continue;
+
+		const distance = direction > 0 ? left - startX : startX - right;
+		if (distance >= nearestDistance) continue;
+
 		nearestDistance = distance;
 		nearest = hit;
-	};
-	for (const other of game.units) {
-		if (other === unit || other.dying) continue;
-		if (ignoreFriends && other.side === unit.side) continue;
-		const box = unitBox(other);
-		if (originY < box.top || originY > box.bottom) continue;
-		const isFriend = other.side === unit.side;
-		const hit: Hit = isFriend ? { kind: "friend", unit: other, isOverlapping: false } : { kind: "enemy", unit: other };
-		consider(box.left, box.right, hit);
 	}
-	const enemy = opponentOf(unit.side);
-	if (originY >= BASE_Y - BASE_HEIGHT && originY <= BASE_Y) {
-		consider(BASE_X[enemy] - BASE_HALF_WIDTH, BASE_X[enemy] + BASE_HALF_WIDTH, { kind: "base", side: enemy });
-	}
+
 	return nearest;
 }
 
 function walk(game: Game, unit: Unit): void {
 	if (overlappingFriend(game, unit)) return;
+
 	const direction = directionOf(unit.side);
 	let distance = unit.spec.speed * game.rules.knobs.walkSpeed * TICK_SECONDS;
 	for (const other of game.units) {
 		if (other === unit || other.dying) continue;
 		if ((other.x - unit.x) * direction <= 0) continue;
+
 		const gap = gapTo(unit, other);
 		if (gap < -0.01) continue;
+
 		if (gap < distance) distance = Math.max(0, gap);
 	}
+
 	unit.x += direction * distance;
 }
 
@@ -155,29 +198,36 @@ function counterFactor(game: Game, attacker: ClassIndex, defender: ClassIndex): 
 	return defender === (attacker + 1) % 3 ? game.rules.knobs.counterStrength : 1;
 }
 
-function strike(game: Game, attacker: Unit, hit: Hit | null): void {
-	if (!hit || hit.kind === "friend") return;
-	let damage = game.rules.units[attacker.key].damage;
-	if (hit.kind === "base") {
-		const { base } = game.players[hit.side];
-		base.health -= damage;
-		if (base.health <= 0 && game.winner === null) {
-			game.winner = opponentOf(hit.side);
-			game.events.push({ type: "end", winner: game.winner });
-		}
-		return;
-	}
-	const factor = counterFactor(game, attacker.classIndex, hit.unit.classIndex);
-	damage *= factor;
+function damageBase(game: Game, side: Side, damage: number): void {
+	const { base } = game.players[side];
+	base.health -= damage;
+	if (base.health > 0 || game.winner !== null) return;
+
+	game.winner = opponentOf(side);
+	game.events.push({ type: "end", winner: game.winner });
+}
+
+function damageUnit(game: Game, attacker: Unit, target: Unit): void {
+	const { classIndex, side, key, anim } = attacker;
+	const factor = counterFactor(game, classIndex, target.classIndex);
+	let damage = game.rules.units[key].damage * factor;
+
 	// A hit lasts as long as its animation frame; only the first tick of it is reported.
-	if (factor > 1 && attacker.anim.time < TICK_SECONDS) {
-		game.events.push({ type: "counter", unit: hit.unit.id });
+	if (factor > 1 && anim.time < TICK_SECONDS) {
+		game.events.push({ type: "counter", unit: target.id });
 	}
+
 	if (game.rules.hasSchool) {
-		const level = game.players[attacker.side].attackResearch[attacker.classIndex];
-		damage *= 1 + SCHOOL.researchBonus[attacker.classIndex] * level;
+		const level = game.players[side].attackResearch[classIndex];
+		damage *= 1 + SCHOOL.researchBonus[classIndex] * level;
 	}
-	hit.unit.health -= damage;
+
+	target.health -= damage;
+}
+
+function strike(game: Game, attacker: Unit, hit: Hit | null): void {
+	if (hit?.kind === "base") damageBase(game, hit.side, game.rules.units[attacker.key].damage);
+	if (hit?.kind === "enemy") damageUnit(game, attacker, hit.unit);
 }
 
 type Targets = { readonly melee: Hit | null; readonly ranged: Hit | null };
@@ -191,6 +241,7 @@ function runFrameEvents(game: Game, unit: Unit, targets: Targets): void {
 			strike(game, unit, targets[event.target]);
 			continue;
 		}
+
 		const isRepeat = unit.lastSound?.tick === game.tick - 1 && unit.lastSound.frame === event.frame;
 		if (!isRepeat) game.events.push({ type: "sound", path: event.sound, x: unit.x });
 		unit.lastSound = { tick: game.tick, frame: event.frame };
@@ -214,16 +265,21 @@ function thinkMelee(game: Game, unit: Unit): void {
 function thinkRanged(game: Game, unit: Unit, rangedReach: Reach): void {
 	const startState = unit.state;
 	if (startState === "walk" || startState === "walk_attack") walk(game, unit);
+
 	// Nothing below moves a unit, so one pair of rays serves the whole tick.
 	const melee = castRay(game, unit, unit.spec.meleeReach);
 	const ranged = castRay(game, unit, rangedReach, true);
 	const attackIfUnchanged = () => {
 		if (unit.state === startState) runFrameEvents(game, unit, { melee, ranged });
 	};
+
 	switch (startState) {
 		case "idle":
-			if (!melee) setState(unit, "walk");
-			else if (melee.kind === "friend" && !melee.isOverlapping && ranged) setState(unit, "idle_attack");
+			if (!melee) {
+				setState(unit, "walk");
+			} else if (melee.kind === "friend" && !melee.isOverlapping && ranged) {
+				setState(unit, "idle_attack");
+			}
 			return;
 		case "idle_attack":
 			if (!ranged) setState(unit, "walk");
@@ -235,7 +291,9 @@ function thinkRanged(game: Game, unit: Unit, rangedReach: Reach): void {
 			attackIfUnchanged();
 			return;
 		case "walk":
-			if (ranged && (!melee || (melee.kind === "friend" && isWalking(melee.unit)))) setState(unit, "walk_attack");
+			if (ranged && (!melee || (melee.kind === "friend" && isWalking(melee.unit)))) {
+				setState(unit, "walk_attack");
+			}
 			if (melee) blockByMelee(unit, melee, "idle");
 			return;
 		case "walk_attack":
@@ -255,19 +313,23 @@ function blockByMelee(unit: Unit, melee: Hit, behindFriend: UnitState): void {
 }
 
 function rewardKill(game: Game, unit: Unit): void {
-	const killer = opponentOf(unit.side);
+	const side = opponentOf(unit.side);
+	const killer = game.players[side];
 	const { attackReward, defenseReward } = game.rules.knobs;
+
 	const reward = unit.spec.reward * game.rules.ageRewards[ageOf(unit.key)];
-	const factor = isOwnHalf(killer, unit.x) ? defenseReward : attackReward;
+	const factor = isOwnHalf(side, unit.x) ? defenseReward : attackReward;
 	const gold = Math.round(reward * factor);
-	game.players[killer].gold += gold;
-	game.players[killer].stats.goldEarned += gold;
-	game.players[killer].stats.kills++;
-	game.players[killer].xp += 2 * reward * factor;
+
+	killer.gold += gold;
+	killer.stats.goldEarned += gold;
+	killer.stats.kills++;
+	killer.xp += 2 * reward * factor;
 	game.players[unit.side].xp += Math.floor(reward / 2);
 	if (reward <= 0) return;
+
 	const x = unit.x + (unit.side === 1 ? 23 : -23);
-	game.events.push({ type: "gold", side: killer, x, y: GROUND_Y - 97, amount: gold });
+	game.events.push({ type: "gold", side, x, y: GROUND_Y - 97, amount: gold });
 }
 
 /** Attack animations with two variants pick a new one after every loop. */
@@ -277,31 +339,47 @@ function pickAttackVariant(game: Game, unit: Unit): void {
 	unit.anim = startAnimation(`${attack}_${randomInt(game, 1, 2)}`);
 }
 
-export function tickUnit(game: Game, unit: Unit): void {
-	const startCorpseTimer = () => {
-		unit.corpseTime = 1;
-	};
-	if (unit.dying) {
-		if (unit.corpseTime === null) {
-			advanceAnimation(unit.anim, unit.spec.anims[unit.anim.name], { onFinish: startCorpseTimer });
-			return;
-		}
-		unit.corpseTime -= TICK_SECONDS;
-		if (unit.corpseTime <= 0) unit.gone = true;
+/** Plays the end of the death animation and then removes the corpse after a while. */
+function tickCorpse(unit: Unit): void {
+	if (unit.corpseTime === null) {
+		animate(unit);
 		return;
 	}
+
+	unit.corpseTime -= TICK_SECONDS;
+	if (unit.corpseTime <= 0) unit.gone = true;
+}
+
+function die(game: Game, unit: Unit): void {
+	unit.dying = true;
+	setState(unit, "die");
+
+	const path = unit.spec.deathSound ?? `audio/sfx/die_0${randomInt(game, 1, 5)}.mp3`;
+	game.events.push({ type: "sound", path, x: unit.x });
+}
+
+function animate(unit: Unit, onLoop?: () => void): void {
+	const onFinish = () => {
+		unit.corpseTime = 1;
+	};
+	advanceAnimation(unit.anim, unit.spec.anims[unit.anim.name], { onLoop, onFinish });
+}
+
+export function tickUnit(game: Game, unit: Unit): void {
+	if (unit.dying) {
+		tickCorpse(unit);
+		return;
+	}
+
 	if (unit.spec.kind === "melee") thinkMelee(game, unit);
 	else thinkRanged(game, unit, unit.spec.rangedReach);
+
 	if (unit.health <= 0) {
-		unit.dying = true;
-		setState(unit, "die");
-		const path = unit.spec.deathSound ?? `audio/sfx/die_0${randomInt(game, 1, 5)}.mp3`;
-		game.events.push({ type: "sound", path, x: unit.x });
+		die(game, unit);
+		// Barbarians give no reward and start their death animation one tick later.
 		if (unit.origin === "barbarian") return;
 		rewardKill(game, unit);
 	}
-	advanceAnimation(unit.anim, unit.spec.anims[unit.anim.name], {
-		onLoop: () => pickAttackVariant(game, unit),
-		onFinish: startCorpseTimer,
-	});
+
+	animate(unit, () => pickAttackVariant(game, unit));
 }

@@ -62,7 +62,15 @@ export const TURRET_KEYS = [
 ] as const satisfies readonly `${AgeName}_${TurretTier}`[];
 export type TurretKey = (typeof TURRET_KEYS)[number];
 
-export const UNIT_STATES = ["walk", "idle", "attack", "die", "idle_attack", "melee_attack", "walk_attack"] as const;
+export const UNIT_STATES = [
+	"walk",
+	"idle",
+	"attack",
+	"die",
+	"idle_attack",
+	"melee_attack",
+	"walk_attack",
+] as const;
 export type UnitState = (typeof UNIT_STATES)[number];
 
 export type Side = 0 | 1;

@@ -53,13 +53,16 @@ export class LocalMatch implements MatchSession {
 
 	update(seconds: number): void {
 		if (this.#isPaused) return;
+
 		const { gameSpeed } = this.#game.rules.knobs;
 		this.#unspentSeconds += seconds * gameSpeed;
+
 		for (let steps = 0; this.#unspentSeconds >= TICK_SECONDS; steps++) {
 			if (steps >= MAX_STEPS_PER_FRAME * gameSpeed) {
 				this.#unspentSeconds = 0;
 				return;
 			}
+
 			step(this.#game);
 			this.#unspentSeconds -= TICK_SECONDS;
 		}
@@ -94,6 +97,10 @@ export class LocalMatch implements MatchSession {
 	}
 
 	#newGame(): Game {
-		return createGame({ ...this.#options, mode: "computer", seed: Math.floor(Math.random() * 2 ** 31) });
+		return createGame({
+			...this.#options,
+			mode: "computer",
+			seed: Math.floor(Math.random() * 2 ** 31),
+		});
 	}
 }

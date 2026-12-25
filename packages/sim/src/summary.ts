@@ -36,9 +36,14 @@ export function sampleArmies(game: Game): void {
 /** Returns null while the match has no winner. */
 export function summarize(game: Game): MatchSummary | null {
 	if (game.winner === null) return null;
+
 	const { gameSpeed } = game.rules.knobs;
 	const [first, second] = game.players;
-	const rounded = ({ stats }: typeof first) => ({ ...stats, goldEarned: Math.round(stats.goldEarned) });
+	const rounded = ({ stats }: typeof first) => ({
+		...stats,
+		goldEarned: Math.round(stats.goldEarned),
+	});
+
 	return {
 		seconds: game.time / gameSpeed,
 		sampleSeconds: ARMY_SAMPLE_SECONDS / gameSpeed,

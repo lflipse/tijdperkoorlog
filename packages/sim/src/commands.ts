@@ -31,7 +31,11 @@ const slot = z.number().int().min(0).max(3);
 /** Everything a player can do. The server parses client input with this schema. */
 export const commandSchema = z.discriminatedUnion("type", [
 	z.object({ type: z.literal("train"), unit: z.union([classIndex, z.literal("super_soldier")]) }),
-	z.object({ type: z.literal("buildTurret"), tier: z.union([z.literal(1), z.literal(2), z.literal(3)]), slot }),
+	z.object({
+		type: z.literal("buildTurret"),
+		tier: z.union([z.literal(1), z.literal(2), z.literal(3)]),
+		slot,
+	}),
 	z.object({ type: z.literal("sellTurret"), slot }),
 	z.object({ type: z.literal("buySlot") }),
 	z.object({ type: z.literal("evolve") }),
@@ -83,35 +87,52 @@ export function schoolSalePrice(player: Pick<Player, "age" | "school">): number 
 function train(game: Game, player: Player, unit: ClassIndex | "super_soldier"): CommandResult {
 	const isSuper = unit === "super_soldier";
 	if (isSuper && player.age !== LAST_AGE) return reject("unavailable");
-	const price = isSuper ? game.rules.units[SUPER_SOLDIER].cost : unitPrice(game.rules, player, unit);
+
+	const price = isSuper
+		? game.rules.units[SUPER_SOLDIER].cost
+		: unitPrice(game.rules, player, unit);
 	if (player.gold < price) return reject("notEnoughGold");
 	if (player.queue.length >= queueSize(player)) return reject("queueFull");
+
 	player.gold -= price;
+
 	player.queue.push(
 		isSuper
 			? { key: SUPER_SOLDIER, seconds: SUPER_SOLDIER_TRAIN_SECONDS }
-			: { key: unitKeyOf(player.age, unit), seconds: TRAIN_SECONDS[unit] * game.rules.knobs.trainTime },
+			: {
+					key: unitKeyOf(player.age, unit),
+					seconds: TRAIN_SECONDS[unit] * game.rules.knobs.trainTime,
+				},
 	);
+
 	return OK;
 }
 
-function buildTurret(game: Game, side: Side, { tier, slot }: { tier: TurretTier; slot: number }): CommandResult {
+function buildTurret(
+	game: Game,
+	side: Side,
+	{ tier, slot }: { tier: TurretTier; slot: number },
+): CommandResult {
 	const player = game.players[side];
 	const key = turretKeyOf(player.age, tier);
 	const { cost } = game.rules.turrets[key];
 	if (player.base.slots[slot] !== 0) return reject("unavailable");
 	if (player.gold < cost) return reject("notEnoughGold");
+
 	player.gold -= cost;
 	placeTurret(game, { side, slot, key });
+
 	return OK;
 }
 
 function sellTurret(game: Game, player: Player, slot: number): CommandResult {
 	const turret = player.base.turrets[slot];
 	if (!turret) return reject("unavailable");
+
 	player.gold += turretSalePrice(game, turret.key);
 	player.base.turrets[slot] = null;
 	player.base.slots[slot] = 0;
+
 	return OK;
 }
 
@@ -119,8 +140,10 @@ function buySlot(player: Player): CommandResult {
 	const price = nextSlotPrice(player.base.slots);
 	if (price === Number.POSITIVE_INFINITY) return reject("maxReached");
 	if (player.gold < price) return reject("notEnoughGold");
+
 	player.gold -= price;
 	player.base.slots[player.base.slots.indexOf(-1)] = 0;
+
 	return OK;
 }
 
@@ -135,6 +158,7 @@ const NEXT_AGE = {
 export function advanceAge(game: Game, side: Side): void {
 	const player = game.players[side];
 	if (player.age === LAST_AGE) return;
+
 	player.age = NEXT_AGE[player.age];
 	player.base.health += EVOLVE_HEAL[player.age];
 	player.base.maxHealth = BASE_MAX_HEALTH[player.age];
@@ -145,26 +169,34 @@ function evolve(game: Game, side: Side): CommandResult {
 	const player = game.players[side];
 	if (player.age === LAST_AGE) return reject("maxReached");
 	if (player.xp < EVOLVE_XP[player.age]) return reject("notEnoughXp");
+
 	advanceAge(game, side);
+
 	return OK;
 }
 
 function special(game: Game, side: Side): CommandResult {
 	const player = game.players[side];
 	if (player.specialCooldown > 0) return reject("onCooldown");
+
 	player.specialCooldown = SPECIAL_COOLDOWN_SECONDS * game.rules.knobs.specialCooldown;
 	launchSpecial(game, side, player.age);
+
 	return OK;
 }
 
 function buildSchool(game: Game, player: Player): CommandResult {
 	if (!game.rules.hasSchool) return reject("unavailable");
+
 	const blocker = schoolBlocker(player);
 	if (blocker) return reject(blocker);
+
 	const price = schoolPrice(player.age, player.school);
 	if (player.gold < price) return reject("notEnoughGold");
+
 	player.gold -= price;
 	player.schoolBuildLeft = SCHOOL.buildSeconds;
+
 	return OK;
 }
 
@@ -177,31 +209,44 @@ function sellSchool(game: Game, player: Player): CommandResult {
 
 function buyWorkshop(game: Game, player: Player): CommandResult {
 	if (!game.rules.hasSchool) return reject("unavailable");
+
 	const blocker = workshopBlocker(player);
 	if (blocker) return reject(blocker);
+
 	const price = workshopPrice(player);
 	if (player.gold < price) return reject("notEnoughGold");
+
 	player.gold -= price;
 	player.workshop++;
+
 	return OK;
 }
 
-function research(game: Game, player: Player, { unit, kind }: Command & { type: "research" }): CommandResult {
+function research(
+	game: Game,
+	player: Player,
+	{ unit, kind }: Command & { type: "research" },
+): CommandResult {
 	if (!game.rules.hasSchool || !player.school) return reject("unavailable");
+
 	const blocker = researchBlocker(player, { unit, kind });
 	if (blocker) return reject(blocker);
+
 	const levels = researchLevels(player, kind);
 	const price = researchPrice(player.age, levels[unit]);
 	if (player.xp < price) return reject("notEnoughXp");
+
 	player.xp -= price;
 	levels[unit]++;
 	player.researchPerAge[player.age]++;
+
 	return OK;
 }
 
 export function applyCommand(game: Game, side: Side, command: Command): CommandResult {
 	const player = game.players[side];
 	if (game.winner !== null) return reject("unavailable");
+
 	switch (command.type) {
 		case "train":
 			return train(game, player, command.unit);

@@ -1,5 +1,12 @@
 import { randomInt } from "node:crypto";
-import { type Client, matchMaker, Room, type RoomException, ServerError, validate } from "@colyseus/core";
+import {
+	type Client,
+	matchMaker,
+	Room,
+	type RoomException,
+	ServerError,
+	validate,
+} from "@colyseus/core";
 import { type BalanceConfig, balanceSchema } from "@tijdperk/sim/balance";
 import { applyCommand, type Command, commandSchema } from "@tijdperk/sim/commands";
 import type { Side } from "@tijdperk/sim/constants";
@@ -26,7 +33,10 @@ type RoomConfig = { readonly maxRooms: number };
 
 async function unusedCode(): Promise<string> {
 	for (;;) {
-		const letters = Array.from({ length: CODE_LENGTH }, () => CODE_LETTERS.charAt(randomInt(CODE_LETTERS.length)));
+		const letters = Array.from({ length: CODE_LENGTH }, () =>
+			CODE_LETTERS.charAt(randomInt(CODE_LETTERS.length)),
+		);
+
 		const code = letters.join("");
 		if (!(await matchMaker.getRoomById(code))) return code;
 	}
@@ -42,7 +52,9 @@ export class MatchRoom extends Room<{ state: MatchState }> {
 	override state = new MatchState();
 
 	override messages = {
-		command: validate(commandSchema, (client: Client, command: Command) => this.#onCommand(client, command)),
+		command: validate(commandSchema, (client: Client, command: Command) =>
+			this.#onCommand(client, command),
+		),
 		ready: (client: Client) => this.#onReady(client),
 	};
 
@@ -55,32 +67,41 @@ export class MatchRoom extends Room<{ state: MatchState }> {
 	override async onCreate(options: unknown): Promise<void> {
 		const parsed = createOptionsSchema.safeParse(options);
 		if (!parsed.success) throw new ServerError(400, "invalidBalance");
+
 		const rooms = await matchMaker.query({});
 		if (rooms.length >= MatchRoom.config.maxRooms) throw new ServerError(503, "serverFull");
+
 		this.roomId = await unusedCode();
 		await this.setPrivate(true);
 		this.#balance = parsed.data.balance;
 		this.state.balance = JSON.stringify(parsed.data.balance);
 		this.state.presetName = parsed.data.presetName;
 		this.setFixedTimestep(() => this.#tick(), 60);
+
 		this.clock.setTimeout(() => {
 			if (this.state.phase === "waiting") void this.disconnect();
 		}, WAITING_ROOM_MS);
+
 		log.info("room created", { room: this.roomId, base: parsed.data.balance.base });
 	}
 
 	override async onJoin(client: Client): Promise<void> {
 		const isHost = this.state.players.length === 0;
-		this.state.players.push(new PlayerState({ sessionId: client.sessionId, connected: true, ready: isHost }));
+		this.state.players.push(
+			new PlayerState({ sessionId: client.sessionId, connected: true, ready: isHost }),
+		);
+
 		// Locked by hand, so nobody can take the seat of a player who leaves a running match.
 		if (!isHost) await this.lock();
 	}
 
 	override async onDrop(client: Client): Promise<void> {
 		if (this.state.phase === "waiting") return;
+
 		const player = this.#playerOf(client);
 		if (player) player.connected = false;
 		if (this.state.phase === "playing") this.state.phase = "paused";
+
 		await this.allowReconnection(client, RECONNECT_SECONDS).catch(() => {
 			log.info("player did not reconnect", { room: this.roomId });
 		});
@@ -89,8 +110,10 @@ export class MatchRoom extends Room<{ state: MatchState }> {
 	override onReconnect(client: Client): void {
 		const player = this.#playerOf(client);
 		if (player) player.connected = true;
-		if (this.state.phase === "paused" && this.state.players.every(({ connected }) => connected))
+
+		if (this.state.phase === "paused" && this.state.players.every(({ connected }) => connected)) {
 			this.state.phase = "playing";
+		}
 	}
 
 	override async onLeave(client: Client): Promise<void> {
@@ -100,6 +123,7 @@ export class MatchRoom extends Room<{ state: MatchState }> {
 			await this.#leaveLobby(side);
 			return;
 		}
+
 		const player = this.state.players[side];
 		if (player) player.connected = false;
 		if (this.#game) forfeit(this.#game, side);
@@ -111,7 +135,11 @@ export class MatchRoom extends Room<{ state: MatchState }> {
 	}
 
 	override onDispose(): void {
-		log.info("room closed", { room: this.roomId, rounds: this.state.round, winner: this.state.winner });
+		log.info("room closed", {
+			room: this.roomId,
+			rounds: this.state.round,
+			winner: this.state.winner,
+		});
 	}
 
 	override onUncaughtException(error: RoomException, method: string): void {
@@ -138,12 +166,14 @@ export class MatchRoom extends Room<{ state: MatchState }> {
 			void this.disconnect();
 			return;
 		}
+
 		this.state.players.splice(side, 1);
 		await this.unlock();
 	}
 
 	#startRound(): void {
 		if (!this.#balance) return;
+
 		this.#game = createGame({ balance: this.#balance, mode: "online", seed: randomInt(2 ** 31) });
 		this.#dueSteps = 0;
 		for (const player of this.state.players) player.ready = false;
@@ -162,10 +192,13 @@ export class MatchRoom extends Room<{ state: MatchState }> {
 	/** Events go out right away; the rest of the state follows with the next patch. */
 	#publishEvents(): void {
 		if (!this.#game) return;
+
 		const events = takeEvents(this.#game);
 		if (events.length > 0) this.broadcast("events", events);
+
 		const summary = summarize(this.#game);
 		if (!summary) return;
+
 		this.state.summary = JSON.stringify(summary);
 		this.state.phase = "ended";
 	}
@@ -180,8 +213,12 @@ export class MatchRoom extends Room<{ state: MatchState }> {
 	#onReady(client: Client): void {
 		const player = this.#playerOf(client);
 		if (!player || (this.state.phase !== "waiting" && this.state.phase !== "ended")) return;
+
 		player.ready = true;
+
 		const { players } = this.state;
-		if (players.length === 2 && players.every(({ ready, connected }) => ready && connected)) this.#startRound();
+		if (players.length === 2 && players.every(({ ready, connected }) => ready && connected)) {
+			this.#startRound();
+		}
 	}
 }

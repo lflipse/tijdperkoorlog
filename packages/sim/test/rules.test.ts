@@ -18,7 +18,8 @@ function runSeconds(game: Game, seconds: number): void {
 describe("balance", () => {
 	test("weakens range units only in the school rules", () => {
 		// Given - the rule sets
-		const damageIn = (base: "balanced" | "school") => resolveRules(plainBalance(base)).units.knight_range.damage;
+		const damageIn = (base: "balanced" | "school") =>
+			resolveRules(plainBalance(base)).units.knight_range.damage;
 
 		// When / Then - the 10% nerf applies to school only
 		assert.equal(damageIn("balanced"), 7);
@@ -29,7 +30,11 @@ describe("balance", () => {
 		// Given - one changed knob and one changed unit stat
 		const startGold = 999;
 		const cost = 42;
-		const config = { ...plainBalance("balanced"), knobs: { startGold }, units: { cave_tank: { cost } } };
+		const config = {
+			...plainBalance("balanced"),
+			knobs: { startGold },
+			units: { cave_tank: { cost } },
+		};
 
 		// When - the rules are resolved
 		const rules = resolveRules(config);
@@ -37,6 +42,7 @@ describe("balance", () => {
 		// Then - only those values differ
 		assert.equal(rules.knobs.startGold, startGold);
 		assert.equal(rules.units.cave_tank.cost, cost);
+
 		assert.deepEqual(
 			balanceChanges(config).map(({ key }) => key),
 			["startGold", "cave_tank"],
@@ -48,7 +54,10 @@ describe("balance", () => {
 		"an unknown unit": { base: "balanced", units: { wizard: { cost: 1 } } },
 		"an unknown knob": { base: "balanced", knobs: { cheat: 1 } },
 		"a fractional price": { base: "balanced", units: { cave_melee: { cost: 1.5 } } },
-		"infinite health": { base: "balanced", units: { cave_melee: { health: Number.POSITIVE_INFINITY } } },
+		"infinite health": {
+			base: "balanced",
+			units: { cave_melee: { health: Number.POSITIVE_INFINITY } },
+		},
 	})) {
 		test(`rejects ${name}`, () => {
 			assert.equal(balanceSchema.safeParse(config).success, false);
@@ -68,12 +77,15 @@ describe("commands", () => {
 		// Given - a school match with a rich second player and a busy field
 		const game = onlineGame("school");
 		const guest = game.players[1];
+
 		Object.assign(guest, { gold: 10_000, xp: 100_000 });
 		applyCommand(game, 1, { type: "train", unit: 0 });
 
 		// When - the guest builds a school, waits and researches
 		const built = applyCommand(game, 1, { type: "school" });
+
 		runSeconds(game, 36);
+
 		const researched = applyCommand(game, 1, { type: "research", unit: 2, kind: "defense" });
 
 		// Then - both work for side 1
@@ -94,8 +106,10 @@ describe("commands", () => {
 		// Given - a player with plenty of gold and a full queue
 		const game = onlineGame("original");
 		const player = game.players[0];
+
 		player.gold = 1000;
 		for (let i = 0; i < 5; i++) applyCommand(game, 0, { type: "train", unit: 0 });
+
 		const goldBefore = player.gold;
 
 		// When - one more unit is ordered
@@ -129,6 +143,7 @@ describe("barbarians", () => {
 			mode: "online",
 			seed: 1,
 		});
+
 	const origins = (game: Game) => new Set(game.units.map(({ origin }) => origin));
 
 	test("stay away until the quiet start and the countdown are over", () => {

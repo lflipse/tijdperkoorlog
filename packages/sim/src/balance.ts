@@ -51,6 +51,8 @@ export const STATS = {
 	damage: { min: 0, max: 1_000_000, step: 1 },
 } as const satisfies Record<string, Range>;
 export type Stat = keyof typeof STATS;
+export const UNIT_STATS = ["cost", "health", "damage"] as const satisfies readonly Stat[];
+export const TURRET_STATS = ["cost", "damage"] as const satisfies readonly Stat[];
 
 const within = ({ min, max }: Range) => z.number().min(min).max(max).optional();
 const knobsSchema = z.strictObject({
@@ -192,9 +194,15 @@ function baseUnit(base: BaseRules, key: UnitKey): UnitStats {
 	const { health, damage } = manifest.units[key];
 	const cost = UNIT_COSTS[key];
 	if (base === "original") return { cost, health, damage };
+
 	const [healthFactor, damageFactor] = BALANCED_UNITS[key];
-	const balanced = { cost, health: Math.round(health * healthFactor), damage: Math.round(damage * damageFactor) };
+	const balanced = {
+		cost,
+		health: Math.round(health * healthFactor),
+		damage: Math.round(damage * damageFactor),
+	};
 	if (base === "balanced" || UNIT_CLASSES[classOf(key)] !== "range") return balanced;
+
 	return { ...balanced, damage: Math.max(1, Math.round(balanced.damage * SCHOOL_RANGE_DAMAGE)) };
 }
 
@@ -207,12 +215,15 @@ function baseTurret(base: BaseRules, key: TurretKey): TurretStats {
 }
 
 /** Drops undefined entries, so an absent override never hides the base value. */
-function defined<T extends object>(value: T | undefined): { [K in keyof T]?: Exclude<T[K], undefined> } {
+function defined<T extends object>(
+	value: T | undefined,
+): { [K in keyof T]?: Exclude<T[K], undefined> } {
 	const result: { [K in keyof T]?: Exclude<T[K], undefined> } = {};
 	for (const key in value) {
 		const entry = value[key];
 		if (entry !== undefined) Object.assign(result, { [key]: entry });
 	}
+
 	return result;
 }
 
@@ -237,8 +248,14 @@ export function resolveRules(config: BalanceConfig): Rules {
 		],
 		ageRewards: [knobs.firstAgeReward, 1, 1, 1, 1],
 		hasSchool: base === "school",
-		units: recordOf(UNIT_KEYS, (key) => ({ ...baseUnit(base, key), ...defined(config.units[key]) })),
-		turrets: recordOf(TURRET_KEYS, (key) => ({ ...baseTurret(base, key), ...defined(config.turrets[key]) })),
+		units: recordOf(UNIT_KEYS, (key) => ({
+			...baseUnit(base, key),
+			...defined(config.units[key]),
+		})),
+		turrets: recordOf(TURRET_KEYS, (key) => ({
+			...baseTurret(base, key),
+			...defined(config.turrets[key]),
+		})),
 	};
 }
 
@@ -256,24 +273,24 @@ export type BalanceChange = BalanceField & { readonly from: number; readonly to:
 
 /** Lists every value that differs from the base rules, for the lobby and setup screen. */
 export function balanceChanges(config: BalanceConfig): BalanceChange[] {
-	const from = resolveRules(plainBalance(config.base));
-	const to = resolveRules(config);
-	const changes: BalanceChange[] = [];
-	for (const key of KNOB_KEYS) {
-		if (from.knobs[key] !== to.knobs[key])
-			changes.push({ group: "knobs", key, from: from.knobs[key], to: to.knobs[key] });
-	}
-	for (const key of UNIT_KEYS) {
-		for (const stat of ["cost", "health", "damage"] as const) {
-			const [before, after] = [from.units[key][stat], to.units[key][stat]];
-			if (before !== after) changes.push({ group: "units", key, stat, from: before, to: after });
-		}
-	}
-	for (const key of TURRET_KEYS) {
-		for (const stat of ["cost", "damage"] as const) {
-			const [before, after] = [from.turrets[key][stat], to.turrets[key][stat]];
-			if (before !== after) changes.push({ group: "turrets", key, stat, from: before, to: after });
-		}
-	}
-	return changes;
+	const base = resolveRules(plainBalance(config.base));
+	const rules = resolveRules(config);
+
+	const knobs = KNOB_KEYS.map((key) => {
+		return { group: "knobs", key, from: base.knobs[key], to: rules.knobs[key] } as const;
+	});
+	const units = UNIT_KEYS.flatMap((key) =>
+		UNIT_STATS.map((stat) => {
+			const [from, to] = [base.units[key][stat], rules.units[key][stat]];
+			return { group: "units", key, stat, from, to } as const;
+		}),
+	);
+	const turrets = TURRET_KEYS.flatMap((key) =>
+		TURRET_STATS.map((stat) => {
+			const [from, to] = [base.turrets[key][stat], rules.turrets[key][stat]];
+			return { group: "turrets", key, stat, from, to } as const;
+		}),
+	);
+
+	return [...knobs, ...units, ...turrets].filter(({ from, to }) => from !== to);
 }

@@ -12,6 +12,7 @@ export async function startServer(env: Record<string, string> = {}): Promise<Tes
 	const dataDir = await mkdtemp(join(tmpdir(), "tijdperk-"));
 	const app = createApp(readConfig({ PORT: "0", DATA_DIR: dataDir, ...env }));
 	await app.listen(0);
+
 	const address = app.transport.server?.address() as AddressInfo;
 	return {
 		url: `http://localhost:${address.port}`,

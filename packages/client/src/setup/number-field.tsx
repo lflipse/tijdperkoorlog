@@ -13,22 +13,27 @@ type NumberFieldProps = {
 export function NumberField({ label, value, baseValue, range, onChange }: NumberFieldProps) {
 	const [text, setText] = useState(String(value));
 	useEffect(() => setText(String(value)), [value]);
+
 	const parsed = Number(text);
 	const isWhole = range.step !== 1 || Number.isInteger(parsed);
 	const isValid = text !== "" && parsed >= range.min && parsed <= range.max && isWhole;
 
 	const edit = (next: string) => {
 		setText(next);
+
 		const number = Number(next);
 		if (next === "" || number < range.min || number > range.max) return;
 		if (range.step === 1 && !Number.isInteger(number)) return;
+
 		onChange(number === baseValue ? undefined : number);
 	};
+
 	const finish = () => {
 		if (isValid) return;
 		if (text === "") onChange(undefined);
 		setText(String(text === "" ? baseValue : value));
 	};
+
 	return (
 		<input
 			type="number"

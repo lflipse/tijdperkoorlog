@@ -12,7 +12,11 @@ const MUSIC_TOLERANCE = 0.08;
 
 const volumeSchema = z.tuple([z.number().min(0).max(1), z.number().min(0).max(1)]);
 type Channel = "effects" | "music";
-type SoundOptions = { readonly x?: number | null; readonly pitch?: number; readonly volume?: number };
+type SoundOptions = {
+	readonly x?: number | null;
+	readonly pitch?: number;
+	readonly volume?: number;
+};
 
 type Graph = {
 	readonly context: AudioContext;
@@ -20,7 +24,11 @@ type Graph = {
 	readonly effects: GainNode;
 	readonly music: GainNode;
 };
-type Track = { readonly url: string; readonly source: AudioBufferSourceNode; readonly startedAt: number };
+type Track = {
+	readonly url: string;
+	readonly source: AudioBufferSourceNode;
+	readonly startedAt: number;
+};
 
 function storedVolume(): Record<Channel, number> {
 	try {
@@ -65,11 +73,16 @@ export class GameAudio {
 			void this.#load(url);
 			return;
 		}
+
 		const { context, effects } = this.#graph;
 		const source = new AudioBufferSourceNode(context, { buffer, playbackRate: pitch });
 		const distance = x === null ? 0 : x - this.listenerX;
-		const gain = new GainNode(context, { gain: volume * Math.max(0, 1 - Math.abs(distance) / 2000) });
+		const gain = new GainNode(context, {
+			gain: volume * Math.max(0, 1 - Math.abs(distance) / 2000),
+		});
+
 		const pan = new StereoPannerNode(context, { pan: Math.max(-1, Math.min(1, distance / 1152)) });
+
 		source.connect(gain).connect(pan).connect(effects);
 		source.start();
 	}
@@ -91,12 +104,17 @@ export class GameAudio {
 	/** Moves the game music to the given game time when it has drifted. */
 	syncMusic(seconds: number): void {
 		if (!this.#graph || this.#track?.url !== GAME_MUSIC) return;
+
 		const { buffer } = this.#track.source;
 		if (!buffer) return;
+
 		const { duration } = buffer;
 		const position = (this.#graph.context.currentTime - this.#track.startedAt) % duration;
 		const drift = Math.abs(position - (seconds % duration));
-		if (Math.min(drift, duration - drift) > MUSIC_TOLERANCE) this.#start(GAME_MUSIC, buffer, seconds);
+
+		if (Math.min(drift, duration - drift) > MUSIC_TOLERANCE) {
+			this.#start(GAME_MUSIC, buffer, seconds);
+		}
 	}
 
 	setVolume(channel: Channel, volume: number): void {
@@ -115,9 +133,11 @@ export class GameAudio {
 		const master = new GainNode(context, { gain: this.isMuted ? 0 : 1 });
 		const effects = new GainNode(context, { gain: this.volume.effects });
 		const music = new GainNode(context, { gain: this.volume.music });
+
 		master.connect(context.destination);
 		effects.connect(master);
 		music.connect(master);
+
 		return { context, master, effects, music };
 	}
 
@@ -125,8 +145,10 @@ export class GameAudio {
 		const known = this.#buffers.get(url);
 		if (known) return known;
 		if (!this.#graph) return Promise.resolve(null);
+
 		const buffer = this.#fetch(this.#graph.context, url);
 		this.#buffers.set(url, buffer);
+
 		return buffer;
 	}
 
@@ -135,8 +157,10 @@ export class GameAudio {
 			const response = await fetch(url);
 			// Development servers answer missing files with the page itself.
 			if (!response.ok || !response.headers.get("content-type")?.startsWith("audio/")) return null;
+
 			const buffer = await context.decodeAudioData(await response.arrayBuffer());
 			this.#ready.set(url, buffer);
+
 			return buffer;
 		} catch (error) {
 			console.error(`Could not load sound ${url}`, error);
@@ -146,18 +170,23 @@ export class GameAudio {
 
 	async #playTrack(url: string): Promise<void> {
 		if (this.#wantedTrack === url && this.#track) return;
+
 		this.stopMusic();
 		this.#wantedTrack = url;
+
 		const buffer = await this.#load(url);
 		if (buffer && this.#wantedTrack === url && !this.#track) this.#start(url, buffer, 0);
 	}
 
 	#start(url: string, buffer: AudioBuffer, position: number): void {
 		if (!this.#graph) return;
+
 		this.#track?.source.stop();
+
 		const { context, music } = this.#graph;
 		const source = new AudioBufferSourceNode(context, { buffer, loop: true });
 		const offset = position % buffer.duration;
+
 		source.connect(music);
 		source.start(0, offset);
 		this.#track = { url, source, startedAt: context.currentTime - offset };

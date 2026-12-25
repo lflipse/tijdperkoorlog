@@ -4,7 +4,7 @@
 	"files": {
 		"includes": ["packages/**", "*.json", "!**/dist", "!**/public", "!**/manifest.json", "!**/golden.json"]
 	},
-	"formatter": { "lineWidth": 120 },
+	"formatter": { "lineWidth": 100 },
 	"linter": {
 		"rules": {
 			"preset": "recommended",

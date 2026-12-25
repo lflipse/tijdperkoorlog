@@ -20,6 +20,8 @@ export function GameCanvas({ audio, session, onPhaseChange, onMenu }: GameCanvas
 		viewRef.current = view;
 		return () => view.dispose();
 	}, [audio, onPhaseChange, onMenu]);
+
 	useEffect(() => viewRef.current?.setSession(session), [session]);
+
 	return <canvas ref={canvasRef} />;
 }

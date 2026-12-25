@@ -58,6 +58,7 @@ function spawnNextInQueue(game: Game, side: Side): void {
 		player.waitingForSpace = true;
 		return;
 	}
+
 	const next = player.queue.shift();
 	if (next) spawnUnit(game, { side, key: next.key, x: spawnPoint(game, side) });
 	player.trainElapsed = 0;
@@ -69,18 +70,22 @@ export function tickQueue(game: Game, side: Side): void {
 	const player = game.players[side];
 	const [first] = player.queue;
 	if (!first) return;
+
 	if (!player.training) {
 		player.training = true;
 		player.waitingForSpace = false;
 		player.trainElapsed = 0;
 		player.trainDuration = first.seconds / (1 + SCHOOL.workshopSpeed * player.workshop);
 	}
+
 	if (player.waitingForSpace) {
 		spawnNextInQueue(game, side);
 		return;
 	}
+
 	player.trainElapsed += TICK_SECONDS;
 	if (player.trainElapsed < player.trainDuration) return;
+
 	player.trainElapsed = player.trainDuration;
 	spawnNextInQueue(game, side);
 }

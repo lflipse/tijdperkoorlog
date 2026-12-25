@@ -59,7 +59,11 @@ const PROJECTILE_EFFECTS: Partial<Record<ProjectileView["kind"], EffectKey>> = {
 };
 
 const isUnitKey = (key: string): key is UnitKey => key in manifest.units;
-const perClass = (levels: ArrayLike<number>): PerClass => [levels[0] ?? 0, levels[1] ?? 0, levels[2] ?? 0];
+const perClass = (levels: ArrayLike<number>): PerClass => [
+	levels[0] ?? 0,
+	levels[1] ?? 0,
+	levels[2] ?? 0,
+];
 const perAge = (counts: ArrayLike<number>): PerAge => [
 	counts[0] ?? 0,
 	counts[1] ?? 0,
@@ -101,21 +105,27 @@ export class OnlineMatch implements MatchSession {
 		this.presetName = room.state.presetName;
 		this.#rules = resolveRules(this.balance);
 		room.onStateChange(() => this.#onPatch());
+
 		room.onMessage("events", (events: GameEvent[]) => {
 			// A hidden tab does not draw, so old effects may be dropped.
 			this.#events = [...this.#events, ...events].slice(-MAX_WAITING_EVENTS);
 		});
+
 		room.onMessage("rejected", (reason: Rejection) => {
 			this.#rejection = reason;
 		});
+
 		// Keeps trying for about 35 seconds, a little longer than the server keeps the seat.
 		Object.assign(room.reconnection, { minUptime: 0, maxDelay: 2000, maxRetries: 20 });
+
 		room.onDrop(() => {
 			this.#connection = "dropped";
 		});
+
 		room.onReconnect(() => {
 			this.#connection = "open";
 		});
+
 		room.onLeave(() => {
 			this.#connection = "closed";
 		});
@@ -135,9 +145,11 @@ export class OnlineMatch implements MatchSession {
 		if (phase === "ended") {
 			return { name: "ended", won: winner === this.side, rematch: this.#rematch(opponent) };
 		}
+
 		if (this.#connection === "closed") return { name: "closed" };
 		if (this.#connection === "dropped") return { name: "reconnecting" };
 		if (phase === "waiting") return { name: "lobby", opponentJoined: opponent !== undefined };
+
 		return { name: phase === "paused" ? "opponentAway" : "playing" };
 	}
 
@@ -145,12 +157,15 @@ export class OnlineMatch implements MatchSession {
 		const { players, units, projectiles } = this.#room.state;
 		const [first, second] = players;
 		if (!first || !second) throw new Error("A match needs two players");
+
 		return {
 			mode: "online",
 			rules: this.#rules,
 			players: [this.#player(first, 0), this.#player(second, 1)],
 			units: [...units.entries()].map(([id, unit]) => this.#unit(id, unit)),
-			projectiles: [...projectiles.entries()].map(([id, projectile]) => this.#projectile(id, projectile)),
+			projectiles: [...projectiles.entries()].map(([id, projectile]) =>
+				this.#projectile(id, projectile),
+			),
 		};
 	}
 
@@ -161,12 +176,15 @@ export class OnlineMatch implements MatchSession {
 
 	update(seconds: number): void {
 		if (this.#connection !== "open" || this.#room.state.phase !== "playing") return;
+
 		const gameSeconds = seconds * this.#rules.knobs.gameSpeed;
 		this.#tick += gameSeconds * TICKS_PER_SECOND;
+
 		for (const [id, unit] of this.#room.state.units.entries()) {
 			const x = this.#unitX.get(id) ?? unit.x;
 			this.#unitX.set(id, x + (unit.x - x) * Math.min(1, gameSeconds * UNIT_SMOOTHING));
 		}
+
 		for (const track of this.#tracks.values()) {
 			track.x += track.vx * gameSeconds;
 			track.y += track.vy * gameSeconds;
@@ -214,6 +232,7 @@ export class OnlineMatch implements MatchSession {
 			this.#unitX.clear();
 			this.#tracks.clear();
 		}
+
 		const difference = state.tick - this.#tick;
 		this.#tick = Math.abs(difference) > 20 ? state.tick : this.#tick + difference * 0.1;
 		this.#updateTracks((state.tick - this.#lastPatchTick) * TICK_SECONDS);
@@ -223,8 +242,10 @@ export class OnlineMatch implements MatchSession {
 
 	#updateTracks(seconds: number): void {
 		if (seconds <= 0) return;
+
 		const { projectiles } = this.#room.state;
 		for (const id of this.#tracks.keys()) if (!projectiles.has(id)) this.#tracks.delete(id);
+
 		for (const [id, { x, y }] of projectiles.entries()) {
 			const previous = this.#tracks.get(id);
 			const vx = previous ? (x - previous.serverX) / seconds : 0;
@@ -264,6 +285,7 @@ export class OnlineMatch implements MatchSession {
 
 	#turret(side: Side, slot: number, turret: TurretState | undefined): TurretView | null {
 		if (!turret) return null;
+
 		const { anims } = manifest.turrets[turret.key];
 		const spec = turret.anim === "attack" ? anims.attack : anims.idle;
 		const anim = { name: turret.anim, frame: this.#frame(spec, turret.animStart) };

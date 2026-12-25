@@ -83,7 +83,12 @@ export type Player = {
 };
 
 type ProjectileBase = { readonly side: Side; x: number; y: number; gone: boolean };
-type Hitbox = { readonly width: number; readonly height: number; readonly damage: number; timeLeft: number };
+type Hitbox = {
+	readonly width: number;
+	readonly height: number;
+	readonly damage: number;
+	timeLeft: number;
+};
 
 export type Shell = ProjectileBase &
 	Hitbox & {
@@ -117,7 +122,13 @@ export type Meteor = ProjectileBase &
 		spent: boolean;
 	};
 export type Arrow = ProjectileBase &
-	Hitbox & { readonly kind: "arrow"; readonly vx: number; readonly vy: number; rotation: number; anim: Animation };
+	Hitbox & {
+		readonly kind: "arrow";
+		readonly vx: number;
+		readonly vy: number;
+		rotation: number;
+		anim: Animation;
+	};
 export type Plane = ProjectileBase & {
 	readonly kind: "plane";
 	readonly vx: number;

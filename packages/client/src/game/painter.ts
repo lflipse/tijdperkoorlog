@@ -1,11 +1,17 @@
 import type { SpriteKey, Sprites, Tint } from "./sprites.ts";
 
-export type Rect = { readonly x: number; readonly y: number; readonly width: number; readonly height: number };
+export type Rect = {
+	readonly x: number;
+	readonly y: number;
+	readonly width: number;
+	readonly height: number;
+};
+
+export type Point = { readonly x: number; readonly y: number };
 
 export function contains({ x, y, width, height }: Rect, point: Point): boolean {
 	return point.x >= x && point.x < x + width && point.y >= y && point.y < y + height;
 }
-export type Point = { readonly x: number; readonly y: number };
 
 type TextOptions = {
 	readonly size: number;
@@ -57,28 +63,39 @@ export class Painter {
 		this.context.fill();
 	}
 
-	text(text: string, { x, y }: Point, { size, color, align = "left", shadow = true }: TextOptions): void {
+	text(
+		text: string,
+		{ x, y }: Point,
+		{ size, color, align = "left", shadow = true }: TextOptions,
+	): void {
 		const { context } = this;
 		context.font = `700 ${size}px Lora, Georgia, serif`;
 		context.textAlign = align;
 		context.textBaseline = "top";
+
 		if (shadow) {
 			context.fillStyle = "#000";
 			context.fillText(text, x + 1, y + 1);
 		}
+
 		context.fillStyle = color;
 		context.fillText(text, x, y);
 	}
 
 	/** Draws a frame centered on the origin. Returns false while the sheet is still loading. */
-	sprite(key: SpriteKey, { frame = 0, flip = false, offset = ORIGIN, tint = null }: SpriteOptions = {}): boolean {
+	sprite(
+		key: SpriteKey,
+		{ frame = 0, flip = false, offset = ORIGIN, tint = null }: SpriteOptions = {},
+	): boolean {
 		const sheet = this.#sprites.get(key);
 		const cut = sheet?.frames[Math.max(0, Math.min(frame, sheet.frames.length - 1))];
 		if (!sheet || !cut) return false;
+
 		const [sourceX, sourceY, width, height, trimX, trimY, fullWidth, fullHeight] = cut;
 		const scale = 1 / sheet.scale;
 		const left = offset.x - (fullWidth * scale) / 2;
 		const top = offset.y - (fullHeight * scale) / 2;
+
 		this.isolated((context) => {
 			if (flip) {
 				context.translate(2 * left + fullWidth * scale, 0);
@@ -96,6 +113,7 @@ export class Painter {
 				height * scale,
 			);
 		});
+
 		return true;
 	}
 
@@ -104,7 +122,9 @@ export class Painter {
 		const sheet = this.#sprites.get(`i:${name}`);
 		const cut = sheet?.frames[0];
 		if (!sheet || !cut) return false;
+
 		this.context.drawImage(sheet.image, cut[0], cut[1], cut[2], cut[3], x, y, width, height);
+
 		return true;
 	}
 
@@ -112,51 +132,77 @@ export class Painter {
 	imagePart(name: string, part: Rect, { x, y, width, height }: Rect): void {
 		const sheet = this.#sprites.get(`i:${name}`);
 		if (!sheet) return;
-		this.context.drawImage(sheet.image, part.x, part.y, part.width, part.height, x, y, width, height);
+
+		this.context.drawImage(
+			sheet.image,
+			part.x,
+			part.y,
+			part.width,
+			part.height,
+			x,
+			y,
+			width,
+			height,
+		);
 	}
 
 	/** The gold frame with red corners of the menu buttons, stretched around any rectangle. */
 	goldFrame({ x, y, width, height }: Rect): void {
 		// In the artwork corners are 12 pixels and edges 8; they are drawn a little smaller.
-		const [corner, edge] = [9, 6];
+		const corner = 9;
+		const edge = 6;
 		const right = x + width;
 		const bottom = y + height;
-		const [innerWidth, innerHeight] = [width - 2 * corner, height - 2 * corner];
+		const innerWidth = width - 2 * corner;
+		const innerHeight = height - 2 * corner;
+
 		this.rect({ x, y, width, height }, "#7b7b7b");
-		const draw = (sx: number, sy: number, sw: number, sh: number, target: Rect) =>
-			this.imagePart("ui_root", { x: sx, y: sy, width: sw, height: sh }, target);
-		draw(12, 0, 44, 8, { x: x + corner, y, width: innerWidth, height: edge });
-		draw(12, 60, 44, 8, { x: x + corner, y: bottom - edge, width: innerWidth, height: edge });
-		draw(0, 12, 8, 44, { x, y: y + corner, width: edge, height: innerHeight });
-		draw(60, 12, 8, 44, { x: right - edge, y: y + corner, width: edge, height: innerHeight });
-		for (const [sx, cornerX] of [
-			[0, x],
-			[56, right - corner],
-		] as const) {
-			for (const [sy, cornerY] of [
-				[0, y],
-				[56, bottom - corner],
-			] as const) {
-				draw(sx, sy, 12, 12, { x: cornerX, y: cornerY, width: corner, height: corner });
-			}
-		}
+
+		const drawRow = (sourceY: number, top: number) => {
+			const source = { x: 12, y: sourceY, width: 44, height: 8 };
+			this.imagePart("ui_root", source, { x: x + corner, y: top, width: innerWidth, height: edge });
+		};
+		drawRow(0, y);
+		drawRow(60, bottom - edge);
+
+		const drawColumn = (sourceX: number, left: number) => {
+			const source = { x: sourceX, y: 12, width: 8, height: 44 };
+			const target = { x: left, y: y + corner, width: edge, height: innerHeight };
+			this.imagePart("ui_root", source, target);
+		};
+		drawColumn(0, x);
+		drawColumn(60, right - edge);
+
+		const drawCorner = (source: Point, target: Point) => {
+			const part = { ...source, width: 12, height: 12 };
+			this.imagePart("ui_root", part, { ...target, width: corner, height: corner });
+		};
+		drawCorner({ x: 0, y: 0 }, { x, y });
+		drawCorner({ x: 0, y: 56 }, { x, y: bottom - corner });
+		drawCorner({ x: 56, y: 0 }, { x: right - corner, y });
+		drawCorner({ x: 56, y: 56 }, { x: right - corner, y: bottom - corner });
 	}
 
 	/** Fits an image inside a rectangle and keeps its proportions. */
 	imageFit(name: string, { x, y, width, height }: Rect): void {
 		const cut = this.#sprites.get(`i:${name}`)?.frames[0];
 		if (!cut) return;
+
 		const scale = Math.min(width / cut[6], height / cut[7]);
-		const [w, h] = [cut[6] * scale, cut[7] * scale];
-		this.image(name, { x: x + (width - w) / 2, y: y + (height - h) / 2, width: w, height: h });
+		const fitted = { width: cut[6] * scale, height: cut[7] * scale };
+		const left = x + (width - fitted.width) / 2;
+		const top = y + (height - fitted.height) / 2;
+		this.image(name, { x: left, y: top, ...fitted });
 	}
 
 	imageCentered(name: string, { x, y }: Point, scale: number): boolean {
 		const sheet = this.#sprites.get(`i:${name}`);
 		const cut = sheet?.frames[0];
 		if (!sheet || !cut) return false;
+
 		const width = (cut[6] / sheet.scale) * scale;
 		const height = (cut[7] / sheet.scale) * scale;
+
 		return this.image(name, { x: x - width / 2, y: y - height / 2, width, height });
 	}
 }

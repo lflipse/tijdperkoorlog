@@ -36,8 +36,10 @@ export class PresetStore {
 
 	async save({ name, balance }: Preset): Promise<void> {
 		await mkdir(this.#directory, { recursive: true });
+
 		const names = await this.#names();
 		if (!names.includes(name) && names.length >= MAX_PRESETS) throw new TooManyPresetsError();
+
 		// Written to a temporary file first, so a crash cannot leave half a preset.
 		const temporary = join(this.#directory, `.${randomUUID()}.tmp`);
 		await writeFile(temporary, `${JSON.stringify(balance, null, "\t")}\n`);

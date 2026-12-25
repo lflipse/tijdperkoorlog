@@ -14,7 +14,11 @@ export function LobbyScreen({ match, opponentJoined, onLeave }: LobbyScreenProps
 	return (
 		<div className="panel">
 			<h1>{t("lobby.title")}</h1>
-			{isHost ? <HostInvite code={match.code} opponentJoined={opponentJoined} /> : <GuestRules match={match} />}
+			{isHost ? (
+				<HostInvite code={match.code} opponentJoined={opponentJoined} />
+			) : (
+				<GuestRules match={match} />
+			)}
 			<button type="button" className="btn" onClick={onLeave}>
 				{t("lobby.cancel")}
 			</button>
@@ -22,7 +26,13 @@ export function LobbyScreen({ match, opponentJoined, onLeave }: LobbyScreenProps
 	);
 }
 
-function HostInvite({ code, opponentJoined }: { readonly code: string; readonly opponentJoined: boolean }) {
+function HostInvite({
+	code,
+	opponentJoined,
+}: {
+	readonly code: string;
+	readonly opponentJoined: boolean;
+}) {
 	return (
 		<>
 			<h2>{t("online.code")}</h2>
@@ -39,10 +49,12 @@ function GuestRules({ match }: { readonly match: OnlineMatch }) {
 	const [isReady, setReady] = useState(false);
 	const { balance, presetName } = match;
 	const changes = balanceChanges(balance).map(describeChange);
+
 	const start = () => {
 		setReady(true);
 		match.ready();
 	};
+
 	return (
 		<>
 			<p>{t("lobby.rules")}</p>

@@ -1,5 +1,5 @@
 import { advanceAnimation, startAnimation } from "@tijdperk/sim/animation";
-import { BASE_HALF_WIDTH, BASE_X, GROUND_Y, type Side } from "@tijdperk/sim/constants";
+import { BASE_HALF_WIDTH, BASE_X, GROUND_Y, SIDES, type Side } from "@tijdperk/sim/constants";
 import { manifest } from "@tijdperk/sim/manifest";
 import type { Animation, GameEvent } from "@tijdperk/sim/state";
 import type { MatchView } from "../match/match-view.ts";
@@ -20,6 +20,7 @@ const SAME_HIT_SECONDS = 0.16;
 const DAMAGE_Y = GROUND_Y - 118;
 const DAMAGE_RISE = 15;
 const GOLD_LIFT = 53;
+const GOLD_RISE = 20;
 const BASE_DAMAGE_X = [BASE_X[0] + BASE_HALF_WIDTH - 30, BASE_X[1] - BASE_HALF_WIDTH + 30] as const;
 
 export type Effect =
@@ -60,6 +61,25 @@ function isOver(effect: Effect): boolean {
 	}
 }
 
+function advance(effect: Effect, seconds: number): void {
+	switch (effect.kind) {
+		case "gold":
+			effect.age += seconds;
+			effect.y -= GOLD_RISE * seconds;
+			return;
+		case "damage":
+			effect.age += seconds;
+			effect.y -= DAMAGE_RISE * seconds;
+			return;
+		case "smoke":
+			effect.age += seconds;
+			return;
+		default:
+			effect.timeLeft -= seconds;
+			advanceAnimation(effect.anim, manifest.effects[effect.kind], {}, seconds);
+	}
+}
+
 /** Short-lived visuals and sounds that follow from game events. */
 export class Effects {
 	list: Effect[] = [];
@@ -96,7 +116,13 @@ export class Effects {
 				return;
 			case "gold":
 				if (event.side !== side) return;
-				this.list.push({ kind: "gold", x: event.x, y: event.y - GOLD_LIFT, amount: event.amount, age: 0 });
+				this.list.push({
+					kind: "gold",
+					x: event.x,
+					y: event.y - GOLD_LIFT,
+					amount: event.amount,
+					age: 0,
+				});
 				return;
 			case "counter":
 				this.#countered.add(unitTarget(event.unit));
@@ -129,29 +155,28 @@ export class Effects {
 	}
 
 	update(seconds: number, view: MatchView): void {
+		this.#emitSmoke(seconds, view);
+		for (const effect of this.list) advance(effect, seconds);
+		this.list = this.list.filter((effect) => !isOver(effect));
+		for (const damage of this.#damageMeter.measure(view, BASE_DAMAGE_X)) this.#showDamage(damage);
+
+		for (const side of SIDES) this.spawnGlow[side] *= 1 - Math.min(1, 8 * seconds);
+		this.#shake *= 1 - Math.min(1, seconds);
+		if (this.#shake < 0.05) this.#shake = 0;
+	}
+
+	/** Leaves a trail behind every falling meteor. */
+	#emitSmoke(seconds: number, view: MatchView): void {
 		for (const { kind, x, y, spent } of view.projectiles) {
 			if (kind !== "meteor" || spent) continue;
+
 			// By time and not by frame, so the trail looks the same at every game speed and on every screen.
 			const puffs = Math.floor(TRAIL_RATE * seconds + Math.random());
 			for (let i = 0; i < puffs; i++) {
-				this.list.push({ kind: "smoke", x: x + between(-6, 6), y: y - 24 + between(-6, 6), age: 0 });
+				const at = { x: x + between(-6, 6), y: y - 24 + between(-6, 6) };
+				this.list.push({ kind: "smoke", ...at, age: 0 });
 			}
 		}
-		for (const effect of this.list) {
-			if (effect.kind === "gold" || effect.kind === "smoke" || effect.kind === "damage") {
-				effect.age += seconds;
-				if (effect.kind === "gold") effect.y -= 20 * seconds;
-				if (effect.kind === "damage") effect.y -= DAMAGE_RISE * seconds;
-				continue;
-			}
-			effect.timeLeft -= seconds;
-			advanceAnimation(effect.anim, manifest.effects[effect.kind], {}, seconds);
-		}
-		this.list = this.list.filter((effect) => !isOver(effect));
-		for (const damage of this.#damageMeter.measure(view, BASE_DAMAGE_X)) this.#showDamage(damage);
-		for (const side of [0, 1] as const) this.spawnGlow[side] *= 1 - Math.min(1, 8 * seconds);
-		this.#shake *= 1 - Math.min(1, seconds);
-		if (this.#shake < 0.05) this.#shake = 0;
 	}
 
 	/** A target shows one number at a time: a new hit replaces the previous one. */
@@ -163,11 +188,16 @@ export class Effects {
 			shown.isCounter ||= isCounter;
 			return;
 		}
+
 		this.list = this.list.filter((effect) => effect !== shown);
 		this.list.push({ kind: "damage", target, side, x, y: DAMAGE_Y, amount, isCounter, age: 0 });
 	}
 
-	#add(kind: "explosion" | "fire" | "laser", at: { x: number; y: number; scale: number }, sound: string): void {
+	#add(
+		kind: "explosion" | "fire" | "laser",
+		at: { x: number; y: number; scale: number },
+		sound: string,
+	): void {
 		const { x, y, scale } = at;
 		const timeLeft = this.#audio.duration(sound);
 		this.list.push({ kind, x, y, scale, anim: startAnimation("default"), timeLeft });

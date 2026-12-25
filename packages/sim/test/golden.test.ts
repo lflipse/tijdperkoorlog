@@ -4,7 +4,9 @@ import { test } from "node:test";
 import { driver } from "./driver.ts";
 import { play, SCENARIOS } from "./scenarios.ts";
 
-const golden: Record<string, string[]> = JSON.parse(readFileSync(new URL("./golden.json", import.meta.url), "utf8"));
+const golden: Record<string, string[]> = JSON.parse(
+	readFileSync(new URL("./golden.json", import.meta.url), "utf8"),
+);
 
 for (const scenario of SCENARIOS) {
 	test(`plays ${scenario.name} exactly like the recording`, () => {

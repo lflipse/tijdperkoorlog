@@ -5,8 +5,14 @@ import { hotkeyCommand } from "../src/game/hotkeys.ts";
 const press = { code: "", key: "", repeat: false, ctrlKey: false, metaKey: false, altKey: false };
 
 test("trains by digit position, also on layouts that need shift for digits", () => {
-	assert.deepEqual(hotkeyCommand({ ...press, code: "Digit1", key: "&" }), { type: "train", unit: 0 });
-	assert.deepEqual(hotkeyCommand({ ...press, code: "Numpad4", key: "4" }), { type: "train", unit: "super_soldier" });
+	assert.deepEqual(hotkeyCommand({ ...press, code: "Digit1", key: "&" }), {
+		type: "train",
+		unit: 0,
+	});
+	assert.deepEqual(hotkeyCommand({ ...press, code: "Numpad4", key: "4" }), {
+		type: "train",
+		unit: "super_soldier",
+	});
 });
 
 test("evolves with caps lock on", () => {

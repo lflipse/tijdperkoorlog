@@ -3,7 +3,11 @@ import { t } from "../i18n/language.ts";
 const DESTINATIONS = ["local", "online", "settings"] as const;
 export type MenuDestination = (typeof DESTINATIONS)[number];
 
-export function MenuScreen({ onOpen }: { readonly onOpen: (destination: MenuDestination) => void }) {
+export function MenuScreen({
+	onOpen,
+}: {
+	readonly onOpen: (destination: MenuDestination) => void;
+}) {
 	return (
 		<div className="panel narrow">
 			<h1>Tijdperkoorlog</h1>

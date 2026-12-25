@@ -26,26 +26,33 @@ type SpriteSheet = {
 	readonly tinted: Map<Tint, CanvasImageSource>;
 };
 
-export type SpriteKey = `u:${string}:${string}` | `t:${string}:${string}` | `f:${EffectKey}` | `i:${string}`;
+export type SpriteKey =
+	`u:${string}:${string}` | `t:${string}:${string}` | `f:${EffectKey}` | `i:${string}`;
 
 function tint(image: ImageBitmap, mode: Tint): CanvasImageSource {
 	const canvas = new OffscreenCanvas(image.width, image.height);
 	const context = canvas.getContext("2d");
 	if (!context) return image;
+
 	context.drawImage(image, 0, 0);
+
 	const pixels = context.getImageData(0, 0, image.width, image.height);
 	const { data } = pixels;
+
 	for (let i = 0; i < data.length; i += 4) {
 		const [r = 0, g = 0, b = 0] = data.subarray(i, i + 3);
 		if (mode === "grey") {
 			data.fill((r * 0.3 + g * 0.59 + b * 0.11) * 0.85, i, i + 3);
 			continue;
 		}
+
 		data[i] = r * 0.393 + g * 0.769 + b * 0.189;
 		data[i + 1] = r * 0.349 + g * 0.686 + b * 0.168;
 		data[i + 2] = r * 0.272 + g * 0.534 + b * 0.131;
 	}
+
 	context.putImageData(pixels, 0, 0);
+
 	return canvas;
 }
 
@@ -61,10 +68,13 @@ export class Sprites {
 
 	image(sheet: SpriteSheet, mode: Tint | null): CanvasImageSource {
 		if (!mode) return sheet.image;
+
 		const known = sheet.tinted.get(mode);
 		if (known) return known;
+
 		const image = tint(sheet.image, mode);
 		sheet.tinted.set(mode, image);
+
 		return image;
 	}
 
@@ -96,6 +106,7 @@ async function fetchSheet(key: SpriteKey): Promise<SpriteSheet> {
 	const url = `/assets/pack/${key.replace(/[:/]/g, ".")}`;
 	const [atlas, image] = await Promise.all([fetch(`${url}.json`), fetch(`${url}.webp`)]);
 	if (!atlas.ok || !image.ok) throw new Error(`HTTP ${atlas.status} and ${image.status}`);
+
 	const { fr: frames, sc: scale } = atlasSchema.parse(await atlas.json());
 	return { image: await createImageBitmap(await image.blob()), frames, scale, tinted: new Map() };
 }

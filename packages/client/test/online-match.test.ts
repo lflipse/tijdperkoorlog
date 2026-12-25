@@ -6,7 +6,14 @@ import { StateSync } from "@tijdperk/server/match/state-sync";
 import { advanceAnimation } from "@tijdperk/sim/animation";
 import { plainBalance } from "@tijdperk/sim/balance";
 import { applyCommand, type Command } from "@tijdperk/sim/commands";
-import { AGE_INDEXES, Age, type AgeIndex, SIDES, TICK_SECONDS, TURRET_TIERS } from "@tijdperk/sim/constants";
+import {
+	AGE_INDEXES,
+	Age,
+	type AgeIndex,
+	SIDES,
+	TICK_SECONDS,
+	TURRET_TIERS,
+} from "@tijdperk/sim/constants";
 import { createGame, step } from "@tijdperk/sim/game";
 import { turretKeyOf } from "@tijdperk/sim/keys";
 import { manifest } from "@tijdperk/sim/manifest";
@@ -60,6 +67,7 @@ async function openMatch(): Promise<{ room: FakeRoom; match: OnlineMatch }> {
 /** The host defends with all kinds of turrets, while the guest attacks with more units than the host has. */
 function busyGame(age: AgeIndex): Game {
 	const game = createGame({ balance: BALANCE, mode: "online", seed: 1 });
+
 	const defense: Command[] = [
 		{ type: "buySlot" },
 		{ type: "buySlot" },
@@ -69,6 +77,7 @@ function busyGame(age: AgeIndex): Game {
 		{ type: "school" },
 		{ type: "train", unit: 0 },
 	];
+
 	const attack: Command[] = [
 		{ type: "special" },
 		{ type: "train", unit: 2 },
@@ -77,12 +86,14 @@ function busyGame(age: AgeIndex): Game {
 		{ type: "train", unit: 1 },
 		{ type: "train", unit: 0 },
 	];
+
 	for (const side of SIDES) {
 		Object.assign(game.players[side], { age, gold: 10_000_000 });
 		for (const command of side === 0 ? defense : attack) {
 			assert.ok(applyCommand(game, side, command).ok, command.type);
 		}
 	}
+
 	return game;
 }
 
@@ -96,7 +107,9 @@ function visiblePlayer({ base, queue, ...player }: PlayerView) {
 		age: player.age,
 		health: base.health,
 		slots: [...base.slots],
-		turrets: base.turrets.map((turret) => turret && { key: turret.key, x: turret.x, rotation: turret.rotation }),
+		turrets: base.turrets.map(
+			(turret) => turret && { key: turret.key, x: turret.x, rotation: turret.rotation },
+		),
 		queue: queue.map(({ key }) => key),
 		trainPercentage: trainDuration ? Math.round((100 * trainElapsed) / trainDuration) : 0,
 		specialCooldown: Math.ceil(player.specialCooldown * 10),
@@ -112,7 +125,14 @@ function visibleUnit({ id, side, key, origin, health, maxHealth, state, dying }:
 
 function visibleProjectiles(projectiles: readonly ProjectileView[]) {
 	const drawn = projectiles.filter(({ kind, spent }) => kind !== "lasers" && !spent);
-	return drawn.map(({ kind, side, x, y, rotation = 0, image = "" }) => ({ kind, side, x, y, rotation, image }));
+	return drawn.map(({ kind, side, x, y, rotation = 0, image = "" }) => ({
+		kind,
+		side,
+		x,
+		y,
+		rotation,
+		image,
+	}));
 }
 
 function visible({ players, units, projectiles }: MatchView) {
@@ -128,7 +148,9 @@ function animated<T, U>(view: {
 	readonly players: readonly { readonly base: { readonly turrets: readonly (T | null)[] } }[];
 	readonly units: readonly U[];
 }): (T | U)[] {
-	const turrets = view.players.flatMap(({ base }) => base.turrets).filter((turret) => turret !== null);
+	const turrets = view.players
+		.flatMap(({ base }) => base.turrets)
+		.filter((turret) => turret !== null);
 	return [...turrets, ...view.units];
 }
 
@@ -138,6 +160,7 @@ function acceptedFrames(source: Turret | Unit): number[] {
 	const spec = new Map(Object.entries(anims)).get(source.anim.name);
 	const next = { ...source.anim };
 	advanceAnimation(next, spec);
+
 	return [source.anim.frame, next.frame];
 }
 
@@ -154,11 +177,13 @@ for (const age of AGE_INDEXES) {
 			step(game);
 			match.update(TICK_SECONDS);
 			if (tick % TICKS_PER_PATCH !== 0) continue;
+
 			sync.sync(game, room.state);
 			room.patch();
 
 			// Then - the client shows the same match
 			assert.deepEqual(visible(match.view()), visible(game), `tick ${tick}`);
+
 			const drawn = animated(match.view());
 			for (const [index, source] of animated(game).entries()) {
 				const name = `${source.key} ${source.anim.name}`;
@@ -168,6 +193,7 @@ for (const age of AGE_INDEXES) {
 				played.add(name);
 			}
 		}
+
 		for (const tier of TURRET_TIERS) assert.ok(played.has(`${turretKeyOf(age, tier)} attack`));
 	});
 }
@@ -182,9 +208,12 @@ test("moves a unit smoothly between two patches", async () => {
 		sync.sync(game, room.state);
 		room.patch();
 	};
+
 	const drawnX = () => match.view().units[0]?.x ?? Number.NaN;
+
 	patchAfter(20);
 	match.update(TICK_SECONDS);
+
 	const start = drawnX();
 
 	// When - the server moves it and the client draws one more frame
@@ -245,6 +274,7 @@ test("does not send commands while the connection is down", async () => {
 	// Given - a match that sent one command
 	const { room, match } = await openMatch();
 	const command: Command = { type: "evolve" };
+
 	match.send(command);
 
 	// When - the connection drops and the player gives another command

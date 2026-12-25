@@ -41,5 +41,7 @@ export function useLanguage(): Language {
 }
 
 export function t(key: MessageKey, params: Readonly<Record<string, string | number>> = {}): string {
-	return MESSAGES[current][key].replace(/\{(\w+)\}/g, (match, name: string) => String(params[name] ?? match));
+	return MESSAGES[current][key].replace(/\{(\w+)\}/g, (match, name: string) =>
+		String(params[name] ?? match),
+	);
 }

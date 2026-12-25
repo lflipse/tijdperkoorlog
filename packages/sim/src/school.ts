@@ -1,5 +1,13 @@
 import type { Rules } from "./balance.ts";
-import { AGE_XP_SCALE, type ClassIndex, FIELD_X, opponentOf, SCHOOL, type Side, TICK_SECONDS } from "./constants.ts";
+import {
+	AGE_XP_SCALE,
+	type ClassIndex,
+	FIELD_X,
+	opponentOf,
+	SCHOOL,
+	type Side,
+	TICK_SECONDS,
+} from "./constants.ts";
 import { spawnPoint, unitPrice } from "./economy.ts";
 import { fieldProgress, livingUnits, mirrorX } from "./field.ts";
 import { unitKeyOf } from "./keys.ts";
@@ -15,21 +23,32 @@ export function schoolBlocker(
 	return player.schoolBuildLeft > 0 ? "alreadyBuilding" : null;
 }
 
-export function workshopBlocker(player: Pick<Player, "school" | "workshop">): "maxReached" | "needsSchool" | null {
+export function workshopBlocker(
+	player: Pick<Player, "school" | "workshop">,
+): "maxReached" | "needsSchool" | null {
 	if (player.workshop >= SCHOOL.workshopMax) return "maxReached";
 	return player.school < SCHOOL.workshopSchoolLevel ? "needsSchool" : null;
 }
 
-type Researcher = Pick<Player, "age" | "school" | "attackResearch" | "defenseResearch" | "researchPerAge">;
+type Researcher = Pick<
+	Player,
+	"age" | "school" | "attackResearch" | "defenseResearch" | "researchPerAge"
+>;
 type Research = { readonly unit: ClassIndex; readonly kind: "attack" | "defense" };
 
-export function researchBlocker(player: Researcher, { unit, kind }: Research): "maxReached" | "researchLimit" | null {
+export function researchBlocker(
+	player: Researcher,
+	{ unit, kind }: Research,
+): "maxReached" | "researchLimit" | null {
 	if (researchLevels(player, kind)[unit] >= SCHOOL.researchMax) return "maxReached";
 	return player.researchPerAge[player.age] >= researchLimit(player.school) ? "researchLimit" : null;
 }
 
 /** The levels of one kind of research, per unit class. */
-export function researchLevels(player: Researcher, kind: Research["kind"]): Player["attackResearch"] {
+export function researchLevels(
+	player: Researcher,
+	kind: Research["kind"],
+): Player["attackResearch"] {
 	return kind === "attack" ? player.attackResearch : player.defenseResearch;
 }
 
@@ -41,10 +60,13 @@ export function researchLimit(schoolLevel: number): number {
 function tickConstruction(game: Game, side: Side): void {
 	const player = game.players[side];
 	if (player.schoolBuildLeft <= 0) return;
+
 	const enemies = livingUnits(game, opponentOf(side));
 	if (enemies.some((unit) => fieldProgress(side, unit.x) < SCHOOL.threatZone)) return;
+
 	player.schoolBuildLeft -= TICK_SECONDS;
 	if (player.schoolBuildLeft > 0) return;
+
 	player.schoolBuildLeft = 0;
 	player.school++;
 }
@@ -74,18 +96,25 @@ export function idleLimit({ knobs }: Rules, outcome: UnitOrigin): number {
 
 function tickIdleClock(game: Game, side: Side): void {
 	const player = game.players[side];
-	const isBusy = game.units.some((unit) => !unit.dying && (unit.origin === "barbarian") !== (unit.side === side));
+
+	const isBusy = game.units.some(
+		(unit) => !unit.dying && (unit.origin === "barbarian") !== (unit.side === side),
+	);
 	if (isBusy) {
 		player.idleSeconds = 0;
 		return;
 	}
+
 	if (player.idleSeconds === 0) {
 		const isBroke = player.gold < unitPrice(game.rules, player, 0);
 		player.idleOutcome = isBroke ? "militia" : "barbarian";
 	}
+
 	if (player.idleOutcome === "barbarian" && game.time < game.rules.knobs.barbarianGrace) return;
+
 	player.idleSeconds += TICK_SECONDS;
 	if (player.idleSeconds < idleLimit(game.rules, player.idleOutcome)) return;
+
 	player.idleSeconds = 0;
 	if (player.idleOutcome === "militia") spawnMilitia(game, side);
 	else spawnBarbarians(game, side);

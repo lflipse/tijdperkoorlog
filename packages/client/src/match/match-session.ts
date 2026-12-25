@@ -10,7 +10,11 @@ export type SessionPhase =
 	| { readonly name: "paused" }
 	| { readonly name: "opponentAway" }
 	| { readonly name: "reconnecting" }
-	| { readonly name: "ended"; readonly won: boolean; readonly rematch: "none" | "asked" | "offered" | "impossible" }
+	| {
+			readonly name: "ended";
+			readonly won: boolean;
+			readonly rematch: "none" | "asked" | "offered" | "impossible";
+	  }
 	| { readonly name: "closed" };
 
 /** One match as the screen sees it, whether it runs in this browser or on the server. */

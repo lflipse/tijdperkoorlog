@@ -24,7 +24,10 @@ test("finds the frame of every animation from its elapsed time", () => {
 			const elapsed = elapsedSeconds(anim, spec);
 			// Rounding can make the simulation change frames one tick late.
 			const frames = [frameAt(spec, elapsed), frameAt(spec, elapsed - TICK_SECONDS / 2)];
-			assert.ok(frames.includes(anim.frame), `${name}, tick ${tick}: ${frames} instead of ${anim.frame}`);
+			assert.ok(
+				frames.includes(anim.frame),
+				`${name}, tick ${tick}: ${frames} instead of ${anim.frame}`,
+			);
 		}
 	}
 });

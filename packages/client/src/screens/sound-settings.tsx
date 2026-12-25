@@ -9,6 +9,7 @@ export function SoundSettings({ audio }: { readonly audio: GameAudio }) {
 		audio.setMuted(next === "off");
 		setMuted(next === "off");
 	};
+
 	return (
 		<section>
 			<Choice

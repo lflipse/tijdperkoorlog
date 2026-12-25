@@ -6,9 +6,11 @@ import { startServer, type TestServer } from "./helpers.ts";
 describe("server HTTP API", () => {
 	const password = "correct-horse";
 	let server: TestServer;
+
 	before(async () => {
 		server = await startServer({ ADMIN_PASSWORD: password });
 	});
+
 	after(() => server.stop());
 
 	const put = (name: string, body: unknown) =>
@@ -17,6 +19,7 @@ describe("server HTTP API", () => {
 			headers: { "content-type": "application/json" },
 			body: JSON.stringify(body),
 		});
+
 	const list = async () => (await fetch(`${server.url}/api/presets`)).json();
 
 	test("stores, lists and deletes a preset", async () => {
@@ -53,7 +56,11 @@ describe("server HTTP API", () => {
 		const authorization = `Basic ${Buffer.from(`admin:${password}`).toString("base64")}`;
 
 		// When - it is opened without and with the password
-		const [anonymous, admin] = await Promise.all([fetch(url), fetch(url, { headers: { authorization } })]);
+		const [anonymous, admin] = await Promise.all([
+			fetch(url),
+			fetch(url, { headers: { authorization } }),
+		]);
+
 		const api = await fetch(`${server.url}/monitor/api`);
 
 		// Then - only the admin gets in, also for the data behind the page

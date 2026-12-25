@@ -23,7 +23,10 @@ for (const gameSpeed of [0.5, 1, 3]) {
 
 			// When - it falls for two seconds of game time
 			const frames = (2 * framesPerSecond) / gameSpeed;
-			for (let frame = 0; frame < frames; frame++) effects.update(gameSpeed / framesPerSecond, view);
+
+			for (let frame = 0; frame < frames; frame++) {
+				effects.update(gameSpeed / framesPerSecond, view);
+			}
 
 			// Then - every meteor trails about as much smoke as at normal speed on a 60 Hz screen
 			const smokePerMeteor = effects.list.length / METEORS;

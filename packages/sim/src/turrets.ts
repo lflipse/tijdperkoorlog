@@ -25,6 +25,7 @@ export function placeTurret(game: Game, { side, slot, key }: Placement): void {
 		inRange: new Set(),
 		lastSoundTick: Number.NEGATIVE_INFINITY,
 	};
+
 	base.slots[slot] = 1;
 }
 
@@ -36,8 +37,10 @@ function reaches(turret: Turret, unit: Unit): boolean {
 		const nearestY = Math.max(top, Math.min(turret.y, bottom));
 		return (nearestX - turret.x) ** 2 + (nearestY - turret.y) ** 2 <= range.radius * range.radius;
 	}
+
 	const centerX = turret.x + directionOf(turret.side) * range.x;
 	const centerY = turret.y + range.y;
+
 	return (
 		right > centerX - range.width / 2 &&
 		left < centerX + range.width / 2 &&
@@ -54,52 +57,73 @@ function updateTargets(game: Game, turret: Turret): void {
 			turret.inRange.delete(unit.id);
 			continue;
 		}
+
 		if (turret.inRange.has(unit.id)) continue;
+
 		turret.inRange.add(unit.id);
 		turret.targets.push(unit);
 	}
 }
 
-function engage(game: Game, turret: Turret, target: Unit): void {
+type Aim = { readonly x: number; readonly y: number; readonly dx: number; readonly dy: number };
+
+/** The muzzle of a turret and the way from there to its target. */
+function aimAt(turret: Turret, target: Unit): Aim {
+	const { muzzle } = manifest.turrets[turret.key];
+	const x = turret.x + directionOf(turret.side) * muzzle[0];
+	const y = turret.y + muzzle[1];
+
+	return { x, y, dx: target.x - x, dy: GROUND_Y + target.spec.collider.offsetY - y };
+}
+
+function fire(game: Game, turret: Turret, { x, y, dx, dy }: Aim): void {
 	const spec = manifest.turrets[turret.key];
-	const direction = directionOf(turret.side);
-	const x = turret.x + direction * spec.muzzle[0];
-	const y = turret.y + spec.muzzle[1];
-	const dx = target.x - x;
-	const dy = GROUND_Y + target.spec.collider.offsetY - y;
-	if (turret.anim.name === "idle") turret.anim = startAnimation("attack");
-	if (spec.aims) turret.rotation = Math.atan2(dy, dx * direction);
-	const { frame } = turret.anim;
-	if (spec.fireFrames.includes(frame)) {
-		const distance = Math.hypot(dx, dy) || 1;
-		game.projectiles.push({
-			kind: "shell",
-			side: turret.side,
-			x,
-			y,
-			vx: (dx / distance) * spec.projectileSpeed,
-			vy: (dy / distance) * spec.projectileSpeed,
-			damage: game.rules.turrets[turret.key].damage,
-			image: spec.projectileImage,
-			rotation: turret.rotation,
-			spin: spec.spinsProjectile ? randomBetween(game, -100, 100) : 0,
-			shrapnelImage: spec.releasesShrapnel ? spec.shrapnelImage : null,
-			explodes: spec.explodes,
-			timeLeft: 3,
-			width: 16,
-			height: 16,
-			gone: false,
-		});
-		return;
-	}
-	if (!spec.soundFrames.includes(frame)) return;
+	const distance = Math.hypot(dx, dy) || 1;
+
+	game.projectiles.push({
+		kind: "shell",
+		side: turret.side,
+		x,
+		y,
+		vx: (dx / distance) * spec.projectileSpeed,
+		vy: (dy / distance) * spec.projectileSpeed,
+		damage: game.rules.turrets[turret.key].damage,
+		image: spec.projectileImage,
+		rotation: turret.rotation,
+		spin: spec.spinsProjectile ? randomBetween(game, -100, 100) : 0,
+		shrapnelImage: spec.releasesShrapnel ? spec.shrapnelImage : null,
+		explodes: spec.explodes,
+		timeLeft: 3,
+		width: 16,
+		height: 16,
+		gone: false,
+	});
+}
+
+/** A frame lasts several ticks, so the sound plays only on the first one. */
+function playShotSound(game: Game, turret: Turret): void {
+	const { sound, repeatsSound } = manifest.turrets[turret.key];
 	const playedLastTick = turret.lastSoundTick === game.tick - 1;
-	if (!playedLastTick && spec.sound) game.events.push({ type: "sound", path: spec.sound, x: turret.x });
-	if (!playedLastTick || spec.repeatsSound) turret.lastSoundTick = game.tick;
+
+	if (!playedLastTick && sound) game.events.push({ type: "sound", path: sound, x: turret.x });
+	if (!playedLastTick || repeatsSound) turret.lastSoundTick = game.tick;
+}
+
+function engage(game: Game, turret: Turret, target: Unit): void {
+	const { aims, fireFrames, soundFrames } = manifest.turrets[turret.key];
+	const aim = aimAt(turret, target);
+
+	if (turret.anim.name === "idle") turret.anim = startAnimation("attack");
+	if (aims) turret.rotation = Math.atan2(aim.dy, aim.dx * directionOf(turret.side));
+
+	const { frame } = turret.anim;
+	if (fireFrames.includes(frame)) fire(game, turret, aim);
+	else if (soundFrames.includes(frame)) playShotSound(game, turret);
 }
 
 export function tickTurret(game: Game, turret: Turret): void {
 	updateTargets(game, turret);
+
 	const [target] = turret.targets;
 	if (!target) {
 		if (turret.anim.name !== "idle") turret.anim = startAnimation("idle");
@@ -108,6 +132,7 @@ export function tickTurret(game: Game, turret: Turret): void {
 	} else {
 		engage(game, turret, target);
 	}
+
 	const { anims } = manifest.turrets[turret.key];
 	advanceAnimation(turret.anim, turret.anim.name === "attack" ? anims.attack : anims.idle);
 }

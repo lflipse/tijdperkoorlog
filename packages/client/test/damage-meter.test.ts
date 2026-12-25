@@ -11,7 +11,9 @@ function unitOnField() {
 	const unit = spawnUnit(game, { side: 1, key: "cave_melee", x: 900 });
 	const meter = new DamageMeter();
 	const measure = () => meter.measure(game, BASE_X).map(({ target, amount }) => [target, amount]);
+
 	measure();
+
 	return { game, unit, measure };
 }
 
@@ -19,10 +21,12 @@ test("reports each hit on a unit or base once", () => {
 	const { game, unit, measure } = unitOnField();
 	unit.health -= 10;
 	game.players[0].base.health -= 25;
+
 	assert.deepEqual(measure(), [
 		["unit1", 10],
 		["base0", 25],
 	]);
+
 	assert.deepEqual(measure(), []);
 });
 

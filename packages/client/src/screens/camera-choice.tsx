@@ -9,6 +9,7 @@ export function CameraChoice() {
 		setCameraMode(next);
 		setMode(next);
 	};
+
 	const options = CAMERA_MODES.map((value) => ({ value, label: t(`camera.${value}`) }));
 	return <Choice label={t("camera.label")} options={options} value={mode} onChange={change} />;
 }

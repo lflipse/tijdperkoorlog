@@ -79,39 +79,57 @@ export function createGame({ balance, mode, seed, difficulty = 0 }: GameOptions)
 	};
 }
 
-function tickPlayer(game: Game, side: Side): void {
+/** The healing special raises the health of the whole army, even above its maximum. */
+function tickHealing(game: Game, side: Side): void {
 	const player = game.players[side];
-	tickQueue(game, side);
-	player.specialCooldown = Math.max(0, player.specialCooldown - TICK_SECONDS);
-	if (game.rules.hasSchool) tickSchool(game, side);
-	const passiveGold = game.rules.knobs.passiveGold * AGE_GOLD_SCALE[player.age] * TICK_SECONDS;
-	player.gold += passiveGold;
-	player.stats.goldEarned += passiveGold;
 	if (!player.healing) return;
+
 	player.healSeconds -= TICK_SECONDS;
 	for (const unit of livingUnits(game, side)) {
 		unit.maxHealth++;
 		unit.health++;
 	}
+
 	if (player.healSeconds <= 0) player.healing = false;
+}
+
+function tickPlayer(game: Game, side: Side): void {
+	const player = game.players[side];
+
+	tickQueue(game, side);
+	player.specialCooldown = Math.max(0, player.specialCooldown - TICK_SECONDS);
+	if (game.rules.hasSchool) tickSchool(game, side);
+
+	const passiveGold = game.rules.knobs.passiveGold * AGE_GOLD_SCALE[player.age] * TICK_SECONDS;
+	player.gold += passiveGold;
+	player.stats.goldEarned += passiveGold;
+
+	tickHealing(game, side);
 }
 
 /** Advances the match by one tick. Does nothing once there is a winner. */
 export function step(game: Game): void {
 	if (game.winner !== null) return;
+
 	sampleArmies(game);
 	game.tick++;
 	game.time += TICK_SECONDS;
+
 	for (const side of SIDES) tickPlayer(game, side);
+
 	for (const side of SIDES) {
 		for (const turret of game.players[side].base.turrets) if (turret) tickTurret(game, turret);
 	}
+
 	for (const side of SIDES) {
 		for (const unit of game.units.filter((unit) => unit.side === side)) tickUnit(game, unit);
 	}
+
 	tickAi(game);
+
 	// Copied, because impacts add projectiles that must not move this tick.
 	for (const projectile of [...game.projectiles]) tickProjectile(game, projectile);
+
 	game.projectiles = game.projectiles.filter((projectile) => !projectile.gone);
 	game.units = game.units.filter((unit) => !unit.gone);
 }

@@ -6,7 +6,12 @@ type ChoiceProps<T extends string | number> = {
 };
 
 /** A titled row of buttons of which one is selected. */
-export function Choice<T extends string | number>({ label, options, value, onChange }: ChoiceProps<T>) {
+export function Choice<T extends string | number>({
+	label,
+	options,
+	value,
+	onChange,
+}: ChoiceProps<T>) {
 	return (
 		<fieldset className="row">
 			<legend>{label}</legend>

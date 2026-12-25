@@ -65,7 +65,8 @@ export const en = {
 	"rules.original.about": "The rules of the original game.",
 	"rules.balanced.about":
 		"Tuned with thousands of simulated matches. Melee beats range, range beats tank, tank beats melee.",
-	"rules.school.about": "1v1 balance plus a school with research, a workshop, barbarians and militia.",
+	"rules.school.about":
+		"1v1 balance plus a school with research, a workshop, barbarians and militia.",
 
 	"knob.gameSpeed": "Game speed",
 	"knob.startGold": "Start gold",

@@ -44,7 +44,8 @@ export const nl = {
 	"setup.saved": "Opgeslagen op deze server",
 	"setup.adjust": "Balans aanpassen",
 	"setup.advanced": "Eenheden en torens",
-	"setup.advancedHint": "Gewijzigde waarden zijn gemarkeerd. Maak een veld leeg om het te herstellen.",
+	"setup.advancedHint":
+		"Gewijzigde waarden zijn gemarkeerd. Maak een veld leeg om het te herstellen.",
 	"setup.changes": "{count} gewijzigd",
 	"setup.reset": "Alles herstellen",
 	"setup.savePreset": "Opslaan als preset",
@@ -66,7 +67,8 @@ export const nl = {
 	"rules.original.about": "De regels van het originele spel.",
 	"rules.balanced.about":
 		"Afgesteld met duizenden gesimuleerde potjes. Melee wint van range, range van tank, tank van melee.",
-	"rules.school.about": "1v1-balans plus een school met onderzoek, een werkplaats, barbaren en militie.",
+	"rules.school.about":
+		"1v1-balans plus een school met onderzoek, een werkplaats, barbaren en militie.",
 
 	"knob.gameSpeed": "Spelsnelheid",
 	"knob.startGold": "Startgoud",
@@ -169,7 +171,8 @@ export const nl = {
 	"hud.schoolSell": "Schoolniveau verkopen: {gold} goud terug, onderzoek blijft",
 	"hud.workshopNeedsSchool": "Werkplaats: eerst school niveau {level}",
 	"hud.workshopMax": "De werkplaats is maximaal",
-	"hud.workshopBuy": "Werkplaats {level}: {gold} goud. Eenheden {speed}% sneller opgeleid, rij +{queue}",
+	"hud.workshopBuy":
+		"Werkplaats {level}: {gold} goud. Eenheden {speed}% sneller opgeleid, rij +{queue}",
 	"hud.researchMax": "{name}: maximaal",
 	"hud.researchLimit": "Dit tijdperk al {count}x onderzocht",
 	"hud.research": "{name} +{bonus}%: {xp} XP, eenheid {increase}% duurder",

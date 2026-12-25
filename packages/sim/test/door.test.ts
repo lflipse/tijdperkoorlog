@@ -13,18 +13,21 @@ function siegedGame(side: Side): { game: Game; besieger: Unit } {
 	const x = side === 0 ? 330 : 2132 - 330;
 	const besieger = spawnUnit(game, { side: side === 0 ? 1 : 0, key: "cave_melee", x });
 	besieger.health = besieger.maxHealth = 1e9;
+
 	return { game, besieger };
 }
 function runSeconds(game: Game, seconds: number): void {
 	for (let i = 0; i < seconds * 60; i++) step(game);
 }
-const unitsOf = (game: Game, side: Side) => game.units.filter((unit) => unit.side === side && !unit.dying);
+const unitsOf = (game: Game, side: Side) =>
+	game.units.filter((unit) => unit.side === side && !unit.dying);
 
 for (const side of [0, 1] as const) {
 	test(`lets units of side ${side} overlap at the door and spread out once there is room`, () => {
 		// Given - a besieged player who trains five sturdy units
 		const { game, besieger } = siegedGame(side);
 		for (const unit of [0, 1, 0, 1, 0] as const) applyCommand(game, side, { type: "train", unit });
+
 		for (let i = 0; i < 6 * 60; i++) {
 			step(game);
 			for (const unit of unitsOf(game, side)) unit.health = unit.maxHealth;
@@ -41,11 +44,16 @@ for (const side of [0, 1] as const) {
 		// Then - they walk in a row without overlap
 		const row = unitsOf(game, side).sort((a, b) => a.x - b.x);
 		assert.equal(row.length, 5);
+
 		for (const [index, unit] of row.entries()) {
 			const next = row[index + 1];
 			if (!next) continue;
+
 			const room = (unit.spec.collider.width + next.spec.collider.width) / 2;
-			assert.ok(next.x - unit.x >= room - 0.02, `${next.x - unit.x} between units that need ${room}`);
+			assert.ok(
+				next.x - unit.x >= room - 0.02,
+				`${next.x - unit.x} between units that need ${room}`,
+			);
 		}
 	});
 }

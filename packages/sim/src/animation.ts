@@ -24,15 +24,19 @@ const ROUNDING_SECONDS = 1e-6;
 /** The frame an animation shows after some seconds, without playing it. The inverse of `elapsedSeconds`. */
 export function frameAt(spec: AnimationSpec | undefined, seconds: number): number {
 	if (!spec) return 0;
+
 	const ends: number[] = [];
 	let end = 0;
+
 	for (let frame = 0; frame < spec.frames; frame++) {
 		end += frameSeconds(spec, frame);
 		ends.push(end);
 	}
+
 	const elapsed = Math.max(0, seconds) + ROUNDING_SECONDS;
 	const position = spec.loop ? elapsed % end : elapsed;
 	const frame = ends.findIndex((frameEnd) => position < frameEnd);
+
 	return frame < 0 ? spec.frames - 1 : frame;
 }
 
@@ -45,11 +49,15 @@ export function advanceAnimation(
 	seconds = TICK_SECONDS,
 ): void {
 	if (!anim.playing || !spec) return;
+
 	let duration = frameSeconds(spec, anim.frame);
+
 	anim.time += seconds;
+
 	while (anim.playing && anim.time >= duration) {
 		anim.time -= duration;
 		anim.frame++;
+
 		if (anim.frame >= spec.frames) {
 			if (spec.loop) {
 				anim.frame = 0;
@@ -60,6 +68,7 @@ export function advanceAnimation(
 				onFinish?.();
 			}
 		}
+
 		duration = frameSeconds(spec, anim.frame);
 	}
 }

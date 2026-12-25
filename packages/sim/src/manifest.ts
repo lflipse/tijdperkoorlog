@@ -22,7 +22,12 @@ const frameEventSchema = z.discriminatedUnion("kind", [
 		anim: z.string().optional(),
 		target: z.enum(["melee", "ranged"]),
 	}),
-	z.object({ kind: z.literal("sound"), frame: z.number(), anim: z.string().optional(), sound: z.string() }),
+	z.object({
+		kind: z.literal("sound"),
+		frame: z.number(),
+		anim: z.string().optional(),
+		sound: z.string(),
+	}),
 ]);
 
 const unitBase = z.object({
@@ -64,7 +69,13 @@ const turretSchema = z.object({
 	shrapnelImage: z.string(),
 	range: z.discriminatedUnion("kind", [
 		z.object({ kind: z.literal("circle"), radius: z.number() }),
-		z.object({ kind: z.literal("rect"), x: z.number(), y: z.number(), width: z.number(), height: z.number() }),
+		z.object({
+			kind: z.literal("rect"),
+			x: z.number(),
+			y: z.number(),
+			width: z.number(),
+			height: z.number(),
+		}),
 	]),
 	sprite: z.object({ scale: vector, offset: vector }),
 	anims: z.record(z.enum(["idle", "attack"]), animationSchema),

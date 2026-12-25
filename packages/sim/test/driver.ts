@@ -4,7 +4,11 @@ import { createGame, step } from "../src/game.ts";
 import type { Animation, Game, Projectile } from "../src/state.ts";
 import type { Driver, Scenario, Snapshot } from "./scenarios.ts";
 
-const BALANCE = { orig: plainBalance("original"), bal: plainBalance("balanced"), tech: plainBalance("school") };
+const BALANCE = {
+	orig: plainBalance("original"),
+	bal: plainBalance("balanced"),
+	tech: plainBalance("school"),
+};
 
 const PROJECTILE_KINDS: Record<Projectile["kind"], string> = {
 	shell: "p",
@@ -33,7 +37,8 @@ function toCommand(name: string, [first = 0, second = 0]: number[]): unknown {
 	}
 }
 
-const anim = (a: Animation | undefined) => (a ? [a.name, a.frame, a.time, a.playing] : null);
+const anim = (animation: Animation | undefined) =>
+	animation ? [animation.name, animation.frame, animation.time, animation.playing] : null;
 
 function splitKey(key: string): [age: string, unit: string] {
 	const at = key.indexOf("_");
@@ -44,52 +49,59 @@ function splitKey(key: string): [age: string, unit: string] {
 function snapshot(game: Game): Snapshot {
 	return {
 		winner: game.winner ?? -1,
-		players: game.players.map((p) => [
-			p.gold,
-			p.xp,
-			p.age,
-			p.base.health,
-			p.base.maxHealth,
-			p.base.slots,
-			p.base.turrets.map((t) => (t ? [t.key, anim(t.anim), t.rotation, t.targets.map((u) => u.id)] : null)),
-			p.queue.map((q) => [splitKey(q.key)[1], q.seconds, splitKey(q.key)[0]]),
-			p.training,
-			p.waitingForSpace,
-			p.trainElapsed,
-			p.trainDuration,
-			p.specialCooldown,
-			p.healing,
-			p.healSeconds,
-			p.school,
-			p.schoolBuildLeft,
-			p.attackResearch,
-			p.defenseResearch,
-			p.researchPerAge,
-			p.idleSeconds,
-			p.workshop,
+		players: game.players.map((player) => [
+			player.gold,
+			player.xp,
+			player.age,
+			player.base.health,
+			player.base.maxHealth,
+			player.base.slots,
+			player.base.turrets.map((turret) =>
+				turret
+					? [turret.key, anim(turret.anim), turret.rotation, turret.targets.map((unit) => unit.id)]
+					: null,
+			),
+			player.queue.map(({ key, seconds }) => {
+				const [age, unit] = splitKey(key);
+				return [unit, seconds, age];
+			}),
+			player.training,
+			player.waitingForSpace,
+			player.trainElapsed,
+			player.trainDuration,
+			player.specialCooldown,
+			player.healing,
+			player.healSeconds,
+			player.school,
+			player.schoolBuildLeft,
+			player.attackResearch,
+			player.defenseResearch,
+			player.researchPerAge,
+			player.idleSeconds,
+			player.workshop,
 		]),
-		units: game.units.map((u) => [
-			u.id,
-			u.side,
-			u.key,
-			u.x,
-			u.health,
-			u.maxHealth,
-			u.state,
-			anim(u.anim),
-			u.dying,
-			u.corpseTime ?? -1,
-			u.origin,
+		units: game.units.map((unit) => [
+			unit.id,
+			unit.side,
+			unit.key,
+			unit.x,
+			unit.health,
+			unit.maxHealth,
+			unit.state,
+			anim(unit.anim),
+			unit.dying,
+			unit.corpseTime ?? -1,
+			unit.origin,
 		]),
-		projectiles: game.projectiles.map((p) => [
-			PROJECTILE_KINDS[p.kind],
-			p.side,
-			p.kind === "lasers" ? null : p.x,
-			p.kind === "lasers" ? null : p.y,
-			"rotation" in p ? p.rotation : null,
-			"timeLeft" in p ? p.timeLeft : null,
-			"image" in p ? `i:${p.image}` : null,
-			"anim" in p ? anim(p.anim) : null,
+		projectiles: game.projectiles.map((projectile) => [
+			PROJECTILE_KINDS[projectile.kind],
+			projectile.side,
+			projectile.kind === "lasers" ? null : projectile.x,
+			projectile.kind === "lasers" ? null : projectile.y,
+			"rotation" in projectile ? projectile.rotation : null,
+			"timeLeft" in projectile ? projectile.timeLeft : null,
+			"image" in projectile ? `i:${projectile.image}` : null,
+			"anim" in projectile ? anim(projectile.anim) : null,
 		]),
 	};
 }

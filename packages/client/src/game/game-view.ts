@@ -44,17 +44,22 @@ export class GameView {
 
 	constructor(options: GameViewOptions) {
 		this.#options = options;
+
 		const context = options.canvas.getContext("2d");
 		if (!context) throw new Error("This browser cannot draw on a canvas");
+
 		this.#context = context;
+
 		const painter = new Painter(context, this.#sprites);
 		this.#world = new WorldRenderer(painter, this.#viewport);
 		this.#effects = new Effects(options.audio);
+
 		this.#hud = new Hud({
 			painter,
 			send: (command) => this.#session?.send(command),
 			openMenu: options.onMenu,
 		});
+
 		this.#listen();
 		this.#resize();
 		this.#frameRequest = requestAnimationFrame((now) => this.#frame(now));
@@ -74,6 +79,7 @@ export class GameView {
 	#listen(): void {
 		const { canvas } = this.#options;
 		const { signal } = this.#cleanup;
+
 		addEventListener("resize", () => this.#resize(), { signal });
 		addEventListener("keydown", ({ key }) => this.#keys.add(key.toLowerCase()), { signal });
 		addEventListener("keyup", ({ key }) => this.#keys.delete(key.toLowerCase()), { signal });
@@ -82,6 +88,7 @@ export class GameView {
 		canvas.addEventListener("pointerleave", () => this.#movePointer(null), { signal });
 		canvas.addEventListener("pointerdown", (event) => this.#click(event), { signal });
 		canvas.addEventListener("lostpointercapture", () => this.#endDrag(), { signal });
+
 		canvas.addEventListener(
 			"wheel",
 			(event) => {
@@ -95,6 +102,7 @@ export class GameView {
 	#resize(): void {
 		const { canvas } = this.#options;
 		const density = Math.min(2, devicePixelRatio || 1);
+
 		this.#scale = Math.min(innerWidth / SCREEN.width, innerHeight / SCREEN.height);
 		canvas.style.width = `${SCREEN.width * this.#scale}px`;
 		canvas.style.height = `${SCREEN.height * this.#scale}px`;
@@ -107,24 +115,33 @@ export class GameView {
 			this.#pointer = null;
 			return;
 		}
+
 		const { left, top } = this.#options.canvas.getBoundingClientRect();
-		this.#pointer = { x: (event.clientX - left) / this.#scale, y: (event.clientY - top) / this.#scale };
+		this.#pointer = {
+			x: (event.clientX - left) / this.#scale,
+			y: (event.clientY - top) / this.#scale,
+		};
 	}
 
 	#click(event: PointerEvent): void {
 		this.#movePointer(event);
+
 		const session = this.#session;
 		if (!session || !this.#pointer || session.phase().name !== "playing") return;
+
 		const view = session.view();
 		if (this.#hud.click(this.#pointer, view, session.side)) return;
+
 		const { placement } = this.#hud;
 		const slot = this.#slotAt(this.#viewport.toWorld(this.#pointer));
 		if (!placement || slot === null) {
 			this.#startDrag(event.pointerId, this.#pointer.x);
 			return;
 		}
+
 		const player = view.players[session.side];
 		if (!isSlotUsable(player, slot, placement.action)) return;
+
 		if (placement.action === "sell") session.send({ type: "sellTurret", slot });
 		else session.send({ type: "buildTurret", tier: tierOf(placement.key), slot });
 		this.#hud.finishPlacement();
@@ -132,7 +149,9 @@ export class GameView {
 
 	#startDrag(pointerId: number, x: number): void {
 		if (cameraMode() !== "drag" || this.#drag) return;
+
 		const { canvas } = this.#options;
+
 		this.#drag = { pointerId, x };
 		canvas.setPointerCapture(pointerId);
 		canvas.style.cursor = "grabbing";
@@ -141,6 +160,7 @@ export class GameView {
 	#dragCamera(event: PointerEvent): void {
 		this.#movePointer(event);
 		if (!this.#pointer || this.#drag?.pointerId !== event.pointerId) return;
+
 		const { x } = this.#pointer;
 		this.#viewport.scroll(this.#drag.x - x);
 		this.#drag = { pointerId: event.pointerId, x };
@@ -154,36 +174,46 @@ export class GameView {
 
 	#frame(now: number): void {
 		this.#frameRequest = requestAnimationFrame((next) => this.#frame(next));
+
 		const seconds = Math.min(MAX_FRAME_SECONDS, (now - this.#lastFrame) / 1000);
+
 		this.#lastFrame = now;
+
 		const pixels = this.#options.canvas.width / SCREEN.width;
 		this.#context.setTransform(pixels, 0, 0, pixels, 0, 0);
 		this.#context.fillStyle = "#000";
 		this.#context.fillRect(0, 0, SCREEN.width, SCREEN.height);
+
 		const session = this.#session;
 		if (!session) {
 			this.#world.drawBackdrop(now);
 			return;
 		}
+
 		session.update(seconds);
 		this.#reportPhase(session);
+
 		if (this.#phase?.name === "lobby" || (this.#phase?.name === "closed" && session.time === 0)) {
 			this.#world.drawBackdrop(now);
 			return;
 		}
+
 		this.#drawMatch(session, seconds);
 	}
 
 	#reportPhase(session: MatchSession): void {
 		const phase = session.phase();
 		if (JSON.stringify(phase) === JSON.stringify(this.#phase)) return;
-		const isNewRound = phase.name === "playing" && (!this.#phase || ["lobby", "ended"].includes(this.#phase.name));
+
+		const isNewRound =
+			phase.name === "playing" && (!this.#phase || ["lobby", "ended"].includes(this.#phase.name));
 		if (isNewRound) {
 			this.#viewport.reset(session.side);
 			this.#effects.reset();
 			this.#hud.reset();
 			this.#options.audio.playGameMusic();
 		}
+
 		if (phase.name === "ended") this.#options.audio.stopMusic();
 		this.#phase = phase;
 		this.#options.onPhaseChange(phase);
@@ -193,10 +223,15 @@ export class GameView {
 		const { audio } = this.#options;
 		const view = session.view();
 		const { gameSpeed } = view.rules.knobs;
+
 		for (const { age } of view.players) this.#loadAge(age);
 		audio.listenerX = this.#viewport.centerX;
 		for (const event of session.takeEvents()) this.#effects.apply(event, session.side);
-		if (session.kind === "online" && this.#phase?.name === "playing") audio.syncMusic(session.time / gameSpeed);
+
+		if (session.kind === "online" && this.#phase?.name === "playing") {
+			audio.syncMusic(session.time / gameSpeed);
+		}
+
 		const rejection = session.takeRejection();
 		if (rejection) this.#hud.showRejection(rejection);
 		if (this.#phase?.name !== "paused") this.#effects.update(seconds * gameSpeed, view);
@@ -208,6 +243,7 @@ export class GameView {
 			hoveredSlot: world && this.#slotAt(world),
 			hoveredUnit: world && unitAt(view, world),
 		});
+
 		const isOverMenu = this.#hud.draw(view, session.side, this.#pointer);
 		this.#moveCamera(seconds, isOverMenu);
 	}
@@ -220,9 +256,16 @@ export class GameView {
 
 	#moveCamera(seconds: number, isOverMenu: boolean): void {
 		const isPressed = (...keys: string[]) => keys.some((key) => this.#keys.has(key));
-		if (isPressed("arrowright", "d")) this.#viewport.pan(1, seconds);
-		else if (isPressed("arrowleft", "a")) this.#viewport.pan(-1, seconds);
-		else if (cameraMode() === "edge" && this.#pointer && !isOverMenu && this.#phase?.name === "playing") {
+		if (isPressed("arrowright", "d")) {
+			this.#viewport.pan(1, seconds);
+		} else if (isPressed("arrowleft", "a")) {
+			this.#viewport.pan(-1, seconds);
+		} else if (
+			cameraMode() === "edge" &&
+			this.#pointer &&
+			!isOverMenu &&
+			this.#phase?.name === "playing"
+		) {
 			this.#viewport.pan(this.#viewport.edgeDirection(this.#pointer), seconds);
 		}
 	}
@@ -238,7 +281,8 @@ export class GameView {
 function unitAt(view: MatchView, { x, y }: Point): UnitView["id"] | null {
 	const unit = view.units.find((candidate) => {
 		const { width, height, offsetY } = manifest.units[candidate.key].collider;
-		const isInside = Math.abs(x - candidate.x) <= width / 2 && Math.abs(y - GROUND_Y - offsetY) <= height / 2;
+		const isInside =
+			Math.abs(x - candidate.x) <= width / 2 && Math.abs(y - GROUND_Y - offsetY) <= height / 2;
 		return !candidate.dying && isInside;
 	});
 	return unit?.id ?? null;

@@ -16,6 +16,7 @@ export function presetRoutes(store: PresetStore): Router {
 			response.status(400).json({ error: "invalidPreset" });
 			return;
 		}
+
 		try {
 			await store.save({ name: name.data, balance: balance.data });
 			response.status(204).end();
@@ -31,6 +32,7 @@ export function presetRoutes(store: PresetStore): Router {
 			response.status(400).json({ error: "invalidPreset" });
 			return;
 		}
+
 		await store.delete(name.data);
 		response.status(204).end();
 	});
