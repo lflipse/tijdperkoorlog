@@ -36,6 +36,8 @@ export type HudButton = {
 	readonly hint: string;
 	readonly isDisabled?: boolean;
 	readonly hotkey?: string;
+	/** Draws attention with a pulsing border. */
+	readonly isHighlighted?: boolean;
 	readonly price?: { readonly gold: number; readonly isAffordable: boolean };
 	/** Buttons without an image of their own draw themselves. */
 	readonly draw?: (isHovered: boolean) => void;
@@ -52,7 +54,9 @@ const WHITE = "#fff";
 const YELLOW = "#ff0";
 const GOLD_BORDER = "#e8c27a";
 const WOOD = "#6b4423";
-const BADGE = "rgba(0,0,0,.7)";
+/** Color of XP that is enough for the next age. */
+const EVOLVE_READY = "#8dff7a";
+const BADGE = "rgba(0,0,0,.4)";
 const SIZE = 68;
 const TOP = 40;
 const COLUMNS = [733, 813, 893, 973, 1053] as const;
@@ -65,6 +69,7 @@ const MESSAGE_MS = 2500;
 
 const square = (x: number): Rect => ({ x, y: TOP, width: SIZE, height: SIZE });
 const column = (index: number): Rect => square(COLUMNS[index] ?? BACK_X);
+const priceFor = (player: PlayerView, gold: number) => ({ gold, isAffordable: player.gold >= gold });
 const formatNumber = (value: number) => String(Math.floor(value));
 
 /** The in-game menu at the top of the screen, laid out like the original. */
@@ -176,13 +181,21 @@ export class Hud {
 		}
 	}
 
-	#button({ rect, isDisabled, draw, hotkey, price }: HudButton, isHovered: boolean): void {
+	#button({ rect, isDisabled, draw, hotkey, price, isHighlighted }: HudButton, isHovered: boolean): void {
 		const { painter } = this.#options;
 		if (draw) draw(isHovered);
 		else if (isDisabled) painter.rect(rect, "rgba(0,0,0,.45)");
 		else if (isHovered) painter.rect(rect, "rgba(255,255,255,.18)");
+		if (isHighlighted) this.#highlight(rect);
 		if (hotkey) this.#hotkeyBadge(rect, hotkey);
 		if (price) this.#priceBadge(rect, price);
+	}
+
+	#highlight(rect: Rect): void {
+		this.#options.painter.isolated((context) => {
+			context.globalAlpha = 0.6 + 0.4 * Math.sin(performance.now() / 200);
+			this.#options.painter.outline(rect, EVOLVE_READY, 5);
+		});
 	}
 
 	#hotkeyBadge({ x, y }: Rect, hotkey: string): void {
@@ -247,7 +260,7 @@ export class Hud {
 		return { rect: square(BACK_X), hint: t("hud.back"), onClick: this.#open("root") };
 	}
 
-	#rootButtons({ age, base }: PlayerView): HudButton[] {
+	#rootButtons({ age, base, xp }: PlayerView): HudButton[] {
 		const slotPrice = nextSlotPrice(base.slots);
 		const isLastAge = age === LAST_AGE;
 		return [
@@ -268,13 +281,13 @@ export class Hud {
 				hint: isLastAge ? t("hud.lastAge") : t("hud.evolve", { xp: EVOLVE_XP[age] }),
 				isDisabled: isLastAge,
 				...(!isLastAge && { hotkey: "E" }),
+				isHighlighted: xp >= EVOLVE_XP[age],
 				onClick: this.#order({ type: "evolve" }),
 			},
 		];
 	}
 
 	#unitButtons(rules: Rules, player: PlayerView): HudButton[] {
-		const priceOf = (gold: number) => ({ gold, isAffordable: player.gold >= gold });
 		const superCost = rules.units[SUPER_SOLDIER].cost;
 		const superHint = { name: t(`unit.${SUPER_SOLDIER}`), gold: superCost };
 		return [
@@ -285,7 +298,7 @@ export class Hud {
 					rect: column(unit),
 					hint: t("hud.price", { name, gold }),
 					hotkey: String(unit + 1),
-					price: priceOf(gold),
+					price: priceFor(player, gold),
 					onClick: this.#order({ type: "train", unit }),
 				};
 			}),
@@ -293,7 +306,7 @@ export class Hud {
 				rect: column(3),
 				hint: player.age === LAST_AGE ? t("hud.price", superHint) : "",
 				isDisabled: player.age !== LAST_AGE,
-				...(player.age === LAST_AGE && { hotkey: "4", price: priceOf(superCost) }),
+				...(player.age === LAST_AGE && { hotkey: "4", price: priceFor(player, superCost) }),
 				onClick: this.#order({ type: "train", unit: "super_soldier" }),
 			},
 		];
@@ -306,6 +319,7 @@ export class Hud {
 			return {
 				rect: column(tier - 1),
 				hint: t("hud.price", { name: t(`turret.${key}`), gold: cost }),
+				price: priceFor(player, cost),
 				onClick: () => {
 					if (player.gold < cost) this.showRejection("notEnoughGold");
 					else this.#place({ action: "build", key });
@@ -377,12 +391,13 @@ export class Hud {
 		return { rect: MENU_BUTTON, hint: "", onClick: openMenu, draw };
 	}
 
-	#resources({ gold, xp }: PlayerView): void {
+	/** The XP and the evolve button light up as soon as the next age is affordable. */
+	#resources({ gold, xp, age }: PlayerView): void {
 		const { painter } = this.#options;
 		if (!painter.image("coin", { x: 7, y: 16, width: 20, height: 20 })) painter.circle({ x: 17, y: 26 }, 9, "#ffd700");
 		painter.text(formatNumber(gold), { x: 32, y: 14 }, { size: 18, color: YELLOW });
 		painter.text(t("hud.exp"), { x: 6, y: 45 }, { size: 18, color: "#000", shadow: false });
-		painter.text(formatNumber(xp), { x: 44, y: 45 }, { size: 18, color: "#f00" });
+		painter.text(formatNumber(xp), { x: 44, y: 45 }, { size: 18, color: xp >= EVOLVE_XP[age] ? EVOLVE_READY : "#f00" });
 	}
 
 	#queue(player: PlayerView): void {

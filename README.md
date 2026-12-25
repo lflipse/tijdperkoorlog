@@ -36,6 +36,7 @@ Copy `.env.example` to `.env` and adjust it, or set environment variables. Docke
 - **`Esc`** or **`Space`** opens and closes the menu, **`M`** switches the sound on or off.
 - **Hotkeys:** `1`, `2` and `3` train melee, range and tank units, `4` the Super Soldier in the last age. `Q` fires the special, `E` evolves. The buttons show the same keys.
 - **Damage:** every hit shows a number: white when you deal it, red when you take it. A hit by the class that beats the target gets a larger, brighter number.
+- **Evolving:** your XP turns green and the evolve button pulses when you have enough for the next age.
 - **Online:** the host picks the rules and shares the code. The guest sees the rules and what was changed, then starts the match.
 - **Lost connection:** the match pauses for up to 30 seconds. After that the other player wins.
 - **Menu music:** optional. Put your own file at `packages/client/public/assets/audio/music/theme.mp3` and build again.
