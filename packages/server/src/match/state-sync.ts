@@ -1,6 +1,7 @@
 import type { ArraySchema } from "@colyseus/schema";
-import type { AnimationSpec } from "@tijdperk/sim/manifest";
-import { manifest } from "@tijdperk/sim/manifest";
+import { elapsedSeconds } from "@tijdperk/sim/animation";
+import { TICK_SECONDS } from "@tijdperk/sim/constants";
+import { type AnimationSpec, manifest } from "@tijdperk/sim/manifest";
 import type { Animation, Game, Player, Projectile, Turret, Unit } from "@tijdperk/sim/state";
 import { type MatchState, type PlayerState, ProjectileState, TurretState, UnitState } from "./match-state.ts";
 
@@ -8,8 +9,7 @@ type Animated = { anim: string; animStart: number };
 
 /** The tick at which the current loop of an animation began. */
 function animationStart(tick: number, anim: Animation, spec: AnimationSpec | undefined): number {
-	const seconds = anim.frame / (spec?.fps ?? 30) + anim.time;
-	return Math.max(0, tick - Math.round(seconds * 60));
+	return Math.max(0, tick - Math.round(elapsedSeconds(anim, spec) / TICK_SECONDS));
 }
 
 function syncAnimation(target: Animated, tick: number, anim: Animation, spec: AnimationSpec | undefined): void {

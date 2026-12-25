@@ -2,12 +2,14 @@ export const AGES = ["cave", "knight", "medival", "miltary", "future"] as const;
 export type Age = (typeof AGES)[number];
 /** Index into AGES. */
 export type AgeIndex = 0 | 1 | 2 | 3 | 4;
+export const AGE_INDEXES = [0, 1, 2, 3, 4] as const satisfies readonly AgeIndex[];
 export const LAST_AGE = 4;
 
 export const UNIT_CLASSES = ["melee", "range", "tank"] as const;
 export type UnitClass = (typeof UNIT_CLASSES)[number];
 /** Index into UNIT_CLASSES. */
 export type ClassIndex = 0 | 1 | 2;
+export const CLASS_INDEXES = [0, 1, 2] as const satisfies readonly ClassIndex[];
 export type PerClass = [number, number, number];
 export type PerAge = [number, number, number, number, number];
 
@@ -33,6 +35,7 @@ export const UNIT_KEYS = [
 export type UnitKey = (typeof UNIT_KEYS)[number];
 
 export type TurretTier = 1 | 2 | 3;
+export const TURRET_TIERS = [1, 2, 3] as const satisfies readonly TurretTier[];
 export const TURRET_KEYS = [
 	"cave_1",
 	"cave_2",

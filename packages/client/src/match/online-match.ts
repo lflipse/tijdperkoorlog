@@ -1,5 +1,6 @@
 import { Client, type Room } from "@colyseus/sdk";
 import type { MatchState, PlayerState, TurretState, UnitState } from "@tijdperk/server/match/match-state";
+import { frameAt } from "@tijdperk/sim/animation";
 import { type BalanceConfig, balanceSchema, type Rules, resolveRules } from "@tijdperk/sim/balance";
 import type { Command, Rejection } from "@tijdperk/sim/commands";
 import {
@@ -15,7 +16,6 @@ import { type AnimationSpec, type EffectKey, manifest } from "@tijdperk/sim/mani
 import type { GameEvent, SlotState } from "@tijdperk/sim/state";
 import { type MatchSummary, matchSummarySchema } from "@tijdperk/sim/summary";
 import { slotPosition } from "@tijdperk/sim/turrets";
-import { frameAt } from "./animation-frame.ts";
 import type { MatchSession, SessionPhase } from "./match-session.ts";
 import type { MatchView, PlayerView, ProjectileView, TurretView, UnitView } from "./match-view.ts";
 
