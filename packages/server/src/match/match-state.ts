@@ -46,7 +46,8 @@ export const PlayerState = schema(
 	{
 		sessionId: t.string(),
 		connected: t.boolean().default(false),
-		wantsRematch: t.boolean().default(false),
+		/** Wants the first round, or a rematch, to start. */
+		ready: t.boolean().default(false),
 		gold: t.uint32().default(0),
 		xp: t.uint32().default(0),
 		age: t.uint8().default(0),

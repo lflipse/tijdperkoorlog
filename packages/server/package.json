@@ -10,7 +10,7 @@
 		"start": "node src/main.ts",
 		"dev": "node --watch src/main.ts",
 		"typecheck": "tsc",
-		"test": "node --test 'test/*.test.ts'"
+		"test": "node --test --test-timeout=20000 'test/*.test.ts'"
 	},
 	"dependencies": {
 		"@colyseus/core": "^0.18.30",

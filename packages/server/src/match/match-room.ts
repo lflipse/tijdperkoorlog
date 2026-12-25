@@ -42,7 +42,7 @@ export class MatchRoom extends Room<{ state: MatchState }> {
 
 	override messages = {
 		command: validate(commandSchema, (client: Client, command: Command) => this.#onCommand(client, command)),
-		rematch: (client: Client) => this.#onRematch(client),
+		ready: (client: Client) => this.#onReady(client),
 	};
 
 	#balance: BalanceConfig | null = null;
@@ -67,14 +67,14 @@ export class MatchRoom extends Room<{ state: MatchState }> {
 	}
 
 	override async onJoin(client: Client): Promise<void> {
-		this.state.players.push(new PlayerState({ sessionId: client.sessionId, connected: true }));
-		if (this.state.players.length < 2) return;
-		// Locked for good, so nobody can take the seat of a player who left.
-		await this.lock();
-		this.#startRound();
+		const isHost = this.state.players.length === 0;
+		this.state.players.push(new PlayerState({ sessionId: client.sessionId, connected: true, ready: isHost }));
+		// Locked by hand, so nobody can take the seat of a player who leaves a running match.
+		if (!isHost) await this.lock();
 	}
 
 	override async onDrop(client: Client): Promise<void> {
+		if (this.state.phase === "waiting") return;
 		const player = this.#playerOf(client);
 		if (player) player.connected = false;
 		if (this.state.phase === "playing") this.state.phase = "paused";
@@ -90,11 +90,16 @@ export class MatchRoom extends Room<{ state: MatchState }> {
 			this.state.phase = "playing";
 	}
 
-	override onLeave(client: Client): void {
-		const player = this.#playerOf(client);
-		if (player) player.connected = false;
+	override async onLeave(client: Client): Promise<void> {
 		const side = this.#sideOf(client);
-		if (this.#game && side !== null) forfeit(this.#game, side);
+		if (side === null) return;
+		if (this.state.phase === "waiting") {
+			await this.#leaveLobby(side);
+			return;
+		}
+		const player = this.state.players[side];
+		if (player) player.connected = false;
+		if (this.#game) forfeit(this.#game, side);
 		this.#publishEvents();
 	}
 
@@ -123,10 +128,21 @@ export class MatchRoom extends Room<{ state: MatchState }> {
 		return side === null ? undefined : this.state.players[side];
 	}
 
+	/** Without its host the lobby closes; without its guest the code works again. */
+	async #leaveLobby(side: Side): Promise<void> {
+		if (side === 0) {
+			// Not awaited: disconnecting waits for this very handler to finish.
+			void this.disconnect();
+			return;
+		}
+		this.state.players.splice(side, 1);
+		await this.unlock();
+	}
+
 	#startRound(): void {
 		if (!this.#balance) return;
 		this.#game = createGame({ balance: this.#balance, mode: "online", seed: randomInt(2 ** 31) });
-		for (const player of this.state.players) player.wantsRematch = false;
+		for (const player of this.state.players) player.ready = false;
 		this.state.round++;
 		this.state.phase = "playing";
 	}
@@ -152,10 +168,11 @@ export class MatchRoom extends Room<{ state: MatchState }> {
 		if (!result.ok) client.send("rejected", result.reason);
 	}
 
-	#onRematch(client: Client): void {
+	#onReady(client: Client): void {
 		const player = this.#playerOf(client);
-		if (!player || this.state.phase !== "ended") return;
-		player.wantsRematch = true;
-		if (this.state.players.every(({ wantsRematch, connected }) => wantsRematch && connected)) this.#startRound();
+		if (!player || (this.state.phase !== "waiting" && this.state.phase !== "ended")) return;
+		player.ready = true;
+		const { players } = this.state;
+		if (players.length === 2 && players.every(({ ready, connected }) => ready && connected)) this.#startRound();
 	}
 }

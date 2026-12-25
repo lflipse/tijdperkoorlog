@@ -18,27 +18,59 @@ describe("match room", { concurrency: true }, () => {
 	});
 	after(() => server.stop());
 
-	async function startMatch(balance = RICH): Promise<{ host: MatchClient; guest: MatchClient }> {
+	async function openLobby(balance = RICH): Promise<{ host: MatchClient; guest: MatchClient }> {
 		const host: MatchClient = await new Client(server.url).create("match", { balance, presetName: "test" });
 		const guest: MatchClient = await new Client(server.url).joinById(host.roomId);
 		for (const room of [host, guest]) {
 			room.onMessage("*", () => {});
 			room.reconnection.minUptime = 0;
 		}
-		await until(() => host.state.phase === "playing" && guest.state.players?.length === 2);
+		await until(() => host.state.players?.length === 2 && guest.state.players?.length === 2);
+		return { host, guest };
+	}
+	async function startMatch(balance = RICH): Promise<{ host: MatchClient; guest: MatchClient }> {
+		const { host, guest } = await openLobby(balance);
+		guest.send("ready");
+		await until(() => host.state.phase === "playing" && guest.state.phase === "playing");
 		return { host, guest };
 	}
 	const send = (room: MatchClient, command: Command) => room.send("command", command);
 
-	test("starts when the second player enters the four letter code", async () => {
-		// Given / When - a host and a guest
-		const { host, guest } = await startMatch();
-
-		// Then - both see the same running match with the chosen balance
+	test("shows the guest the balance and starts when the guest is ready", async () => {
+		// Given - a guest who entered the four letter code
+		const { host, guest } = await openLobby();
 		assert.match(host.roomId, /^[A-Z]{4}$/);
-		assert.equal(guest.state.players[1]?.sessionId, guest.sessionId);
 		assert.deepEqual(JSON.parse(guest.state.balance), RICH);
-		await until(() => guest.state.tick > 10);
+		assert.equal(guest.state.phase, "waiting");
+
+		// When - the guest agrees
+		guest.send("ready");
+
+		// Then - the match runs
+		await until(() => guest.state.phase === "playing" && guest.state.tick > 10);
+	});
+
+	test("accepts another guest after the first one left the lobby", async () => {
+		// Given - a lobby that the guest leaves again
+		const { host, guest } = await openLobby();
+		await guest.leave();
+		await until(() => host.state.players.length === 1);
+
+		// When - somebody else uses the same code
+		const next: MatchClient = await new Client(server.url).joinById(host.roomId);
+
+		// Then - that player gets the seat
+		await until(() => host.state.players[1]?.sessionId === next.sessionId);
+	});
+
+	test("closes the lobby when the host leaves", async () => {
+		const { host, guest } = await openLobby();
+		let isClosed = false;
+		guest.onLeave(() => {
+			isClosed = true;
+		});
+		await host.leave();
+		await until(() => isClosed);
 	});
 
 	test("lets the guest train units and build a school", async () => {
@@ -92,10 +124,10 @@ describe("match room", { concurrency: true }, () => {
 		await until(() => guest.state.phase === "ended", 20_000);
 
 		// When - first one and then both ask for a rematch
-		host.send("rematch");
-		await until(() => guest.state.players[0]?.wantsRematch === true);
+		host.send("ready");
+		await until(() => guest.state.players[0]?.ready === true);
 		assert.equal(guest.state.round, 1);
-		guest.send("rematch");
+		guest.send("ready");
 
 		// Then - a fresh round starts
 		await until(() => guest.state.round === 2 && guest.state.phase === "playing" && guest.state.winner === -1);
