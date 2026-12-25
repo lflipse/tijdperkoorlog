@@ -101,6 +101,8 @@ export const TRAIN_SECONDS: Readonly<PerClass> = [0.5, 1, 2];
 export const SUPER_SOLDIER_TRAIN_SECONDS = 10;
 export const SPECIAL_COOLDOWN_SECONDS = 100;
 export const BASE_QUEUE_SIZE = 5;
+/** Units of one side on the field; about as many as fit in a row. Keeps the server fast. */
+export const MAX_FIELD_UNITS = 40;
 /** Unit health multiplier for the computer, per difficulty. */
 export const DIFFICULTY_HEALTH = [1, 1.25, 1.5] as const;
 export type Difficulty = 0 | 1 | 2;

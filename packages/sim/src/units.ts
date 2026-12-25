@@ -66,7 +66,6 @@ function setState(unit: Unit, state: UnitState): void {
 	unit.anim = startAnimation(name);
 }
 
-/** Standing still, so a friend behind it must stop too. */
 function isStanding(unit: Unit): boolean {
 	return unit.spec.kind === "melee"
 		? unit.state === "idle" || unit.state === "attack"
@@ -79,11 +78,32 @@ function isWalking(unit: Unit): boolean {
 
 type Hit =
 	| { readonly kind: "enemy"; readonly unit: Unit }
-	| { readonly kind: "friend"; readonly unit: Unit }
+	| { readonly kind: "friend"; readonly unit: Unit; readonly isOverlapping: boolean }
 	| { readonly kind: "base"; readonly side: Side };
+
+/** Space between a unit and the one ahead of it; negative when they overlap. */
+function gapTo(unit: Unit, ahead: Unit): number {
+	return Math.abs(ahead.x - unit.x) - (unit.spec.collider.width + ahead.spec.collider.width) / 2;
+}
+
+/**
+ * Units may overlap at the door of their base. The last one waits there until the others have left. It does not
+ * attack meanwhile, because a pile of ranged units would make a base impossible to take.
+ */
+function overlappingFriend(game: Game, unit: Unit): Unit | undefined {
+	const direction = directionOf(unit.side);
+	return game.units.find((other) => {
+		if (other === unit || other.dying || other.side !== unit.side) return false;
+		const lead = (other.x - unit.x) * direction;
+		const isAhead = lead > 0 || (lead === 0 && other.id < unit.id);
+		return isAhead && gapTo(unit, other) < -0.01;
+	});
+}
 
 /** Finds the nearest unit or enemy base in front of a unit. */
 function castRay(game: Game, unit: Unit, reach: Reach, ignoreFriends = false): Hit | null {
+	const friend = ignoreFriends ? undefined : overlappingFriend(game, unit);
+	if (friend) return { kind: "friend", unit: friend, isOverlapping: true };
 	const direction = directionOf(unit.side);
 	const originX = unit.x;
 	const originY = GROUND_Y + reach.offsetY;
@@ -105,7 +125,9 @@ function castRay(game: Game, unit: Unit, reach: Reach, ignoreFriends = false): H
 		if (ignoreFriends && other.side === unit.side) continue;
 		const box = unitBox(other);
 		if (originY < box.top || originY > box.bottom) continue;
-		consider(box.left, box.right, { kind: other.side === unit.side ? "friend" : "enemy", unit: other });
+		const isFriend = other.side === unit.side;
+		const hit: Hit = isFriend ? { kind: "friend", unit: other, isOverlapping: false } : { kind: "enemy", unit: other };
+		consider(box.left, box.right, hit);
 	}
 	const enemy = opponentOf(unit.side);
 	if (originY >= BASE_Y - BASE_HEIGHT && originY <= BASE_Y) {
@@ -115,14 +137,13 @@ function castRay(game: Game, unit: Unit, reach: Reach, ignoreFriends = false): H
 }
 
 function walk(game: Game, unit: Unit): void {
+	if (overlappingFriend(game, unit)) return;
 	const direction = directionOf(unit.side);
-	const front = unit.x + (direction * unit.spec.collider.width) / 2;
 	let distance = unit.spec.speed * game.rules.knobs.walkSpeed * TICK_SECONDS;
 	for (const other of game.units) {
 		if (other === unit || other.dying) continue;
 		if ((other.x - unit.x) * direction <= 0) continue;
-		const back = other.x - (direction * other.spec.collider.width) / 2;
-		const gap = (back - front) * direction;
+		const gap = gapTo(unit, other);
 		if (gap < -0.01) continue;
 		if (gap < distance) distance = Math.max(0, gap);
 	}
@@ -181,7 +202,7 @@ function thinkMelee(game: Game, unit: Unit): void {
 	if (unit.state === "walk") {
 		if (!hit) walk(game, unit);
 		else if (hit.kind !== "friend") setState(unit, "attack");
-		else if (isStanding(hit.unit)) setState(unit, "idle");
+		else if (hit.isOverlapping || isStanding(hit.unit)) setState(unit, "idle");
 	} else if (unit.state === "attack") {
 		if (!hit) setState(unit, "walk");
 		else runFrameEvents(game, unit, { melee: hit, ranged: hit });
@@ -202,7 +223,7 @@ function thinkRanged(game: Game, unit: Unit, rangedReach: Reach): void {
 	switch (startState) {
 		case "idle":
 			if (!melee) setState(unit, "walk");
-			else if (melee.kind === "friend" && ranged) setState(unit, "idle_attack");
+			else if (melee.kind === "friend" && !melee.isOverlapping && ranged) setState(unit, "idle_attack");
 			return;
 		case "idle_attack":
 			if (!ranged) setState(unit, "walk");
@@ -229,6 +250,7 @@ function thinkRanged(game: Game, unit: Unit, rangedReach: Reach): void {
 
 function blockByMelee(unit: Unit, melee: Hit, behindFriend: UnitState): void {
 	if (melee.kind !== "friend") setState(unit, "melee_attack");
+	else if (melee.isOverlapping) setState(unit, "idle");
 	else if (isStanding(melee.unit)) setState(unit, behindFriend);
 }
 

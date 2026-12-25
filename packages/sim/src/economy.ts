@@ -4,6 +4,7 @@ import {
 	BASE_QUEUE_SIZE,
 	type ClassIndex,
 	ENTRANCE_X,
+	MAX_FIELD_UNITS,
 	SCHOOL,
 	type Side,
 	TICK_SECONDS,
@@ -41,10 +42,10 @@ export function spawnPoint(game: Game, side: Side): number {
 }
 
 function isSpawnBlocked(game: Game, side: Side): boolean {
-	return livingUnits(game, side).some((unit) => isAtEntrance(game, side, unit));
+	return livingUnits(game, side).length >= MAX_FIELD_UNITS;
 }
 
-/** Is the unit in the area just outside the entrance that must be clear for the next one? */
+/** Is the unit in the area just outside the entrance? */
 export function isAtEntrance(game: Game, side: Side, unit: Unit): boolean {
 	const center = spawnPoint(game, side) + directionOf(side) * 32;
 	const { left, right } = unitBox(unit);
