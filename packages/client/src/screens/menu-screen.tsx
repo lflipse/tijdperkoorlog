@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { GameAudio } from "../game/audio.ts";
 import { LANGUAGES, type Language, setLanguage, t, useLanguage } from "../i18n/language.ts";
+import { CameraChoice } from "./camera-choice.tsx";
 import { Choice } from "./choice.tsx";
 import { MuteButton } from "./sound-controls.tsx";
 
@@ -57,6 +58,7 @@ export function MenuScreen({ audio, isBusy, error, onSetup, onJoin }: MenuScreen
 				value={language}
 				onChange={setLanguage}
 			/>
+			<CameraChoice />
 			<MuteButton audio={audio} />
 		</div>
 	);

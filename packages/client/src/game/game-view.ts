@@ -3,6 +3,7 @@ import { manifest } from "@tijdperk/sim/manifest";
 import type { MatchSession, SessionPhase } from "../match/match-session.ts";
 import type { MatchView, UnitView } from "../match/match-view.ts";
 import type { GameAudio } from "./audio.ts";
+import { cameraMode } from "./camera-mode.ts";
 import { Effects } from "./effects.ts";
 import { Hud } from "./hud.ts";
 import { contains, Painter, type Point } from "./painter.ts";
@@ -34,6 +35,8 @@ export class GameView {
 	#session: MatchSession | null = null;
 	#phase: SessionPhase | null = null;
 	#pointer: Point | null = null;
+	/** Screen position of the pointer that drags the camera. */
+	#drag: { readonly pointerId: number; readonly x: number } | null = null;
 	#scale = 1;
 	#lastFrame = performance.now();
 	#frameRequest = 0;
@@ -74,9 +77,10 @@ export class GameView {
 		addEventListener("keydown", ({ key }) => this.#keys.add(key.toLowerCase()), { signal });
 		addEventListener("keyup", ({ key }) => this.#keys.delete(key.toLowerCase()), { signal });
 		addEventListener("blur", () => this.#keys.clear(), { signal });
-		canvas.addEventListener("pointermove", (event) => this.#movePointer(event), { signal });
+		canvas.addEventListener("pointermove", (event) => this.#dragCamera(event), { signal });
 		canvas.addEventListener("pointerleave", () => this.#movePointer(null), { signal });
 		canvas.addEventListener("pointerdown", (event) => this.#click(event), { signal });
+		canvas.addEventListener("lostpointercapture", () => this.#endDrag(), { signal });
 		canvas.addEventListener(
 			"wheel",
 			(event) => {
@@ -114,12 +118,37 @@ export class GameView {
 		if (this.#hud.click(this.#pointer, view, session.side)) return;
 		const { placement } = this.#hud;
 		const slot = this.#slotAt(this.#viewport.toWorld(this.#pointer));
-		if (!placement || slot === null) return;
+		if (!placement || slot === null) {
+			this.#startDrag(event.pointerId, this.#pointer.x);
+			return;
+		}
 		const player = view.players[session.side];
 		if (!isSlotUsable(player, slot, placement.action)) return;
 		if (placement.action === "sell") session.send({ type: "sellTurret", slot });
 		else session.send({ type: "buildTurret", tier: tierOf(placement.key), slot });
 		this.#hud.finishPlacement();
+	}
+
+	#startDrag(pointerId: number, x: number): void {
+		if (cameraMode() !== "drag" || this.#drag) return;
+		const { canvas } = this.#options;
+		this.#drag = { pointerId, x };
+		canvas.setPointerCapture(pointerId);
+		canvas.style.cursor = "grabbing";
+	}
+
+	#dragCamera(event: PointerEvent): void {
+		this.#movePointer(event);
+		if (!this.#pointer || this.#drag?.pointerId !== event.pointerId) return;
+		const { x } = this.#pointer;
+		this.#viewport.scroll(this.#drag.x - x);
+		this.#drag = { pointerId: event.pointerId, x };
+	}
+
+	/** The browser releases the pointer by itself when the button or finger goes up. */
+	#endDrag(): void {
+		this.#drag = null;
+		this.#options.canvas.style.cursor = "";
 	}
 
 	#frame(now: number): void {
@@ -191,7 +220,7 @@ export class GameView {
 		const isPressed = (...keys: string[]) => keys.some((key) => this.#keys.has(key));
 		if (isPressed("arrowright", "d")) this.#viewport.pan(1, seconds);
 		else if (isPressed("arrowleft", "a")) this.#viewport.pan(-1, seconds);
-		else if (this.#pointer && !isOverMenu && this.#phase?.name === "playing") {
+		else if (cameraMode() === "edge" && this.#pointer && !isOverMenu && this.#phase?.name === "playing") {
 			this.#viewport.pan(this.#viewport.edgeDirection(this.#pointer), seconds);
 		}
 	}

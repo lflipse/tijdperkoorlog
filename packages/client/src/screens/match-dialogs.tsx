@@ -2,6 +2,7 @@ import type { GameAudio } from "../game/audio.ts";
 import { t } from "../i18n/language.ts";
 import { LocalMatch } from "../match/local-match.ts";
 import type { MatchSession, SessionPhase } from "../match/match-session.ts";
+import { CameraChoice } from "./camera-choice.tsx";
 import { MuteButton, VolumeSliders } from "./sound-controls.tsx";
 
 type PauseDialogProps = {
@@ -24,6 +25,7 @@ export function PauseDialog({ session, audio, onResume, onQuit }: PauseDialogPro
 			</button>
 			<VolumeSliders audio={audio} />
 			<MuteButton audio={audio} />
+			<CameraChoice />
 			<button type="button" className="btn" onClick={onQuit}>
 				{t("game.quit")}
 			</button>
