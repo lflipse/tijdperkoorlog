@@ -31,9 +31,16 @@ export const KNOBS = {
 	specialDamage: { min: 0, max: 10, step: 0.05 },
 	/** Damage multiplier against the class you counter; 1 disables counters. */
 	counterStrength: { min: 1, max: 5, step: 0.05 },
+	/** Seconds with an empty field before barbarians attack; school rules only. */
+	barbarianDelay: { min: 1, max: 600, step: 1 },
+	/** Seconds at the start of a match in which that countdown does not run; school rules only. */
+	barbarianGrace: { min: 0, max: 600, step: 1 },
 } as const satisfies Record<string, Range>;
 export type Knob = keyof typeof KNOBS;
 export const KNOB_KEYS = Object.keys(KNOBS).filter((key): key is Knob => key in KNOBS);
+
+/** Knobs that do nothing without the school rules. */
+export const SCHOOL_KNOBS: readonly Knob[] = ["barbarianDelay", "barbarianGrace"];
 
 export const STATS = {
 	cost: { min: 1, max: 10_000_000, step: 1 },
@@ -54,6 +61,8 @@ const knobsSchema = z.strictObject({
 	specialCooldown: within(KNOBS.specialCooldown),
 	specialDamage: within(KNOBS.specialDamage),
 	counterStrength: within(KNOBS.counterStrength),
+	barbarianDelay: within(KNOBS.barbarianDelay),
+	barbarianGrace: within(KNOBS.barbarianGrace),
 } satisfies Record<Knob, z.ZodType>);
 
 const wholeCost = z.number().int().min(STATS.cost.min).max(STATS.cost.max).optional();
@@ -132,6 +141,8 @@ const ORIGINAL_KNOBS: Record<Knob, number> = {
 	specialCooldown: 1,
 	specialDamage: 1,
 	counterStrength: 1,
+	barbarianDelay: 15,
+	barbarianGrace: 30,
 };
 const BALANCED_KNOBS: Record<Knob, number> = {
 	...ORIGINAL_KNOBS,

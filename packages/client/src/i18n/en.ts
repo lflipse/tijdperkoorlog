@@ -65,6 +65,8 @@ export const en = {
 	"knob.specialCooldown": "Special cooldown",
 	"knob.specialDamage": "Special damage",
 	"knob.counterStrength": "Counter strength",
+	"knob.barbarianDelay": "Seconds until barbarians",
+	"knob.barbarianGrace": "Quiet start in seconds",
 
 	"lobby.title": "Online match",
 	"lobby.shareCode": "Give this code to your opponent:",

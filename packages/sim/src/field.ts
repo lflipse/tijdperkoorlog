@@ -1,4 +1,4 @@
-import { GROUND_Y, type Side, SPAWN_X, WORLD_WIDTH } from "./constants.ts";
+import { FIELD_X, GROUND_Y, type Side, WORLD_WIDTH } from "./constants.ts";
 import type { Game, Unit } from "./state.ts";
 
 export type Box = { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number };
@@ -23,9 +23,9 @@ export function directionOf(side: Side): 1 | -1 {
 	return side === 1 ? -1 : 1;
 }
 
-/** 0 at the side's own spawn point, 1 at the opponent's. */
+/** 0 at the side's own base, 1 at the opponent's. */
 export function fieldProgress(side: Side, x: number): number {
-	return Math.max(0, Math.min(1, (mirrorX(side, x) - SPAWN_X[0]) / (SPAWN_X[1] - SPAWN_X[0])));
+	return Math.max(0, Math.min(1, (mirrorX(side, x) - FIELD_X[0]) / (FIELD_X[1] - FIELD_X[0])));
 }
 
 export function isOwnHalf(side: Side, x: number): boolean {

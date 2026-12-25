@@ -4,6 +4,7 @@ import {
 	KNOBS,
 	plainBalance,
 	resolveRules,
+	SCHOOL_KNOBS,
 	STATS,
 	type Stat,
 } from "@tijdperk/sim/balance";
@@ -24,10 +25,11 @@ const TURRET_STATS = ["cost", "damage"] as const satisfies readonly Stat[];
 export function BalanceEditor({ balance, onChange }: BalanceEditorProps) {
 	const base = resolveRules(plainBalance(balance.base));
 	const rules = resolveRules(balance);
+	const knobs = KNOB_KEYS.filter((key) => rules.hasSchool || !SCHOOL_KNOBS.includes(key));
 	return (
 		<>
 			<div className="knobs">
-				{KNOB_KEYS.map((key) => (
+				{knobs.map((key) => (
 					<div className="knob" key={key}>
 						<span>{t(`knob.${key}`)}</span>
 						<NumberField

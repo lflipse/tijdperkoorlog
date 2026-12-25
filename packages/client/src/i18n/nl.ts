@@ -66,6 +66,8 @@ export const nl = {
 	"knob.specialCooldown": "Wachttijd special",
 	"knob.specialDamage": "Schade special",
 	"knob.counterStrength": "Sterkte van counters",
+	"knob.barbarianDelay": "Seconden tot barbaren",
+	"knob.barbarianGrace": "Rustige start in seconden",
 
 	"lobby.title": "Online potje",
 	"lobby.shareCode": "Geef deze code aan je tegenstander:",

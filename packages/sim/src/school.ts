@@ -1,8 +1,8 @@
-import { unitKeyOf } from "./balance.ts";
-import { AGE_XP_SCALE, opponentOf, SCHOOL, type Side, SPAWN_X, TICK_SECONDS } from "./constants.ts";
+import { type Rules, unitKeyOf } from "./balance.ts";
+import { AGE_XP_SCALE, FIELD_X, opponentOf, SCHOOL, type Side, TICK_SECONDS } from "./constants.ts";
 import { spawnPoint, unitPrice } from "./economy.ts";
 import { fieldProgress, livingUnits, mirrorX } from "./field.ts";
-import type { Game } from "./state.ts";
+import type { Game, UnitOrigin } from "./state.ts";
 import { spawnUnit } from "./units.ts";
 
 function tickConstruction(game: Game, side: Side): void {
@@ -20,7 +20,7 @@ function tickConstruction(game: Game, side: Side): void {
 function spawnBarbarians(game: Game, side: Side): void {
 	const key = unitKeyOf(game.players[side].age, 0);
 	for (let i = 0; i < SCHOOL.idleUnits; i++) {
-		const x = SPAWN_X[0] + (SCHOOL.barbarianDistance + i * 0.03) * (SPAWN_X[1] - SPAWN_X[0]);
+		const x = FIELD_X[0] + (SCHOOL.barbarianDistance + i * 0.03) * (FIELD_X[1] - FIELD_X[0]);
 		spawnUnit(game, { side: opponentOf(side), key, x: mirrorX(side, x), origin: "barbarian" });
 	}
 }
@@ -34,6 +34,11 @@ function spawnMilitia(game: Game, side: Side): void {
 	}
 }
 
+/** How long the field must stay empty before militia or barbarians appear. */
+export function idleLimit({ knobs }: Rules, outcome: UnitOrigin): number {
+	return outcome === "militia" ? SCHOOL.militiaSeconds : knobs.barbarianDelay;
+}
+
 function tickIdleClock(game: Game, side: Side): void {
 	const player = game.players[side];
 	const isBusy = game.units.some((unit) => !unit.dying && (unit.origin === "barbarian") !== (unit.side === side));
@@ -45,8 +50,9 @@ function tickIdleClock(game: Game, side: Side): void {
 		const isBroke = player.gold < unitPrice(game.rules, player, 0);
 		player.idleOutcome = isBroke ? "militia" : "barbarian";
 	}
+	if (player.idleOutcome === "barbarian" && game.time < game.rules.knobs.barbarianGrace) return;
 	player.idleSeconds += TICK_SECONDS;
-	if (player.idleSeconds < SCHOOL.idleSeconds) return;
+	if (player.idleSeconds < idleLimit(game.rules, player.idleOutcome)) return;
 	player.idleSeconds = 0;
 	if (player.idleOutcome === "militia") spawnMilitia(game, side);
 	else spawnBarbarians(game, side);

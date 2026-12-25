@@ -51,8 +51,8 @@ Copy `.env.example` to `.env` and adjust it, or set environment variables. Docke
 - **School:** takes 35 seconds to build and pauses while enemies are close to your base. It gives XP and unlocks research. Each of the 4 levels allows one more research per age.
 - **Research:** attack or defense per unit type, 3 levels each. Paid with XP. Researched units cost 10% more gold per level.
 - **Workshop:** from school level 3. Each of its 2 levels trains units faster and makes the queue 2 longer.
-- **Barbarians:** if you have no units on the field for 7 seconds, two of them attack your base.
-- **Militia:** if you cannot afford any unit at that moment, you get two free units instead.
+- **Barbarians:** if you have no units on the field for 15 seconds, two of them attack your base. The countdown does not run in the first 30 seconds of a match. Both times are settings.
+- **Militia:** if you cannot afford any unit when your field becomes empty, you get two free units after 7 seconds instead.
 
 On the setup screen you can change every number: global settings such as start gold and walking speed, and the cost, health and damage per unit and turret. Save the result as a preset to use it again.
 
@@ -113,7 +113,7 @@ npm run dev:client   # in a second terminal, port 5173
 | `src` | Frozen copy of the old rules, only for the balance lab |
 
 - **Both modes share the sim.** A match against the computer runs it in the browser, an online match runs it on the server at 60 steps per second.
-- **Golden tests** compare the sim with recordings of the old rules, so a refactor cannot change the game unnoticed. If you change a rule on purpose, remove the scenarios in `packages/sim/test/scenarios.ts` that it breaks and cover the new rule in `rules.test.ts`.
+- **Golden tests** replay recorded matches, so a refactor cannot change the game unnoticed. After an intended rule change, record them again with `node packages/sim/test/record-golden.ts`.
 - **The balance lab still uses the old rules.** It does not know the presets. It also applies the 10% range penalty to 1v1 balance after a school match in the same run, which the game no longer does.
 - **`medival` and `miltary` are misspelled on purpose.** The sprite files use those names.
 - **Texts** are in `packages/client/src/i18n`. A missing translation is a type error.

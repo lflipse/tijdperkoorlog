@@ -12,6 +12,7 @@ import {
 	type TurretTier,
 } from "@tijdperk/sim/constants";
 import { queueSize, schoolPrice, unitPrice, workshopPrice } from "@tijdperk/sim/economy";
+import { idleLimit } from "@tijdperk/sim/school";
 import { t } from "../i18n/language.ts";
 import type { MatchView, PlayerView } from "../match/match-view.ts";
 import { contains, type Painter, type Point, type Rect } from "./painter.ts";
@@ -113,7 +114,7 @@ export class Hud {
 		for (const button of buttons) this.#button(button, button === hovered);
 		this.#resources(player);
 		this.#queue(player);
-		if (view.rules.hasSchool) this.#idleClock(player);
+		if (view.rules.hasSchool) this.#idleClock(view.rules, player);
 		const now = performance.now();
 		const text = this.#message && this.#message.until > now ? this.#message.text : hovered?.hint;
 		if (text) painter.text(text, { x: 163, y: 56 }, { size: 20, color: YELLOW });
@@ -485,15 +486,16 @@ export class Hud {
 	}
 
 	/** Counts down to barbarians or militia while the player has nothing on the field. */
-	#idleClock({ idleSeconds, idleOutcome }: PlayerView): void {
+	#idleClock(rules: Rules, { idleSeconds, idleOutcome }: PlayerView): void {
 		if (idleSeconds <= 0) return;
 		const { painter } = this.#options;
-		const left = Math.max(0, SCHOOL.idleSeconds - idleSeconds);
+		const limit = idleLimit(rules, idleOutcome);
+		const left = Math.max(0, limit - idleSeconds);
 		const isMilitia = idleOutcome === "militia";
 		const width = 180;
 		const color = isMilitia ? "#3f8f4a" : left < 5 ? "#b08a4a" : "#8a8a8a";
 		painter.rect({ x: 163, y: 84, width: width + 4, height: 20 }, "rgba(0,0,0,.35)");
-		painter.rect({ x: 165, y: 86, width: (width * left) / SCHOOL.idleSeconds, height: 16 }, color);
+		painter.rect({ x: 165, y: 86, width: (width * left) / limit, height: 16 }, color);
 		const text = t(isMilitia ? "hud.militiaIn" : "hud.barbariansIn", { seconds: Math.ceil(left) });
 		painter.text(text, { x: 167 + width / 2, y: 88 }, { size: 12, color: WHITE, align: "center" });
 	}

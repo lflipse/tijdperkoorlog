@@ -2,6 +2,8 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { balanceChanges, balanceSchema, plainBalance, resolveRules } from "../src/balance.ts";
 import { applyCommand, type Command } from "../src/commands.ts";
+import { ENTRANCE_X, SCHOOL, WORLD_WIDTH } from "../src/constants.ts";
+import { spawnPoint } from "../src/economy.ts";
 import { createGame, forfeit, step } from "../src/game.ts";
 import type { Game } from "../src/state.ts";
 
@@ -102,6 +104,54 @@ describe("commands", () => {
 		// Then - it is refused for free
 		assert.deepEqual(result, { ok: false, reason: "queueFull" });
 		assert.equal(player.gold, goldBefore);
+	});
+});
+
+for (const mode of ["computer", "online"] as const) {
+	test(`spawns both players at the door of their own building in ${mode} matches`, () => {
+		// Given - players in different ages, whose buildings have different doors
+		const game = createGame({ balance: plainBalance("original"), mode, seed: 1 });
+		game.players[0].age = 1;
+		game.players[1].age = 4;
+
+		// When / Then - each unit appears at the door of that age, mirrored for side 1
+		assert.equal(spawnPoint(game, 0), ENTRANCE_X[1]);
+		assert.equal(spawnPoint(game, 1), WORLD_WIDTH - ENTRANCE_X[4]);
+	});
+}
+
+describe("barbarians", () => {
+	const barbarianDelay = 10;
+	const barbarianGrace = 20;
+	const emptySchoolGame = (startGold: number) =>
+		createGame({
+			balance: { ...plainBalance("school"), knobs: { startGold, barbarianDelay, barbarianGrace } },
+			mode: "online",
+			seed: 1,
+		});
+	const origins = (game: Game) => new Set(game.units.map(({ origin }) => origin));
+
+	test("stay away until the quiet start and the countdown are over", () => {
+		// Given - a match in which nobody trains a unit
+		const game = emptySchoolGame(400);
+
+		// When - it runs until just before the end of the countdown
+		runSeconds(game, barbarianGrace + barbarianDelay - 1);
+
+		// Then - the field is still empty
+		assert.equal(game.units.length, 0);
+	});
+
+	test("attack once the quiet start and the countdown are over", () => {
+		const game = emptySchoolGame(400);
+		runSeconds(game, barbarianGrace + barbarianDelay + 1);
+		assert.deepEqual(origins(game), new Set(["barbarian"]));
+	});
+
+	test("do not delay the militia of a player without gold", () => {
+		const game = emptySchoolGame(0);
+		runSeconds(game, SCHOOL.militiaSeconds + 1);
+		assert.deepEqual(origins(game), new Set(["militia"]));
 	});
 });
 

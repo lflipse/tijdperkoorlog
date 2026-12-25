@@ -1,8 +1,8 @@
 import {
 	AGES,
-	AI_SPAWN_X,
 	BASE_X,
 	BASE_Y,
+	ENTRANCE_X,
 	GROUND_Y,
 	SIDES,
 	type Side,
@@ -229,7 +229,7 @@ export class WorldRenderer {
 
 	#spawnGlow(view: MatchView, side: Side, strength: number): void {
 		if (strength <= 0.01) return;
-		const x = view.mode === "computer" && side === 1 ? AI_SPAWN_X - 10 : mirrorX(side, 207);
+		const x = mirrorX(side, ENTRANCE_X[view.players[side].age]);
 		this.#painter.isolated((context) => {
 			context.translate(x, BASE_Y - 43);
 			context.globalAlpha = strength;

@@ -1,17 +1,15 @@
 import { type Rules, unitKeyOf } from "./balance.ts";
 import {
 	AGE_GOLD_SCALE,
-	AI_SPAWN_X,
 	BASE_QUEUE_SIZE,
 	type ClassIndex,
+	ENTRANCE_X,
 	SCHOOL,
 	type Side,
-	SPAWN_AREA_X,
-	SPAWN_X,
 	TICK_SECONDS,
 } from "./constants.ts";
-import { livingUnits, unitBox } from "./field.ts";
-import type { Game, Player } from "./state.ts";
+import { directionOf, livingUnits, mirrorX, unitBox } from "./field.ts";
+import type { Game, Player, Unit } from "./state.ts";
 import { spawnUnit } from "./units.ts";
 
 /** The part of a player that prices depend on, so the client can price a synced player too. */
@@ -38,15 +36,18 @@ export function queueSize({ workshop }: Pick<Buyer, "workshop">): number {
 }
 
 export function spawnPoint(game: Game, side: Side): number {
-	return side === 1 && game.mode === "computer" ? AI_SPAWN_X : SPAWN_X[side];
+	return mirrorX(side, ENTRANCE_X[game.players[side].age]);
 }
 
 export function isSpawnBlocked(game: Game, side: Side): boolean {
-	const center = side === 1 && game.mode === "computer" ? AI_SPAWN_X : SPAWN_AREA_X[side];
-	return livingUnits(game, side).some((unit) => {
-		const { left, right } = unitBox(unit);
-		return right > center - 25 && left < center + 25;
-	});
+	return livingUnits(game, side).some((unit) => isAtEntrance(game, side, unit));
+}
+
+/** Is the unit in the area just outside the entrance that must be clear for the next one? */
+export function isAtEntrance(game: Game, side: Side, unit: Unit): boolean {
+	const center = spawnPoint(game, side) + directionOf(side) * 32;
+	const { left, right } = unitBox(unit);
+	return right > center - 25 && left < center + 25;
 }
 
 function spawnNextInQueue(game: Game, side: Side): void {

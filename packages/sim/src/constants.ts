@@ -72,10 +72,10 @@ export const BASE_X = [118, 2014] as const;
 export const BASE_Y = 565;
 export const BASE_HALF_WIDTH = 156;
 export const BASE_HEIGHT = 183;
-export const SPAWN_X = [201, 1931] as const;
-export const SPAWN_AREA_X = [233, 1899] as const;
-/** The computer spawns its units a little further from its base. */
-export const AI_SPAWN_X = 1874;
+/** Where progress across the field starts and ends. */
+export const FIELD_X = [201, 1931] as const;
+/** Door of the base in each age, measured in the artwork of side 0; units appear here. */
+export const ENTRANCE_X: Readonly<PerAge> = [219, 257, 245, 236, 222];
 export const SLOT_OFFSETS = [
 	[60, -174],
 	[60, -244],
@@ -122,7 +122,7 @@ export const SCHOOL = {
 	workshopSpeed: 0.5,
 	workshopQueue: 2,
 	/** Seconds without units on the field before barbarians or militia appear. */
-	idleSeconds: 7,
+	militiaSeconds: 7,
 	idleUnits: 2,
 	barbarianDistance: 0.15,
 } as const;

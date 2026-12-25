@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 
-/** A game implementation the scenarios can drive: the legacy sim when recording, the new one when testing. */
+/** What a scenario needs to play a match. */
 export type Driver = {
 	command(side: 0 | 1, name: string, ...args: number[]): void;
 	grant(side: 0 | 1, gold: number, xp: number): void;

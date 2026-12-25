@@ -1,7 +1,7 @@
 import { turretKeyOf, unitKeyOf } from "./balance.ts";
 import { advanceAge } from "./commands.ts";
-import { AI_SPAWN_X, type ClassIndex, LAST_AGE, SLOT_COUNT, TICK_SECONDS } from "./constants.ts";
-import { unitBox } from "./field.ts";
+import { type ClassIndex, LAST_AGE, SLOT_COUNT, TICK_SECONDS } from "./constants.ts";
+import { isAtEntrance, spawnPoint } from "./economy.ts";
 import { randomBetween, randomInt } from "./random.ts";
 import type { Game } from "./state.ts";
 import { placeTurret } from "./turrets.ts";
@@ -49,10 +49,7 @@ function chooseUnit(game: Game, phase: number): { unit: ClassIndex; wait: readon
 }
 
 function tickUnits(game: Game, ai: SpawnerState): void {
-	const isBlocked = game.units.some((unit) => {
-		const { left, right } = unitBox(unit);
-		return !unit.dying && right > AI_SPAWN_X - 25 && left < AI_SPAWN_X + 25;
-	});
+	const isBlocked = game.units.some((unit) => !unit.dying && isAtEntrance(game, 1, unit));
 	if (isBlocked) {
 		ai.blocked = true;
 		return;
@@ -64,7 +61,7 @@ function tickUnits(game: Game, ai: SpawnerState): void {
 	ai.nextUnit -= TICK_SECONDS;
 	if (ai.nextUnit > 0) return;
 	const { unit, wait } = chooseUnit(game, ai.phase);
-	spawnUnit(game, { side: 1, key: unitKeyOf(game.players[1].age, unit), x: AI_SPAWN_X });
+	spawnUnit(game, { side: 1, key: unitKeyOf(game.players[1].age, unit), x: spawnPoint(game, 1) });
 	ai.unitWait = randomBetween(game, wait[0], wait[1]);
 	ai.nextUnit = ai.unitWait;
 }

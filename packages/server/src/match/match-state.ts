@@ -72,7 +72,7 @@ export const PlayerState = schema(
 		researchPerAge: t.array("uint8"),
 		workshop: t.uint8().default(0),
 		/** Tenths of a second. */
-		idleSeconds: t.uint8().default(0),
+		idleSeconds: t.uint16().default(0),
 		idleOutcome: t.string<UnitOrigin>().default("barbarian"),
 	},
 	"Player",
