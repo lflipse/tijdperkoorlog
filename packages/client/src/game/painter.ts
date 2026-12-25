@@ -108,6 +108,40 @@ export class Painter {
 		return true;
 	}
 
+	/** Draws a part of an untrimmed image. */
+	imagePart(name: string, part: Rect, { x, y, width, height }: Rect): void {
+		const sheet = this.#sprites.get(`i:${name}`);
+		if (!sheet) return;
+		this.context.drawImage(sheet.image, part.x, part.y, part.width, part.height, x, y, width, height);
+	}
+
+	/** The gold frame with red corners of the menu buttons, stretched around any rectangle. */
+	goldFrame({ x, y, width, height }: Rect): void {
+		// In the artwork corners are 12 pixels and edges 8; they are drawn a little smaller.
+		const [corner, edge] = [9, 6];
+		const right = x + width;
+		const bottom = y + height;
+		const [innerWidth, innerHeight] = [width - 2 * corner, height - 2 * corner];
+		this.rect({ x, y, width, height }, "#7b7b7b");
+		const draw = (sx: number, sy: number, sw: number, sh: number, target: Rect) =>
+			this.imagePart("ui_root", { x: sx, y: sy, width: sw, height: sh }, target);
+		draw(12, 0, 44, 8, { x: x + corner, y, width: innerWidth, height: edge });
+		draw(12, 60, 44, 8, { x: x + corner, y: bottom - edge, width: innerWidth, height: edge });
+		draw(0, 12, 8, 44, { x, y: y + corner, width: edge, height: innerHeight });
+		draw(60, 12, 8, 44, { x: right - edge, y: y + corner, width: edge, height: innerHeight });
+		for (const [sx, cornerX] of [
+			[0, x],
+			[56, right - corner],
+		] as const) {
+			for (const [sy, cornerY] of [
+				[0, y],
+				[56, bottom - corner],
+			] as const) {
+				draw(sx, sy, 12, 12, { x: cornerX, y: cornerY, width: corner, height: corner });
+			}
+		}
+	}
+
 	/** Fits an image inside a rectangle and keeps its proportions. */
 	imageFit(name: string, { x, y, width, height }: Rect): void {
 		const cut = this.#sprites.get(`i:${name}`)?.frames[0];

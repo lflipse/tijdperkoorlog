@@ -207,7 +207,7 @@ export class GameView {
 			hoveredUnit: world && unitAt(view, world),
 		});
 		const isOverMenu = this.#hud.draw(view, session.side, this.#pointer);
-		this.#moveCamera(seconds, isOverMenu || (this.#pointer !== null && this.#hud.covers(this.#pointer, view)));
+		this.#moveCamera(seconds, isOverMenu);
 	}
 
 	#loadAge(age: string): void {

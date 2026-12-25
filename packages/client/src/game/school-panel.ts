@@ -1,0 +1,360 @@
+import { type Command, researchPrice, schoolSalePrice } from "@tijdperk/sim/commands";
+import { type ClassIndex, SCHOOL } from "@tijdperk/sim/constants";
+import { schoolPrice, workshopPrice } from "@tijdperk/sim/economy";
+import { t } from "../i18n/language.ts";
+import type { PlayerView } from "../match/match-view.ts";
+import type { HudButton } from "./hud.ts";
+import type { Painter, Point, Rect } from "./painter.ts";
+
+type Icon = "school" | "workshop" | "sell" | { readonly unit: ClassIndex; readonly kind: "attack" | "defense" };
+
+type Card = {
+	readonly rect: Rect;
+	readonly icon: Icon;
+	readonly title: string;
+	readonly detail: string;
+	/** A price in gold or XP (negative when you get it back), or a text when there is nothing to buy. */
+	readonly price: { readonly currency: "gold" | "xp"; readonly amount: number } | string;
+	/** Bought and maximum levels, drawn as dots. */
+	readonly levels?: readonly [bought: number, max: number];
+	/** 0 to 1 while something is under construction. */
+	readonly progress?: number;
+	readonly isLocked: boolean;
+	readonly hint: string;
+	readonly command: Command;
+};
+
+const CARD = { width: 144, height: 62, gap: 4 } as const;
+/** Thickness of the wooden frame. */
+const FRAME = 10;
+const HEADER = FRAME + 30;
+const FOOTER = FRAME + 24;
+/** Lines up with the menu above it and runs off the right side of the screen, like the other panels. */
+const PANEL = { x: 692, y: 206, width: 460 } as const;
+const GOLD = "#f3dc29";
+/** Behind the text of a button that works; grey means locked. */
+export const ACTIVE_PLATE = "#74431a";
+const SILHOUETTE = "#2f2f2f";
+const OUTLINE = "#24180f";
+const UNIT_CLASSES = [0, 1, 2] as const satisfies readonly ClassIndex[];
+
+function cardRect(column: number, row: number, columns = 1): Rect {
+	return {
+		x: PANEL.x + FRAME + 5 + column * (CARD.width + CARD.gap),
+		y: PANEL.y + HEADER + row * (CARD.height + CARD.gap),
+		width: columns * (CARD.width + CARD.gap) - CARD.gap,
+		height: CARD.height,
+	};
+}
+
+/** Without a school there is only one thing to do: build it. */
+export function schoolPanelRect({ school }: PlayerView): Rect {
+	const rows = school ? 3 : 1;
+	return { ...PANEL, height: HEADER + rows * (CARD.height + CARD.gap) + FOOTER };
+}
+
+function researchCard(player: PlayerView, unit: ClassIndex, kind: "attack" | "defense"): Card {
+	const isDefense = kind === "defense";
+	const level = (isDefense ? player.defenseResearch : player.attackResearch)[unit];
+	const limit = player.school + SCHOOL.extraResearch;
+	const isMax = level >= SCHOOL.researchMax;
+	const isLimited = player.researchPerAge[player.age] >= limit;
+	const bonus = Math.round(SCHOOL.researchBonus[unit] * 100);
+	const xp = researchPrice(player.age, level);
+	const name = `${t(`class.${unit}`)} ${t(`hud.${kind}`)}`;
+	const increase = Math.round(SCHOOL.researchPriceIncrease * 100);
+	const hint = () => {
+		if (isMax) return t("hud.researchMax", { name });
+		return isLimited ? t("hud.researchLimit", { count: limit }) : t("hud.research", { name, bonus, xp, increase });
+	};
+	return {
+		rect: cardRect(unit, isDefense ? 1 : 0),
+		icon: { unit, kind },
+		title: t(isDefense ? "stat.health" : "stat.damage"),
+		detail: `+${bonus}%`,
+		levels: [level, SCHOOL.researchMax],
+		price: isMax ? t("hud.max") : { currency: "xp", amount: xp },
+		isLocked: isMax || isLimited,
+		hint: hint(),
+		command: { type: "research", unit, kind },
+	};
+}
+
+function schoolCard({ age, school, schoolBuildLeft }: PlayerView): Card {
+	const isBuilding = schoolBuildLeft > 0;
+	const isMax = school >= SCHOOL.maxLevel;
+	const gold = schoolPrice(age, school);
+	const next = { level: school + 1, gold, count: school + 1 + SCHOOL.extraResearch };
+	const hint = () => {
+		if (isBuilding) return t("hud.schoolBuilding");
+		if (isMax) return t("hud.schoolMax");
+		return school ? t("hud.schoolUpgrade", next) : t("hud.schoolBuild", { gold, seconds: SCHOOL.buildSeconds });
+	};
+	const price = () => {
+		if (isBuilding) return `${Math.ceil(schoolBuildLeft)}s`;
+		return isMax ? t("hud.max") : ({ currency: "gold", amount: gold } as const);
+	};
+	return {
+		rect: school ? cardRect(0, 2) : cardRect(0, 0, 3),
+		icon: "school",
+		title: school ? t("hud.baseSchool", { level: Math.min(school + 1, SCHOOL.maxLevel) }) : t("school.build"),
+		detail: t(school ? "school.moreResearch" : "school.about"),
+		price: price(),
+		...(isBuilding && { progress: 1 - schoolBuildLeft / SCHOOL.buildSeconds }),
+		isLocked: isMax || isBuilding,
+		hint: hint(),
+		command: { type: "school" },
+	};
+}
+
+function workshopCard(player: PlayerView): Card {
+	const { school, workshop } = player;
+	const isMax = workshop >= SCHOOL.workshopMax;
+	const isTooEarly = school < SCHOOL.workshopSchoolLevel;
+	const gold = workshopPrice(player);
+	const speed = SCHOOL.workshopSpeed * 100;
+	const needed = { level: SCHOOL.workshopSchoolLevel };
+	const hint = () => {
+		if (isMax) return t("hud.workshopMax");
+		if (isTooEarly) return t("hud.workshopNeedsSchool", needed);
+		return t("hud.workshopBuy", { level: workshop + 1, gold, speed, queue: SCHOOL.workshopQueue });
+	};
+	const price = () => {
+		if (isMax) return t("hud.max");
+		return isTooEarly ? t("school.needs", needed) : ({ currency: "gold", amount: gold } as const);
+	};
+	return {
+		rect: cardRect(1, 2),
+		icon: "workshop",
+		title: t("hud.baseWorkshop", { level: Math.min(workshop + 1, SCHOOL.workshopMax) }),
+		detail: t("school.faster", { speed }),
+		price: price(),
+		isLocked: isMax || isTooEarly,
+		hint: hint(),
+		command: { type: "workshop" },
+	};
+}
+
+function sellCard(player: PlayerView): Card {
+	const gold = schoolSalePrice(player);
+	return {
+		rect: cardRect(2, 2),
+		icon: "sell",
+		title: t("school.sell"),
+		detail: t("school.oneLevel"),
+		price: { currency: "gold", amount: -gold },
+		isLocked: false,
+		hint: t("hud.schoolSell", { gold }),
+		command: { type: "sellSchool" },
+	};
+}
+
+function schoolCards(player: PlayerView): Card[] {
+	if (!player.school) return [schoolCard(player)];
+	const research = (kind: "attack" | "defense") => UNIT_CLASSES.map((unit) => researchCard(player, unit, kind));
+	return [...research("attack"), ...research("defense"), schoolCard(player), workshopCard(player), sellCard(player)];
+}
+
+function isAffordable(price: Card["price"], { gold, xp }: PlayerView): boolean {
+	return typeof price === "object" && (price.currency === "gold" ? gold : xp) >= price.amount;
+}
+
+type SchoolPanelOptions = {
+	readonly painter: Painter;
+	readonly player: PlayerView;
+	readonly send: (command: Command) => void;
+	readonly close: () => void;
+};
+
+export function schoolPanelButtons({ painter, player, send, close }: SchoolPanelOptions): HudButton[] {
+	const closeRect = { x: 1116, y: PANEL.y + FRAME + 2, width: 28, height: 26 };
+	const buy = ({ command, price }: Card) => {
+		// During the first construction there is nothing else to do here. Sending already spends the gold.
+		if (!player.school && isAffordable(price, player)) close();
+		send(command);
+	};
+	return [
+		{
+			rect: closeRect,
+			hint: "",
+			onClick: close,
+			draw: (isHovered) => {
+				const color = isHovered ? "#f00" : "#c00";
+				painter.text("✕", { x: closeRect.x + 14, y: closeRect.y + 2 }, { size: 22, color, align: "center" });
+			},
+		},
+		...schoolCards(player).map((card) => ({
+			rect: card.rect,
+			hint: card.hint,
+			onClick: () => buy(card),
+			draw: (isHovered: boolean) => drawCard(painter, card, { player, isHovered }),
+		})),
+	];
+}
+
+/** Planks and frame of the menu panels, in any height. */
+function drawWood(painter: Painter, { x, y, width, height }: Rect): void {
+	// Only the part above the ornament in the corner of the artwork.
+	const tile = { x: 14, y: 4, width: width - FRAME, height: 84 };
+	for (let top = 0; top < height; top += tile.height) {
+		const part = { ...tile, height: Math.min(tile.height, height - top) };
+		painter.imagePart("ui_right", part, { ...part, x: x + FRAME, y: y + top });
+	}
+	const bars = [
+		{ x, y, width, height: FRAME },
+		{ x, y: y + height - FRAME, width, height: FRAME },
+		{ x, y, width: FRAME, height },
+	];
+	for (const bar of bars) {
+		painter.rect(bar, "#82664b");
+		painter.outline(bar, OUTLINE, 1.5);
+	}
+	for (const [part, cornerY] of [
+		[0, y],
+		[56, y + height - 14],
+	] as const) {
+		const gem = { x: 0, y: part, width: 12, height: 12 };
+		painter.imagePart("ui_root", gem, { x: x - 2, y: cornerY, width: 14, height: 14 });
+	}
+}
+
+export function drawSchoolPanel(painter: Painter, player: PlayerView, footer: string | undefined): void {
+	const panel = schoolPanelRect(player);
+	const { school, researchPerAge, age } = player;
+	drawWood(painter, panel);
+	const left = { x: panel.x + FRAME + 8, y: panel.y + FRAME + 4 };
+	painter.text(t(school ? "hud.baseSchool" : "hud.school", { level: school }), left, { size: 20, color: "#fff" });
+	if (school) {
+		const used = { used: researchPerAge[age], limit: school + SCHOOL.extraResearch };
+		const right = { x: 1104, y: panel.y + FRAME + 7 };
+		painter.text(t("hud.researchTitle", used), right, { size: 16, color: "#fff", align: "right" });
+	}
+	if (!footer) return;
+	const bottom = { x: panel.x + panel.width / 2, y: panel.y + panel.height - FOOTER + 3 };
+	painter.text(footer, bottom, { size: 13, color: "#ff0", align: "center" });
+}
+
+type CardState = { readonly player: PlayerView; readonly isHovered: boolean };
+
+function drawCard(painter: Painter, card: Card, { player, isHovered }: CardState): void {
+	const { rect, icon, title, detail, price, levels, progress, isLocked } = card;
+	const { x, y, width, height } = rect;
+	const textX = x + 58;
+	painter.goldFrame(rect);
+	painter.rect(
+		{ x: x + 54, y: y + 6, width: width - 60, height: height - 12 },
+		isLocked ? "rgba(0,0,0,.5)" : ACTIVE_PLATE,
+	);
+	drawIcon(painter, icon, { at: { x: x + 30, y: y + height / 2 }, age: player.age });
+	painter.text(title, { x: textX, y: y + 8 }, { size: 13, color: "#fff" });
+	painter.text(detail, { x: textX, y: y + 24 }, { size: 12, color: "#fff" });
+	for (let level = 0; level < (levels?.[1] ?? 0); level++) {
+		const box = { x: x + 98 + level * 13, y: y + 27, width: 9, height: 9 };
+		painter.rect(box, level < (levels?.[0] ?? 0) ? GOLD : "rgba(255,255,255,.2)");
+		painter.outline(box, "#000", 1.5);
+	}
+	if (progress === undefined) drawPrice(painter, price, { at: { x: textX, y: y + 39 }, player });
+	else drawProgress(painter, { x: textX, y: y + 41, width: width - 70, height: 12 }, progress);
+	if (progress !== undefined) return;
+	if (isLocked) painter.rect(rect, "rgba(0,0,0,.45)");
+	else if (isHovered) painter.rect(rect, "rgba(255,255,255,.18)");
+}
+
+/** Same look as the training bar. */
+export function drawProgress(painter: Painter, bar: Rect, progress: number): void {
+	painter.rect({ ...bar, width: bar.width * progress }, "#ff0001");
+	painter.outline(bar, "#000");
+}
+
+type PriceOptions = { readonly at: Point; readonly player: PlayerView };
+
+function drawPrice(painter: Painter, price: Card["price"], { at: { x, y }, player }: PriceOptions): void {
+	if (typeof price === "string") {
+		painter.text(price, { x, y: y + 1 }, { size: 12, color: "#fff" });
+		return;
+	}
+	const { currency, amount } = price;
+	if (currency === "gold") painter.image("coin", { x, y, width: 16, height: 16 });
+	else {
+		painter.rect({ x, y: y + 1, width: 22, height: 14 }, "#c00");
+		painter.text("XP", { x: x + 11, y: y + 2 }, { size: 11, color: "#fff", align: "center", shadow: false });
+	}
+	const color = isAffordable(price, player) ? "#ff0" : "#ff8a7a";
+	const label = amount < 0 ? `+${-amount}` : String(amount);
+	painter.text(label, { x: x + (currency === "gold" ? 20 : 27), y }, { size: 14, color });
+}
+
+type IconOptions = { readonly at: Point; readonly age: PlayerView["age"] };
+
+function drawIcon(painter: Painter, icon: Icon, { at, age }: IconOptions): void {
+	painter.isolated((context) => {
+		context.translate(at.x, at.y);
+		if (typeof icon === "object") {
+			// The unit menu is one image with a portrait every 80 pixels; this leaves out its frame.
+			const portrait = { x: icon.unit * 80 + 9, y: 9, width: 50, height: 50 };
+			painter.imagePart(`ui_units_${age}`, portrait, { x: -24, y: -25, width: 48, height: 50 });
+			context.translate(14, 14);
+			if (icon.kind === "attack") drawSword(context);
+			else drawHeart(context);
+			return;
+		}
+		if (icon === "school") drawSchoolIcon(painter);
+		else if (icon === "workshop") drawHammer(painter);
+		else painter.text("$", { x: 0, y: -20 }, { size: 38, color: "#0f0", align: "center" });
+	});
+}
+
+/** Fills the current path with a black outline, so it stands out on a portrait. */
+function fillOutlined(context: CanvasRenderingContext2D, color: string): void {
+	context.closePath();
+	context.strokeStyle = "#000";
+	context.lineWidth = 3;
+	context.lineJoin = "round";
+	context.stroke();
+	context.fillStyle = color;
+	context.fill();
+}
+
+function drawSword(context: CanvasRenderingContext2D): void {
+	context.rotate(Math.PI / 4);
+	context.beginPath();
+	const outline = [
+		[0, -13],
+		[2.5, -9],
+		[2.5, 3],
+		[6, 3],
+		[6, 6],
+		[1.5, 6],
+		[1.5, 11],
+	] as const;
+	for (const [x, y] of outline) context.lineTo(x, y);
+	for (const [x, y] of outline.toReversed()) context.lineTo(-x, y);
+	fillOutlined(context, GOLD);
+}
+
+function drawHeart(context: CanvasRenderingContext2D): void {
+	context.beginPath();
+	context.moveTo(0, 9);
+	context.bezierCurveTo(-16, -2, -7, -13, 0, -4);
+	context.bezierCurveTo(7, -13, 16, -2, 0, 9);
+	fillOutlined(context, "#f00");
+}
+
+function drawHammer(painter: Painter): void {
+	painter.context.rotate(Math.PI / 5);
+	painter.rect({ x: -3, y: -8, width: 6, height: 28 }, SILHOUETTE);
+	painter.rect({ x: -14, y: -19, width: 28, height: 12 }, SILHOUETTE);
+}
+
+/** A dark silhouette like the other menu icons, centered on the origin. */
+export function drawSchoolIcon(painter: Painter): void {
+	const { context } = painter;
+	context.fillStyle = SILHOUETTE;
+	context.beginPath();
+	context.moveTo(-22, -4);
+	context.lineTo(0, -19);
+	context.lineTo(22, -4);
+	context.fill();
+	painter.rect({ x: -20, y: 13, width: 40, height: 5 }, SILHOUETTE);
+	for (const pillar of [-15, -5, 5, 15]) painter.rect({ x: pillar - 2.5, y: -2, width: 5, height: 15 }, SILHOUETTE);
+}

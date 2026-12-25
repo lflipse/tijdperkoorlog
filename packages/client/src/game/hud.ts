@@ -1,5 +1,5 @@
 import { type Rules, turretKeyOf, unitKeyOf } from "@tijdperk/sim/balance";
-import { type Command, nextSlotPrice, type Rejection, researchPrice, schoolSalePrice } from "@tijdperk/sim/commands";
+import { type Command, nextSlotPrice, type Rejection } from "@tijdperk/sim/commands";
 import {
 	BASE_QUEUE_SIZE,
 	type ClassIndex,
@@ -11,16 +11,24 @@ import {
 	SUPER_SOLDIER,
 	type TurretTier,
 } from "@tijdperk/sim/constants";
-import { queueSize, schoolPrice, unitPrice, workshopPrice } from "@tijdperk/sim/economy";
+import { queueSize, unitPrice } from "@tijdperk/sim/economy";
 import { idleLimit } from "@tijdperk/sim/school";
 import { t } from "../i18n/language.ts";
 import type { MatchView, PlayerView } from "../match/match-view.ts";
 import { contains, type Painter, type Point, type Rect } from "./painter.ts";
+import {
+	ACTIVE_PLATE,
+	drawProgress,
+	drawSchoolIcon,
+	drawSchoolPanel,
+	schoolPanelButtons,
+	schoolPanelRect,
+} from "./school-panel.ts";
 import type { Placement } from "./world-renderer.ts";
 
-type Mode = "root" | "units" | "turrets" | "research" | "placing";
+type Mode = "root" | "units" | "turrets" | "placing";
 
-type HudButton = {
+export type HudButton = {
 	readonly rect: Rect;
 	readonly hint: string;
 	readonly isDisabled?: boolean;
@@ -45,7 +53,7 @@ const COLUMNS = [733, 813, 893, 973, 1053] as const;
 const BACK_X = 1075;
 const CANCEL: Rect = { x: 750, y: 11, width: 380, height: 90 };
 const SPECIAL: Rect = { x: 1027, y: 145, width: 113, height: 50 };
-const SCHOOL_BUTTON: Rect = { x: 1027, y: 222, width: 113, height: 46 };
+const SCHOOL_BUTTON: Rect = { x: 822, y: 145, width: 113, height: 50 };
 const MENU_BUTTON: Rect = { x: 1102, y: 598, width: 42, height: 42 };
 const CLASSES = [0, 1, 2] as const satisfies readonly ClassIndex[];
 const TIERS = [1, 2, 3] as const satisfies readonly TurretTier[];
@@ -60,6 +68,7 @@ export class Hud {
 	readonly #options: HudOptions;
 	#mode: Mode = "root";
 	#placement: Placement | null = null;
+	#isSchoolOpen = false;
 	#message: { readonly text: string; readonly until: number } | null = null;
 
 	constructor(options: HudOptions) {
@@ -73,6 +82,7 @@ export class Hud {
 	reset(): void {
 		this.#mode = "root";
 		this.#placement = null;
+		this.#isSchoolOpen = false;
 		this.#message = null;
 	}
 
@@ -86,19 +96,20 @@ export class Hud {
 		this.#placement = null;
 	}
 
-	/** True when the pointer is over the menu, so the camera should not scroll. */
-	covers(point: Point, view: MatchView): boolean {
-		return view.rules.hasSchool && point.x > 895 && point.y < 285;
+	/** Is the point on the open school panel? */
+	#isOnSchoolPanel(point: Point | null, player: PlayerView): boolean {
+		return this.#isSchoolOpen && point !== null && contains(schoolPanelRect(player), point);
 	}
 
 	/** Returns false when the click was not on the menu. */
 	click(point: Point, view: MatchView, side: Side): boolean {
 		const button = this.#buttons(view, side).find(({ rect }) => contains(rect, point));
-		if (!button) return false;
+		if (!button) return this.#isOnSchoolPanel(point, view.players[side]);
 		if (!button.isDisabled) button.onClick();
 		return true;
 	}
 
+	/** Returns true when the pointer is over the menu, so the camera should not scroll. */
 	draw(view: MatchView, side: Side, pointer: Point | null): boolean {
 		const { painter } = this.#options;
 		const player = view.players[side];
@@ -107,25 +118,28 @@ export class Hud {
 
 		painter.image("ui_grad", { x: 0, y: 0, width: 1152, height: 178 });
 		painter.imageFit("ui_left", { x: -125, y: -25, width: 273, height: 178 });
-		if (view.rules.hasSchool) this.#panel(134, t("hud.school"));
-		this.#panel(59, t("hud.special"));
+		const now = performance.now();
+		const text = this.#message && this.#message.until > now ? this.#message.text : hovered?.hint;
+		const isOnSchoolPanel = this.#isOnSchoolPanel(pointer, player);
+		// Drawn first, because it hangs below the strip with the special.
+		if (this.#isSchoolOpen) drawSchoolPanel(painter, player, isOnSchoolPanel ? text : undefined);
+		this.#specialPanel(view.rules.hasSchool ? 125 : 0);
 		painter.imageFit("ui_right", { x: 690, y: -10, width: 490, height: 153 });
 		this.#menuBackground(player);
 		for (const button of buttons) this.#button(button, button === hovered);
 		this.#resources(player);
 		this.#queue(player);
 		if (view.rules.hasSchool) this.#idleClock(view.rules, player);
-		const now = performance.now();
-		const text = this.#message && this.#message.until > now ? this.#message.text : hovered?.hint;
-		if (text) painter.text(text, { x: 163, y: 56 }, { size: 20, color: YELLOW });
-		return hovered !== undefined;
+		if (text && !isOnSchoolPanel) painter.text(text, { x: 163, y: 56 }, { size: 20, color: YELLOW });
+		return hovered !== undefined || isOnSchoolPanel;
 	}
 
-	#panel(top: number, label: string): void {
+	/** The strip below the menu; extra width makes room for the school button. */
+	#specialPanel(extraWidth: number): void {
 		const { painter } = this.#options;
-		painter.imageFit("ui_right", { x: 898, y: top, width: 490, height: 153 });
-		painter.rect({ x: 900, y: top + 44, width: 306, height: 40 }, "rgba(0,0,0,.31)");
-		painter.text(label, { x: 942, y: top + 95 }, { size: 20, color: WHITE });
+		painter.imageFit("ui_right", { x: 898 - extraWidth, y: 59, width: 490, height: 153 });
+		painter.rect({ x: 900 - extraWidth, y: 103, width: 306 + extraWidth, height: 40 }, "rgba(0,0,0,.31)");
+		painter.text(t("hud.special"), { x: 942, y: 154 }, { size: 20, color: WHITE });
 	}
 
 	#menuBackground(player: PlayerView): void {
@@ -148,12 +162,6 @@ export class Hud {
 				background(`ui_tur_${player.age}`, 937);
 				title(t("hud.turrets"));
 				return;
-			case "research": {
-				background(`ui_units_${player.age}`, 938);
-				const limit = player.school + SCHOOL.extraResearch;
-				title(t("hud.researchTitle", { used: player.researchPerAge[player.age], limit }));
-				return;
-			}
 			case "placing":
 				if (painter.imageCentered("cancel", { x: 940, y: 56 }, 0.466495)) return;
 				painter.rect(CANCEL, WOOD);
@@ -178,6 +186,12 @@ export class Hud {
 		const player = view.players[side];
 		const always = [this.#menuButton(), this.#specialButton(view.rules, player)];
 		if (view.rules.hasSchool) always.push(this.#schoolButton(player));
+		if (this.#isSchoolOpen) {
+			const close = () => {
+				this.#isSchoolOpen = false;
+			};
+			always.push(...schoolPanelButtons({ painter: this.#options.painter, player, send: this.#options.send, close }));
+		}
 		return [...always, ...this.#modeButtons(view.rules, player)];
 	}
 
@@ -189,8 +203,6 @@ export class Hud {
 				return [...this.#unitButtons(rules, player), this.#backButton()];
 			case "turrets":
 				return [...this.#turretButtons(rules, player), this.#backButton()];
-			case "research":
-				return [...this.#researchButtons(player), this.#backButton()];
 			case "placing":
 				return [{ rect: CANCEL, hint: "", onClick: () => this.finishPlacement() }];
 			default:
@@ -273,107 +285,6 @@ export class Hud {
 		});
 	}
 
-	#researchButtons(player: PlayerView): HudButton[] {
-		const x = COLUMNS[3];
-		const { school, workshop } = player;
-		const nextWorkshop = {
-			level: workshop + 1,
-			gold: workshopPrice(player),
-			speed: SCHOOL.workshopSpeed * 100,
-			queue: SCHOOL.workshopQueue,
-		};
-		const workshopHint = () => {
-			if (workshop >= SCHOOL.workshopMax) return t("hud.workshopMax");
-			if (school < SCHOOL.workshopSchoolLevel) {
-				return t("hud.workshopNeedsSchool", { level: SCHOOL.workshopSchoolLevel });
-			}
-			return t("hud.workshopBuy", nextWorkshop);
-		};
-		const schoolHint = () => {
-			if (school >= SCHOOL.maxLevel) return t("hud.schoolMax");
-			const gold = schoolPrice(player.age, school);
-			return t("hud.schoolUpgrade", { level: school + 1, gold, count: school + 1 + SCHOOL.extraResearch });
-		};
-		const small = [
-			{
-				label: t("hud.schoolButton"),
-				hint: schoolHint(),
-				isDim: school >= SCHOOL.maxLevel,
-				onClick: this.#order({ type: "school" }),
-			},
-			{
-				label: t("hud.workshopButton"),
-				hint: workshopHint(),
-				isDim: workshop >= SCHOOL.workshopMax || school < SCHOOL.workshopSchoolLevel,
-				onClick: this.#order({ type: "workshop" }),
-			},
-			{
-				label: t("hud.sellButton"),
-				hint: school ? t("hud.schoolSell", { gold: schoolSalePrice(player) }) : "",
-				isDim: !school,
-				onClick: () => {
-					this.#options.send({ type: "sellSchool" });
-					this.#mode = "root";
-				},
-			},
-		];
-		return [
-			...CLASSES.flatMap((unit) => [
-				this.#researchButton(player, { type: "research", unit, kind: "attack" }),
-				this.#researchButton(player, { type: "research", unit, kind: "defense" }),
-			]),
-			...small.map(({ label, hint, isDim, onClick }, row): HudButton => {
-				const rect = { x: x + 3, y: 42 + row * 22, width: 62, height: 20 };
-				return { rect, hint, onClick, draw: (isHovered) => this.#smallButton(rect, label, { isDim, isHovered }) };
-			}),
-		];
-	}
-
-	#smallButton(rect: Rect, label: string, { isDim, isHovered }: { isDim: boolean; isHovered: boolean }): void {
-		const { painter } = this.#options;
-		painter.rect(rect, isHovered && !isDim ? "#8a5a2b" : "#5b3a1c");
-		painter.outline(rect, GOLD_BORDER, 1.5);
-		const at = { x: rect.x + rect.width / 2, y: rect.y + 4 };
-		painter.text(label, at, { size: 11, color: isDim ? "#999" : WHITE, align: "center" });
-	}
-
-	#researchButton(player: PlayerView, command: Command & { type: "research" }): HudButton {
-		const { painter } = this.#options;
-		const { unit, kind } = command;
-		const isDefense = kind === "defense";
-		const level = (isDefense ? player.defenseResearch : player.attackResearch)[unit];
-		const limit = player.school + SCHOOL.extraResearch;
-		const isFull = level >= SCHOOL.researchMax;
-		const isLimited = player.researchPerAge[player.age] >= limit;
-		const name = `${t(`class.${unit}`)} ${t(`hud.${kind}`)}`;
-		const hint = () => {
-			if (isFull) return t("hud.researchMax", { name });
-			if (isLimited) return t("hud.researchLimit", { count: limit });
-			return t("hud.research", {
-				name,
-				bonus: Math.round(SCHOOL.researchBonus[unit] * 100),
-				xp: researchPrice(player.age, level),
-				increase: Math.round(SCHOOL.researchPriceIncrease * 100),
-			});
-		};
-		const rect = { x: COLUMNS[unit], y: TOP + (isDefense ? 34 : 0), width: SIZE, height: 34 };
-		const draw = (isHovered: boolean) => {
-			const isDim = isFull || isLimited;
-			const { x, y } = rect;
-			const shade = isDim ? "rgba(0,0,0,.35)" : isHovered ? "rgba(255,255,255,.22)" : "rgba(0,0,0,.12)";
-			painter.rect({ x: x + 4, y: y + 2, width: 60, height: 30 }, shade);
-			painter.rect({ x: x + 4, y: y + (isDefense ? 20 : 2), width: 60, height: 12 }, "rgba(0,0,0,.55)");
-			const at = { x: x + 34, y: y + (isDefense ? 19 : 1) };
-			painter.text(t(`hud.${kind}`), at, { size: 10, color: WHITE, align: "center" });
-			for (let pip = 0; pip < SCHOOL.researchMax; pip++) {
-				const color = isDefense ? "#5aa0e6" : "#f0c419";
-				const dot = { x: x + 20 + pip * 9, y: y + (isDefense ? 12 : 16), width: 7, height: 6 };
-				painter.rect(dot, pip < level ? color : "rgba(0,0,0,.35)");
-			}
-		};
-		return { rect, hint: hint(), onClick: this.#order(command), draw };
-	}
-
 	#specialButton(rules: Rules, { age, specialCooldown }: PlayerView): HudButton {
 		const { painter } = this.#options;
 		const isDisabled = specialCooldown > 0;
@@ -392,49 +303,30 @@ export class Hud {
 		return { rect: SPECIAL, hint: "", isDisabled, onClick: this.#order({ type: "special" }), draw };
 	}
 
-	#schoolButton(player: PlayerView): HudButton {
+	#schoolButton({ school, schoolBuildLeft }: PlayerView): HudButton {
 		const { painter } = this.#options;
-		const { school, schoolBuildLeft, age, gold } = player;
 		const isBuilding = schoolBuildLeft > 0;
-		const price = schoolPrice(age, school);
-		const hint = () => {
-			if (isBuilding) return t("hud.schoolBuilding");
-			return school ? t("hud.schoolOpen") : t("hud.schoolBuild", { gold: price, seconds: SCHOOL.buildSeconds });
-		};
-		const status = () => {
-			if (isBuilding) return t("hud.building");
-			return school ? t("hud.level", { level: school }) : t("hud.build");
-		};
+		const status = school ? t("hud.level", { level: school }) : t("hud.build");
 		const draw = (isHovered: boolean) => {
-			const { x, y, width, height } = SCHOOL_BUTTON;
-			painter.rect(SCHOOL_BUTTON, isHovered ? "#8a5a2b" : WOOD);
-			painter.outline({ x: x + 1, y: y + 1, width: width - 2, height: height - 2 }, GOLD_BORDER);
-			this.#schoolIcon({ x: x + 26, y: y + 20 });
-			painter.text(status(), { x: x + 76, y: y + 7 }, { size: 14, color: WHITE, align: "center" });
-			const isMax = school >= SCHOOL.maxLevel;
-			const color = !isBuilding && !isMax && gold < price ? "#ff8a7a" : "#ffd84a";
-			const detail = isBuilding ? `${Math.ceil(schoolBuildLeft)}s` : isMax ? t("hud.max") : String(price);
-			painter.text(detail, { x: x + 76, y: y + 25 }, { size: 13, color, align: "center" });
+			const { x, y, height } = SCHOOL_BUTTON;
+			painter.goldFrame(SCHOOL_BUTTON);
+			painter.isolated((context) => {
+				context.translate(x + 26, y + height / 2);
+				context.scale(0.75, 0.75);
+				drawSchoolIcon(painter);
+			});
+			painter.rect({ x: x + 46, y: y + 6, width: 61, height: height - 12 }, ACTIVE_PLATE);
+			painter.text(t("hud.school"), { x: x + 76, y: y + 9 }, { size: 14, color: WHITE, align: "center" });
+			if (isBuilding) {
+				const progress = 1 - schoolBuildLeft / SCHOOL.buildSeconds;
+				drawProgress(painter, { x: x + 51, y: y + 29, width: 51, height: 10 }, progress);
+			} else painter.text(status, { x: x + 76, y: y + 26 }, { size: 13, color: YELLOW, align: "center" });
+			if (isHovered || this.#isSchoolOpen) painter.rect(SCHOOL_BUTTON, "rgba(255,255,255,.18)");
 		};
-		const onClick = school ? this.#open("research") : this.#order({ type: "school" });
-		return { rect: SCHOOL_BUTTON, hint: hint(), onClick, draw };
-	}
-
-	#schoolIcon({ x, y }: Point): void {
-		const { painter } = this.#options;
-		painter.isolated((context) => {
-			context.translate(x, y);
-			context.scale(0.8, 0.8);
-			context.fillStyle = "#f2ead2";
-			context.beginPath();
-			context.moveTo(-20, 0);
-			context.lineTo(0, -14);
-			context.lineTo(20, 0);
-			context.closePath();
-			context.fill();
-			painter.rect({ x: -15, y: 0, width: 30, height: 16 }, "#f2ead2");
-			for (const pillar of [-9, 0, 9]) painter.rect({ x: pillar - 2, y: 4, width: 4, height: 12 }, "#6b6b6b");
-		});
+		const onClick = () => {
+			this.#isSchoolOpen = !this.#isSchoolOpen;
+		};
+		return { rect: SCHOOL_BUTTON, hint: "", onClick, draw };
 	}
 
 	#menuButton(): HudButton {
