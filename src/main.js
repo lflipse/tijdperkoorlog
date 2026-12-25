@@ -8,13 +8,8 @@ function hideOverlay(){uiEl.innerHTML="";uiEl.classList.remove("on")}
 function viewState(){if(NET.role==="guest")return guestView();return G}
 function playing(){if(NET.role==="guest")return!!GV.P&&GV.ph==="play";return!!G&&G.ph==="play"&&screen==="game"}
 
-async function boot(){if(LOCAL){packReady=await serverHasPack();showStart();return}try{packReady=!!(await DB.get("ready"))}catch(e){packReady=false}showStart()}
+async function boot(){if(LOCAL){packReady=true;showStart();return}try{packReady=!!(await DB.get("ready"))}catch(e){packReady=false}showStart()}
 function showStart(){screen="start";netLeave();G=null;
- if(!packReady&&LOCAL){overlay(`<h1>Tijdperkoorlog</h1><p>Eenmalig: de plaatjes worden klaargezet op de server. Daarna laadt iedereen ze direct, ook je huisgenoot.</p><div class="bar" id="pb"><i></i></div><p class="small" id="pmsg"></p>`);
-  const pr=p=>{$("pb").firstChild.style.width=Math.round(p*100)+"%"};
-  (async()=>{let idb=null;try{idb=await DB.get("ready")}catch(e){}
-   if(idb){try{await uploadFromIDB(pr);return}catch(e){}}
-   await loadZip({url:"/assets/"},pr)})().then(()=>{packReady=true;showMenu()}).catch(err=>{$("pmsg").textContent="Dat lukte niet: "+(err&&err.message||err)});return}
  if(!packReady){overlay(`<h1>Tijdperkoorlog</h1><p>Eenmalig: laad de plaatjes en geluiden uit de ZIP van de GitHub-repo. Ze worden alleen op dit apparaat bewaard.</p>
   <p>1. Open <a href="https://github.com/apiotrowski255/age-of-war" target="_blank" rel="noopener">github.com/apiotrowski255/age-of-war</a><br>2. Klik op <b>Code</b> en dan <b>Download ZIP</b><br>3. Kies dat bestand hieronder (niet uitpakken)</p>
   <p class="small">Heeft je computer de ZIP al uitgepakt tot een map? Kies dan die map.</p>

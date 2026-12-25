@@ -5,7 +5,6 @@ Lokale versie van het spel, met online 1v1 via je eigen wifi. Tegen de computer 
 ## Wat je nodig hebt
 
 - **Node.js 18 of nieuwer**: download het op [nodejs.org](https://nodejs.org) (de LTS-versie).
-- **Git** is handig maar niet verplicht.
 
 ## Starten
 
@@ -13,16 +12,14 @@ Lokale versie van het spel, met online 1v1 via je eigen wifi. Tegen de computer 
 - **Windows**: dubbelklik op `start.bat`.
 - **Terminal**: `node server.js` of `npm start` in deze map.
 
-Bij de **eerste start** haalt de server de plaatjes en geluiden op uit de GitHub-repo [apiotrowski255/age-of-war](https://github.com/apiotrowski255/age-of-war). Dat is ongeveer 130 MB. Ze komen in de map `age-of-war/` naast dit bestand.
-
-Daarna zie je in het venster iets als:
+De plaatjes en geluiden zitten in dit project (map `assets/`), dus er wordt niets gedownload. Na het starten zie je in het venster iets als:
 
 ```
 Op deze computer:      http://localhost:8000
 Voor je huisgenoot:    http://192.168.1.23:8000   (zelfde wifi)
 ```
 
-Open het eerste adres in je browser. De eerste keer laadt de browser de plaatjes in, wat ongeveer een minuut duurt. Daarna start het spel meteen.
+Open het eerste adres in je browser. Het spel start meteen.
 
 ## 1v1 met je huisgenoot
 
@@ -73,4 +70,4 @@ De broncode staat in `src/`. Na een wijziging: `python3 src/build.py` maakt `ind
 
 ## Over de plaatjes
 
-De plaatjes en geluiden zitten niet in dit project. Ze worden bij de eerste start opgehaald uit de openbare repo van de maker van de remake. De spelregels zijn nagebouwd uit diezelfde remake.
+De plaatjes en geluiden komen uit de remake [apiotrowski255/age-of-war](https://github.com/apiotrowski255/age-of-war), die ze uit het originele Flash-spel heeft gehaald. De muziek is *Glorious Morning* van Waterflame. In `assets/pack/` staan de sprites als kant-en-klare WebP-atlassen (halve grootte, bijgesneden) en in `assets/audio/` de geluiden. Alleen wat het spel gebruikt zit erin. De spelregels zijn nagebouwd uit diezelfde remake.

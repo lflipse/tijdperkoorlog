@@ -21,8 +21,6 @@ function packGroups(){const g=[];
 
 /* bron: een ZIP-bestand of een lijst bestanden uit een gekozen map */
 async function openSource(src){
- if(src.url){const probe=await fetch(src.url+"ui/coin.png",{method:"HEAD"}).catch(()=>null);if(!probe||!probe.ok)throw new Error("De server kan de plaatjes niet vinden. Start de server opnieuw met: node server.js");
-  return p=>({async:async t=>{const r=await fetch(src.url+p.split("/").map(encodeURIComponent).join("/"));if(!r.ok)throw new Error("Niet gevonden: "+p);const b=await r.arrayBuffer();return t==="arraybuffer"?b:new Uint8Array(b)}})}
  if(src.zip){const zip=await JSZip.loadAsync(src.zip);let root=null;zip.forEach(p=>{if(root===null){const i=p.indexOf("age of war sprites/");if(i>=0)root=p.slice(0,i)}});
   if(root===null)throw new Error("In deze ZIP staat geen map 'age of war sprites'. Kies de ZIP van de GitHub-repo.");
   return p=>{const f=zip.file(root+"age of war sprites/"+p);return f?{async:t=>f.async(t)}:null}}
@@ -49,20 +47,17 @@ async function loadZip(src,progress){
   const ah=Math.max(1,y+rowH),atl=new OffscreenCanvas(Math.max(1,aw),ah),ac=atl.getContext("2d");
   frames.forEach((f,i)=>{if(f)ac.drawImage(f.c,fr[i][0],fr[i][1])});
   const blob=await atl.convertToBlob({type:"image/webp",quality:.92});
-  const rec={blob,fr,sc:frames.find(Boolean)?.sc||SF};if(LOCAL)await uploadGroup(g.key,rec);else await DB.put(g.key,rec);
+  const rec={blob,fr,sc:frames.find(Boolean)?.sc||SF};await DB.put(g.key,rec);
  }
- if(!LOCAL)for(const p of M.audio){const f=F(p);if(f){try{await DB.put("a:"+p,await f.async("arraybuffer"))}catch(e){}}done++;progress(done/total)}
- if(LOCAL)await fetch("/pack/ready",{method:"POST",body:"1"});else await DB.put("ready",{t:Date.now()});progress(1)}
-/* centrale opslag op de lokale server: één keer klaarzetten, daarna laadt iedereen het kant-en-klaar */
-function packId(key){return btoa(unescape(encodeURIComponent(key))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"")}
-async function uploadGroup(key,rec){const id=packId(key);const r1=await fetch(`/pack/${id}.webp`,{method:"POST",body:rec.blob});const r2=await fetch(`/pack/${id}.json`,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({fr:rec.fr,sc:rec.sc})});if(!r1.ok||!r2.ok)throw new Error("Opslaan op de server mislukt")}
-async function serverHasPack(){try{const r=await fetch("/pack/ready",{cache:"no-store"});return r.ok}catch(e){return false}}
-async function uploadFromIDB(progress){const gs=packGroups();let i=0;for(const g of gs){const rec=await DB.get(g.key);if(!rec)throw new Error("Lokale kopie onvolledig");await uploadGroup(g.key,rec);progress(++i/gs.length)}await fetch("/pack/ready",{method:"POST",body:"1"})}
+ for(const p of M.audio){const f=F(p);if(f){try{await DB.put("a:"+p,await f.async("arraybuffer"))}catch(e){}}done++;progress(done/total)}
+ await DB.put("ready",{t:Date.now()});progress(1)}
+/* bestandsnaam van een groep in assets/pack */
+function packId(key){return key.replace(/[:\/]/g,".")}
 
 /* runtime cache */
 const A={g:{},pending:{},failed:{},
  get(key){const v=this.g[key];if(v)return v;if(!this.pending[key]&&!this.failed[key])this.load(key);return null},
- async load(key){this.pending[key]=1;try{if(LOCAL){const id=packId(key),[mr,ir]=await Promise.all([fetch(`/pack/${id}.json`),fetch(`/pack/${id}.webp`)]);if(!mr.ok||!ir.ok){this.failed[key]=1;return}const meta=await mr.json(),img=await createImageBitmap(await ir.blob());this.g[key]={img,fr:meta.fr,sc:meta.sc};return}
+ async load(key){this.pending[key]=1;try{if(LOCAL){const id=packId(key),[mr,ir]=await Promise.all([fetch(`/assets/pack/${id}.json`),fetch(`/assets/pack/${id}.webp`)]);if(!mr.ok||!ir.ok){this.failed[key]=1;return}const meta=await mr.json(),img=await createImageBitmap(await ir.blob());this.g[key]={img,fr:meta.fr,sc:meta.sc};return}
   const r=await DB.get(key);if(!r){this.failed[key]=1;return}const img=await createImageBitmap(r.blob);this.g[key]={img,fr:r.fr,sc:r.sc}}catch(e){this.failed[key]=1}finally{delete this.pending[key]}},
  async preload(keys){await Promise.all(keys.map(k=>this.g[k]?0:this.load(k)))},
  unitKeys(age){return Object.entries(M.units).filter(([k])=>k.startsWith(age+"_")).flatMap(([k,u])=>Object.keys(u.anims).map(a=>`u:${k}:${a}`))},
