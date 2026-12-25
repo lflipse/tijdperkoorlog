@@ -51,10 +51,10 @@ export type Turret = {
 /** -1: not bought, 0: empty, 1: occupied. */
 export type SlotState = -1 | 0 | 1;
 
-export type QueuedUnit = { readonly key: UnitKey; readonly seconds: number };
+type QueuedUnit = { readonly key: UnitKey; readonly seconds: number };
 
 /** Totals for the summary at the end of a match. */
-export type PlayerStats = { kills: number; goldEarned: number; army: number[] };
+type PlayerStats = { kills: number; goldEarned: number; army: number[] };
 
 export type Player = {
 	gold: number;

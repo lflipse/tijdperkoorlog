@@ -3,7 +3,7 @@ import type { Side } from "@tijdperk/sim/constants";
 import type { GameMode, Player, Projectile, Turret, Unit } from "@tijdperk/sim/state";
 
 /** What the screen needs to know about a match. A local `Game` fits this shape as it is. */
-export type AnimationView = { readonly name: string; readonly frame: number };
+type AnimationView = { readonly name: string; readonly frame: number };
 
 export type UnitView = Readonly<
 	Pick<Unit, "id" | "side" | "key" | "origin" | "x" | "health" | "maxHealth" | "state" | "dying">

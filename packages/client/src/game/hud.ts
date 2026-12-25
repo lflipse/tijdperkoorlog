@@ -1,17 +1,18 @@
-import { type Rules, turretKeyOf, unitKeyOf } from "@tijdperk/sim/balance";
+import type { Rules } from "@tijdperk/sim/balance";
 import { type Command, nextSlotPrice, type Rejection } from "@tijdperk/sim/commands";
 import {
 	BASE_QUEUE_SIZE,
-	type ClassIndex,
+	CLASS_INDEXES,
 	EVOLVE_XP,
 	LAST_AGE,
 	SCHOOL,
 	type Side,
 	SPECIAL_COOLDOWN_SECONDS,
 	SUPER_SOLDIER,
-	type TurretTier,
+	TURRET_TIERS,
 } from "@tijdperk/sim/constants";
 import { queueSize, unitPrice } from "@tijdperk/sim/economy";
+import { turretKeyOf, unitKeyOf } from "@tijdperk/sim/keys";
 import { idleLimit } from "@tijdperk/sim/school";
 import { t } from "../i18n/language.ts";
 import type { MatchView, PlayerView } from "../match/match-view.ts";
@@ -23,6 +24,7 @@ import {
 	drawSchoolPanel,
 	schoolPanelButtons,
 	schoolPanelRect,
+	TOO_EXPENSIVE,
 } from "./school-panel.ts";
 import type { Placement } from "./world-renderer.ts";
 
@@ -50,7 +52,6 @@ const YELLOW = "#ff0";
 const GOLD_BORDER = "#e8c27a";
 const WOOD = "#6b4423";
 const BADGE = "rgba(0,0,0,.7)";
-const TOO_EXPENSIVE = "#ff8a7a";
 const SIZE = 68;
 const TOP = 40;
 const COLUMNS = [733, 813, 893, 973, 1053] as const;
@@ -59,8 +60,6 @@ const CANCEL: Rect = { x: 750, y: 11, width: 380, height: 90 };
 const SPECIAL: Rect = { x: 1027, y: 145, width: 113, height: 50 };
 const SCHOOL_BUTTON: Rect = { x: 822, y: 145, width: 113, height: 50 };
 const MENU_BUTTON: Rect = { x: 1102, y: 598, width: 42, height: 42 };
-const CLASSES = [0, 1, 2] as const satisfies readonly ClassIndex[];
-const TIERS = [1, 2, 3] as const satisfies readonly TurretTier[];
 const MESSAGE_MS = 2500;
 
 const square = (x: number): Rect => ({ x, y: TOP, width: SIZE, height: SIZE });
@@ -181,19 +180,23 @@ export class Hud {
 		if (draw) draw(isHovered);
 		else if (isDisabled) painter.rect(rect, "rgba(0,0,0,.45)");
 		else if (isHovered) painter.rect(rect, "rgba(255,255,255,.18)");
-		const { x, y, width, height } = rect;
-		if (hotkey) {
-			const badge = { x: x + 3, y: y + 3, width: 9 + hotkey.length * 7, height: 16 };
-			painter.rect(badge, BADGE);
-			const at = { x: badge.x + badge.width / 2, y: badge.y + 2 };
-			painter.text(hotkey, at, { size: 12, color: WHITE, align: "center" });
-		}
-		if (price) {
-			painter.rect({ x: x + 6, y: y + height - 21, width: width - 12, height: 16 }, BADGE);
-			const color = price.isAffordable ? YELLOW : TOO_EXPENSIVE;
-			const at = { x: x + width / 2, y: y + height - 20 };
-			painter.text(String(price.gold), at, { size: 13, color, align: "center" });
-		}
+		if (hotkey) this.#hotkeyBadge(rect, hotkey);
+		if (price) this.#priceBadge(rect, price);
+	}
+
+	#hotkeyBadge({ x, y }: Rect, hotkey: string): void {
+		const { painter } = this.#options;
+		const badge = { x: x + 3, y: y + 3, width: 9 + hotkey.length * 7, height: 16 };
+		painter.rect(badge, BADGE);
+		const at = { x: badge.x + badge.width / 2, y: badge.y + 2 };
+		painter.text(hotkey, at, { size: 12, color: WHITE, align: "center" });
+	}
+
+	#priceBadge({ x, y, width, height }: Rect, { gold, isAffordable }: NonNullable<HudButton["price"]>): void {
+		const { painter } = this.#options;
+		painter.rect({ x: x + 6, y: y + height - 21, width: width - 12, height: 16 }, BADGE);
+		const at = { x: x + width / 2, y: y + height - 20 };
+		painter.text(String(gold), at, { size: 13, color: isAffordable ? YELLOW : TOO_EXPENSIVE, align: "center" });
 	}
 
 	#buttons(view: MatchView, side: Side): HudButton[] {
@@ -275,7 +278,7 @@ export class Hud {
 		const superCost = rules.units[SUPER_SOLDIER].cost;
 		const superHint = { name: t(`unit.${SUPER_SOLDIER}`), gold: superCost };
 		return [
-			...CLASSES.map((unit) => {
+			...CLASS_INDEXES.map((unit) => {
 				const name = t(`unit.${unitKeyOf(player.age, unit)}`);
 				const gold = unitPrice(rules, player, unit);
 				return {
@@ -297,7 +300,7 @@ export class Hud {
 	}
 
 	#turretButtons(rules: Rules, player: PlayerView): HudButton[] {
-		return TIERS.map((tier) => {
+		return TURRET_TIERS.map((tier) => {
 			const key = turretKeyOf(player.age, tier);
 			const { cost } = rules.turrets[key];
 			return {

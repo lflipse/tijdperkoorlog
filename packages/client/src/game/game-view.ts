@@ -1,4 +1,5 @@
-import { AGES, GROUND_Y, SLOT_COUNT } from "@tijdperk/sim/constants";
+import { type AgeIndex, GROUND_Y, SLOT_COUNT } from "@tijdperk/sim/constants";
+import { tierOf } from "@tijdperk/sim/keys";
 import { manifest } from "@tijdperk/sim/manifest";
 import type { MatchSession, SessionPhase } from "../match/match-session.ts";
 import type { MatchView, UnitView } from "../match/match-view.ts";
@@ -31,7 +32,7 @@ export class GameView {
 	readonly #hud: Hud;
 	readonly #keys = new Set<string>();
 	readonly #cleanup = new AbortController();
-	readonly #loadedAges = new Set<string>();
+	readonly #loadedAges = new Set<AgeIndex>();
 	#session: MatchSession | null = null;
 	#phase: SessionPhase | null = null;
 	#pointer: Point | null = null;
@@ -192,7 +193,7 @@ export class GameView {
 		const { audio } = this.#options;
 		const view = session.view();
 		const { gameSpeed } = view.rules.knobs;
-		for (const { age } of view.players) this.#loadAge(AGES[age]);
+		for (const { age } of view.players) this.#loadAge(age);
 		audio.listenerX = this.#viewport.centerX;
 		for (const event of session.takeEvents()) this.#effects.apply(event, session.side);
 		if (session.kind === "online" && this.#phase?.name === "playing") audio.syncMusic(session.time / gameSpeed);
@@ -211,7 +212,7 @@ export class GameView {
 		this.#moveCamera(seconds, isOverMenu);
 	}
 
-	#loadAge(age: string): void {
+	#loadAge(age: AgeIndex): void {
 		if (this.#loadedAges.has(age)) return;
 		this.#loadedAges.add(age);
 		this.#sprites.preloadAge(age);
@@ -232,11 +233,6 @@ export class GameView {
 		}
 		return null;
 	}
-}
-
-function tierOf(key: string): 1 | 2 | 3 {
-	if (key.endsWith("_1")) return 1;
-	return key.endsWith("_2") ? 2 : 3;
 }
 
 function unitAt(view: MatchView, { x, y }: Point): UnitView["id"] | null {

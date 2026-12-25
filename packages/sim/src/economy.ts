@@ -1,4 +1,4 @@
-import { type Rules, unitKeyOf } from "./balance.ts";
+import type { Rules } from "./balance.ts";
 import {
 	AGE_GOLD_SCALE,
 	BASE_QUEUE_SIZE,
@@ -9,11 +9,12 @@ import {
 	TICK_SECONDS,
 } from "./constants.ts";
 import { directionOf, livingUnits, mirrorX, unitBox } from "./field.ts";
+import { unitKeyOf } from "./keys.ts";
 import type { Game, Player, Unit } from "./state.ts";
 import { spawnUnit } from "./units.ts";
 
 /** The part of a player that prices depend on, so the client can price a synced player too. */
-export type Buyer = Pick<Player, "age" | "attackResearch" | "defenseResearch" | "workshop">;
+type Buyer = Pick<Player, "age" | "attackResearch" | "defenseResearch" | "workshop">;
 
 /** Every research level makes the unit pricier, by at least 1 gold so rounding cannot hide it. */
 export function unitPrice(rules: Rules, buyer: Buyer, classIndex: ClassIndex): number {
@@ -39,7 +40,7 @@ export function spawnPoint(game: Game, side: Side): number {
 	return mirrorX(side, ENTRANCE_X[game.players[side].age]);
 }
 
-export function isSpawnBlocked(game: Game, side: Side): boolean {
+function isSpawnBlocked(game: Game, side: Side): boolean {
 	return livingUnits(game, side).some((unit) => isAtEntrance(game, side, unit));
 }
 

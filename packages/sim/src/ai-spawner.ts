@@ -1,7 +1,7 @@
-import { turretKeyOf, unitKeyOf } from "./balance.ts";
 import { advanceAge } from "./commands.ts";
-import { type ClassIndex, LAST_AGE, SLOT_COUNT, TICK_SECONDS } from "./constants.ts";
+import { type ClassIndex, LAST_AGE, SLOT_COUNT, TICK_SECONDS, type TurretKey, type TurretTier } from "./constants.ts";
 import { isAtEntrance, spawnPoint } from "./economy.ts";
+import { ageOf, tierOf, turretKeyOf, unitKeyOf } from "./keys.ts";
 import { randomBetween, randomInt } from "./random.ts";
 import type { Game } from "./state.ts";
 import { placeTurret } from "./turrets.ts";
@@ -89,8 +89,8 @@ function tickTurrets(game: Game, ai: SpawnerState): void {
 	if (ai.nextTurret > 0) return;
 	ai.nextTurret = ai.turretWait;
 	const { age, base } = game.players[1];
-	const place = (slot: number, tier: number) => placeTurret(game, { side: 1, slot, key: turretKeyOf(age, tier) });
-	const isOutdated = (key: string) => !turretKeyOf(age, 1).startsWith(key.slice(0, -1));
+	const place = (slot: number, tier: TurretTier) => placeTurret(game, { side: 1, slot, key: turretKeyOf(age, tier) });
+	const isOutdated = (key: TurretKey) => ageOf(key) !== age;
 	const action = randomInt(game, 1, 4);
 	if (action === 1) {
 		const slot = base.slots.indexOf(0);
@@ -101,9 +101,9 @@ function tickTurrets(game: Game, ai: SpawnerState): void {
 		const slot = randomInt(game, 0, SLOT_COUNT - 1);
 		const turret = base.turrets[slot];
 		if (!turret) return;
-		const tier = Number(turret.key.slice(-1));
+		const tier = tierOf(turret.key);
 		if (isOutdated(turret.key)) place(slot, 1);
-		else if (tier < 3) place(slot, tier + 1);
+		else if (tier < 3) place(slot, tier === 1 ? 2 : 3);
 	} else if (action === 3) {
 		const slot = base.slots.indexOf(-1);
 		if (slot < 0) return;

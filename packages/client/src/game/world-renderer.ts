@@ -2,6 +2,7 @@ import {
 	AGES,
 	BASE_X,
 	BASE_Y,
+	CLASS_INDEXES,
 	ENTRANCE_X,
 	GROUND_Y,
 	SIDES,
@@ -11,6 +12,7 @@ import {
 	WORLD_WIDTH,
 } from "@tijdperk/sim/constants";
 import { mirrorX } from "@tijdperk/sim/field";
+import { ageOf } from "@tijdperk/sim/keys";
 import { manifest } from "@tijdperk/sim/manifest";
 import { t } from "../i18n/language.ts";
 import type { MatchView, PlayerView, ProjectileView, TurretView, UnitView } from "../match/match-view.ts";
@@ -35,7 +37,7 @@ const SLOT_BUTTONS: readonly Point[] = [
 /** What the pointer carries while building or selling turrets. */
 export type Placement = { readonly action: "build"; readonly key: TurretKey } | { readonly action: "sell" };
 
-export type Overlay = {
+type Overlay = {
 	readonly placement: Placement | null;
 	readonly pointer: Point | null;
 	readonly hoveredSlot: number | null;
@@ -168,7 +170,7 @@ export class WorldRenderer {
 	#unit(unit: UnitView, view: MatchView, isHovered: boolean): void {
 		const { sprite, collider } = manifest.units[unit.key];
 		const isRight = unit.side === 1;
-		const age = AGES.find((name) => unit.key.startsWith(`${name}_`)) ?? "cave";
+		const age = AGES[ageOf(unit.key)];
 		const offset = sprite.offsets[unit.state] ?? [0, 0];
 		this.#painter.isolated((context) => {
 			context.translate(unit.x, GROUND_Y);
@@ -332,7 +334,7 @@ function researchLines({ school, workshop, attackResearch, defenseResearch }: Pl
 	const lines: string[] = [];
 	if (school) lines.push(t("hud.baseSchool", { level: school }));
 	if (workshop) lines.push(t("hud.baseWorkshop", { level: workshop }));
-	for (const unit of [0, 1, 2] as const) {
+	for (const unit of CLASS_INDEXES) {
 		const parts: string[] = [];
 		if (attackResearch[unit]) parts.push(`${t("hud.attack")} ${attackResearch[unit]}`);
 		if (defenseResearch[unit]) parts.push(`${t("hud.defense")} ${defenseResearch[unit]}`);

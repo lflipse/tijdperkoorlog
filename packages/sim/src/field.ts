@@ -1,7 +1,7 @@
 import { FIELD_X, GROUND_Y, type Side, WORLD_WIDTH } from "./constants.ts";
 import type { Game, Unit } from "./state.ts";
 
-export type Box = { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number };
+type Box = { readonly left: number; readonly right: number; readonly top: number; readonly bottom: number };
 
 export function unitBox(unit: Unit): Box {
 	const { width, height, offsetY } = unit.spec.collider;

@@ -1,10 +1,17 @@
 import { Client, type Room } from "@colyseus/sdk";
-import type { MatchState, PlayerState, TurretState, UnitState } from "@tijdperk/server/match/match-state";
+import type {
+	MatchState,
+	PlayerState,
+	ProjectileState,
+	TurretState,
+	UnitState,
+} from "@tijdperk/server/match/match-state";
 import { frameAt } from "@tijdperk/sim/animation";
 import { type BalanceConfig, balanceSchema, type Rules, resolveRules } from "@tijdperk/sim/balance";
 import type { Command, Rejection } from "@tijdperk/sim/commands";
 import {
-	type AgeIndex,
+	AGE_INDEXES,
+	opponentOf,
 	type PerAge,
 	type PerClass,
 	type Side,
@@ -59,7 +66,7 @@ const perAge = (counts: ArrayLike<number>): PerAge => [
 	counts[3] ?? 0,
 	counts[4] ?? 0,
 ];
-const AGE_INDEXES = [0, 1, 2, 3, 4] as const satisfies readonly AgeIndex[];
+const toSide = (value: number): Side => (value === 1 ? 1 : 0);
 const toSlot = (value: number): SlotState => (value === 0 || value === 1 ? value : -1);
 
 /** A match that runs on the server; this class turns its state into something to draw. */
@@ -123,7 +130,7 @@ export class OnlineMatch implements MatchSession {
 
 	phase(): SessionPhase {
 		const { phase, players, winner } = this.#room.state;
-		const opponent = players[this.side === 0 ? 1 : 0];
+		const opponent = players[opponentOf(this.side)];
 		if (phase === "ended") {
 			return { name: "ended", won: winner === this.side, rematch: this.#rematch(opponent) };
 		}
@@ -142,13 +149,7 @@ export class OnlineMatch implements MatchSession {
 			rules: this.#rules,
 			players: [this.#player(first, 0), this.#player(second, 1)],
 			units: [...units.entries()].map(([id, unit]) => this.#unit(id, unit)),
-			projectiles: [...projectiles.entries()].map(([id, projectile]): ProjectileView => {
-				const { kind, side, rotation, image } = projectile;
-				const { x, y } = this.#tracks.get(id) ?? projectile;
-				const effect = PROJECTILE_EFFECTS[kind];
-				const anim = effect && { name: "default", frame: frameAt(manifest.effects[effect], this.time) };
-				return { kind, side: side === 1 ? 1 : 0, x, y, rotation, image, anim };
-			}),
+			projectiles: [...projectiles.entries()].map(([id, projectile]) => this.#projectile(id, projectile)),
 		};
 	}
 
@@ -240,7 +241,7 @@ export class OnlineMatch implements MatchSession {
 		const spec = manifest.units[key].anims[anim];
 		return {
 			id: Number(id),
-			side: unit.side === 1 ? 1 : 0,
+			side: toSide(unit.side),
 			key,
 			origin: origin || null,
 			x: this.#unitX.get(id) ?? unit.x,
@@ -250,6 +251,14 @@ export class OnlineMatch implements MatchSession {
 			dying,
 			anim: { name: anim, frame: this.#frame(spec, unit.animStart) },
 		};
+	}
+
+	#projectile(id: string, projectile: ProjectileState): ProjectileView {
+		const { kind, rotation, image } = projectile;
+		const { x, y } = this.#tracks.get(id) ?? projectile;
+		const effect = PROJECTILE_EFFECTS[kind];
+		const anim = effect && { name: "default", frame: frameAt(manifest.effects[effect], this.time) };
+		return { kind, side: toSide(projectile.side), x, y, rotation, image, anim };
 	}
 
 	#turret(side: Side, slot: number, turret: TurretState | undefined): TurretView | null {

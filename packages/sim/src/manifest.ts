@@ -69,9 +69,8 @@ const turretSchema = z.object({
 	sprite: z.object({ scale: vector, offset: vector }),
 	anims: z.record(z.enum(["idle", "attack"]), animationSchema),
 });
-export type TurretSpec = z.infer<typeof turretSchema>;
 
-export const EFFECTS = ["explosion", "fire", "caveSp", "arrowSp", "plane", "laser"] as const;
+const EFFECTS = ["explosion", "fire", "caveSp", "arrowSp", "plane", "laser"] as const;
 export type EffectKey = (typeof EFFECTS)[number];
 
 const manifestSchema = z.object({

@@ -1,6 +1,5 @@
 import { z } from "zod";
 import {
-	AGES,
 	type PerAge,
 	SUPER_SOLDIER,
 	TURRET_KEYS,
@@ -9,6 +8,7 @@ import {
 	UNIT_KEYS,
 	type UnitKey,
 } from "./constants.ts";
+import { classOf } from "./keys.ts";
 import { manifest } from "./manifest.ts";
 
 export const BASE_RULES = ["original", "balanced", "school"] as const;
@@ -38,7 +38,7 @@ export const KNOBS = {
 	/** Seconds at the start of a match in which that countdown does not run; school rules only. */
 	barbarianGrace: { min: 0, max: 600, step: 1 },
 } as const satisfies Record<string, Range>;
-export type Knob = keyof typeof KNOBS;
+type Knob = keyof typeof KNOBS;
 export const KNOB_KEYS = Object.keys(KNOBS).filter((key): key is Knob => key in KNOBS);
 
 /** Knobs that do nothing without the school rules. */
@@ -81,8 +81,8 @@ export const balanceSchema = z.strictObject({
 });
 export type BalanceConfig = z.infer<typeof balanceSchema>;
 
-export type UnitStats = { readonly cost: number; readonly health: number; readonly damage: number };
-export type TurretStats = { readonly cost: number; readonly damage: number };
+type UnitStats = { readonly cost: number; readonly health: number; readonly damage: number };
+type TurretStats = { readonly cost: number; readonly damage: number };
 
 /** Fully resolved numbers for one match. */
 export type Rules = {
@@ -193,7 +193,7 @@ function baseUnit(base: BaseRules, key: UnitKey): UnitStats {
 	if (base === "original") return { cost, health, damage };
 	const [healthFactor, damageFactor] = BALANCED_UNITS[key];
 	const balanced = { cost, health: Math.round(health * healthFactor), damage: Math.round(damage * damageFactor) };
-	if (base === "balanced" || !key.endsWith("_range")) return balanced;
+	if (base === "balanced" || UNIT_CLASSES[classOf(key)] !== "range") return balanced;
 	return { ...balanced, damage: Math.max(1, Math.round(balanced.damage * SCHOOL_RANGE_DAMAGE)) };
 }
 
@@ -275,16 +275,4 @@ export function balanceChanges(config: BalanceConfig): BalanceChange[] {
 		}
 	}
 	return changes;
-}
-
-export function unitKeyOf(age: number, classIndex: number): UnitKey {
-	const key = UNIT_KEYS[age * UNIT_CLASSES.length + classIndex];
-	if (!key || age >= AGES.length) throw new RangeError(`No unit for age ${age}, class ${classIndex}`);
-	return key;
-}
-
-export function turretKeyOf(age: number, tier: number): TurretKey {
-	const key = TURRET_KEYS[age * 3 + tier - 1];
-	if (!key) throw new RangeError(`No turret for age ${age}, tier ${tier}`);
-	return key;
 }

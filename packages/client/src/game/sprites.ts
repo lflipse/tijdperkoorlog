@@ -1,5 +1,6 @@
-import type { EffectKey } from "@tijdperk/sim/manifest";
-import { manifest } from "@tijdperk/sim/manifest";
+import { type AgeIndex, UNIT_KEYS } from "@tijdperk/sim/constants";
+import { ageOf } from "@tijdperk/sim/keys";
+import { type EffectKey, manifest } from "@tijdperk/sim/manifest";
 import { z } from "zod";
 
 /** x, y, width and height in the atlas, then offset and size within the untrimmed frame. */
@@ -17,7 +18,7 @@ const atlasSchema = z.object({ fr: z.array(frameSchema.nullable()), sc: z.number
 
 type SpriteFrame = z.infer<typeof frameSchema>;
 export type Tint = "grey" | "sepia";
-export type SpriteSheet = {
+type SpriteSheet = {
 	readonly image: ImageBitmap;
 	readonly frames: readonly (SpriteFrame | null)[];
 	/** Scale at which the atlas was stored. */
@@ -74,10 +75,9 @@ export class Sprites {
 		}
 	}
 
-	preloadAge(age: string): void {
-		for (const [key, { anims }] of Object.entries(manifest.units)) {
-			if (!key.startsWith(`${age}_`)) continue;
-			for (const anim of Object.keys(anims)) this.get(`u:${key}:${anim}`);
+	preloadAge(age: AgeIndex): void {
+		for (const key of UNIT_KEYS.filter((unit) => ageOf(unit) === age)) {
+			for (const anim of Object.keys(manifest.units[key].anims)) this.get(`u:${key}:${anim}`);
 		}
 	}
 

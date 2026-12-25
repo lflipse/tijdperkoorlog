@@ -1,6 +1,14 @@
 import { createAi, tickAi } from "./ai.ts";
 import { type BalanceConfig, resolveRules } from "./balance.ts";
-import { AGE_GOLD_SCALE, BASE_MAX_HEALTH, type Difficulty, SIDES, type Side, TICK_SECONDS } from "./constants.ts";
+import {
+	AGE_GOLD_SCALE,
+	BASE_MAX_HEALTH,
+	type Difficulty,
+	opponentOf,
+	SIDES,
+	type Side,
+	TICK_SECONDS,
+} from "./constants.ts";
 import { tickQueue } from "./economy.ts";
 import { livingUnits } from "./field.ts";
 import { tickProjectile } from "./projectiles.ts";
@@ -110,7 +118,7 @@ export function step(game: Game): void {
 /** Ends the match early, for example when a player does not come back. */
 export function forfeit(game: Game, loser: Side): void {
 	if (game.winner !== null) return;
-	game.winner = loser === 0 ? 1 : 0;
+	game.winner = opponentOf(loser);
 	game.events.push({ type: "end", winner: game.winner });
 }
 

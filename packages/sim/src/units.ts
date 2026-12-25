@@ -1,6 +1,5 @@
 import { advanceAnimation, startAnimation } from "./animation.ts";
 import {
-	AGES,
 	BASE_HALF_WIDTH,
 	BASE_HEIGHT,
 	BASE_X,
@@ -16,23 +15,15 @@ import {
 	type UnitState,
 } from "./constants.ts";
 import { directionOf, isOwnHalf, unitBox } from "./field.ts";
+import { ageOf, classOf } from "./keys.ts";
 import { manifest, type Reach, type UnitSpec } from "./manifest.ts";
 import { randomInt } from "./random.ts";
 import type { Game, Unit, UnitOrigin } from "./state.ts";
 
-function ageOfUnit(key: UnitKey): number {
-	return AGES.findIndex((age) => key.startsWith(`${age}_`));
-}
-
-export function classOfUnit(key: UnitKey): ClassIndex {
-	if (key.endsWith("_melee")) return 0;
-	return key.endsWith("_range") ? 1 : 2;
-}
-
 type SpawnOptions = { readonly side: Side; readonly key: UnitKey; readonly x: number; readonly origin?: UnitOrigin };
 
 export function spawnUnit(game: Game, { side, key, x, origin }: SpawnOptions): Unit {
-	const classIndex = classOfUnit(key);
+	const classIndex = classOf(key);
 	let health = game.rules.units[key].health;
 	if (origin !== "barbarian") {
 		if (game.mode === "computer" && side === 1) health *= DIFFICULTY_HEALTH[game.difficulty];
@@ -244,7 +235,7 @@ function blockByMelee(unit: Unit, melee: Hit, behindFriend: UnitState): void {
 function rewardKill(game: Game, unit: Unit): void {
 	const killer = opponentOf(unit.side);
 	const { attackReward, defenseReward } = game.rules.knobs;
-	const reward = unit.spec.reward * (game.rules.ageRewards[ageOfUnit(unit.key)] ?? 1);
+	const reward = unit.spec.reward * game.rules.ageRewards[ageOf(unit.key)];
 	const factor = isOwnHalf(killer, unit.x) ? defenseReward : attackReward;
 	const gold = Math.round(reward * factor);
 	game.players[killer].gold += gold;

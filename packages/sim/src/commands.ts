@@ -1,5 +1,4 @@
 import { z } from "zod";
-import { turretKeyOf, unitKeyOf } from "./balance.ts";
 import {
 	AGE_XP_SCALE,
 	type AgeIndex,
@@ -19,6 +18,8 @@ import {
 	type TurretTier,
 } from "./constants.ts";
 import { queueSize, schoolPrice, unitPrice, workshopPrice } from "./economy.ts";
+import { turretKeyOf, unitKeyOf } from "./keys.ts";
+import { researchBlocker, researchLevels, schoolBlocker, workshopBlocker } from "./school.ts";
 import { launchSpecial } from "./specials.ts";
 import type { Game, Player } from "./state.ts";
 import { placeTurret } from "./turrets.ts";
@@ -51,7 +52,7 @@ export type Rejection =
 	| "alreadyBuilding"
 	| "needsSchool"
 	| "researchLimit";
-export type CommandResult = { readonly ok: true } | { readonly ok: false; readonly reason: Rejection };
+type CommandResult = { readonly ok: true } | { readonly ok: false; readonly reason: Rejection };
 
 const OK: CommandResult = { ok: true };
 function reject(reason: Rejection): CommandResult {
@@ -152,8 +153,8 @@ function special(game: Game, side: Side): CommandResult {
 
 function buildSchool(game: Game, player: Player): CommandResult {
 	if (!game.rules.hasSchool) return reject("unavailable");
-	if (player.school >= SCHOOL.maxLevel) return reject("maxReached");
-	if (player.schoolBuildLeft > 0) return reject("alreadyBuilding");
+	const blocker = schoolBlocker(player);
+	if (blocker) return reject(blocker);
 	const price = schoolPrice(player.age, player.school);
 	if (player.gold < price) return reject("notEnoughGold");
 	player.gold -= price;
@@ -170,8 +171,8 @@ function sellSchool(game: Game, player: Player): CommandResult {
 
 function buyWorkshop(game: Game, player: Player): CommandResult {
 	if (!game.rules.hasSchool) return reject("unavailable");
-	if (player.workshop >= SCHOOL.workshopMax) return reject("maxReached");
-	if (player.school < SCHOOL.workshopSchoolLevel) return reject("needsSchool");
+	const blocker = workshopBlocker(player);
+	if (blocker) return reject(blocker);
 	const price = workshopPrice(player);
 	if (player.gold < price) return reject("notEnoughGold");
 	player.gold -= price;
@@ -181,9 +182,9 @@ function buyWorkshop(game: Game, player: Player): CommandResult {
 
 function research(game: Game, player: Player, { unit, kind }: Command & { type: "research" }): CommandResult {
 	if (!game.rules.hasSchool || !player.school) return reject("unavailable");
-	const levels = kind === "defense" ? player.defenseResearch : player.attackResearch;
-	if (levels[unit] >= SCHOOL.researchMax) return reject("maxReached");
-	if (player.researchPerAge[player.age] >= player.school + SCHOOL.extraResearch) return reject("researchLimit");
+	const blocker = researchBlocker(player, { unit, kind });
+	if (blocker) return reject(blocker);
+	const levels = researchLevels(player, kind);
 	const price = researchPrice(player.age, levels[unit]);
 	if (player.xp < price) return reject("notEnoughXp");
 	player.xp -= price;

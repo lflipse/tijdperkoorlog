@@ -1,6 +1,7 @@
 import { type Command, researchPrice, schoolSalePrice } from "@tijdperk/sim/commands";
-import { type ClassIndex, SCHOOL } from "@tijdperk/sim/constants";
+import { CLASS_INDEXES, type ClassIndex, SCHOOL } from "@tijdperk/sim/constants";
 import { schoolPrice, workshopPrice } from "@tijdperk/sim/economy";
+import { researchBlocker, researchLevels, researchLimit, schoolBlocker, workshopBlocker } from "@tijdperk/sim/school";
 import { t } from "../i18n/language.ts";
 import type { PlayerView } from "../match/match-view.ts";
 import type { HudButton } from "./hud.ts";
@@ -34,9 +35,10 @@ const PANEL = { x: 692, y: 206, width: 460 } as const;
 const GOLD = "#f3dc29";
 /** Behind the text of a button that works; grey means locked. */
 export const ACTIVE_PLATE = "#74431a";
+/** Color of a price that the player cannot pay yet. */
+export const TOO_EXPENSIVE = "#ff8a7a";
 const SILHOUETTE = "#2f2f2f";
 const OUTLINE = "#24180f";
-const UNIT_CLASSES = [0, 1, 2] as const satisfies readonly ClassIndex[];
 
 function cardRect(column: number, row: number, columns = 1): Rect {
 	return {
@@ -55,17 +57,17 @@ export function schoolPanelRect({ school }: PlayerView): Rect {
 
 function researchCard(player: PlayerView, unit: ClassIndex, kind: "attack" | "defense"): Card {
 	const isDefense = kind === "defense";
-	const level = (isDefense ? player.defenseResearch : player.attackResearch)[unit];
-	const limit = player.school + SCHOOL.extraResearch;
-	const isMax = level >= SCHOOL.researchMax;
-	const isLimited = player.researchPerAge[player.age] >= limit;
+	const level = researchLevels(player, kind)[unit];
+	const blocker = researchBlocker(player, { unit, kind });
+	const isMax = blocker === "maxReached";
 	const bonus = Math.round(SCHOOL.researchBonus[unit] * 100);
 	const xp = researchPrice(player.age, level);
 	const name = `${t(`class.${unit}`)} ${t(`hud.${kind}`)}`;
 	const increase = Math.round(SCHOOL.researchPriceIncrease * 100);
 	const hint = () => {
 		if (isMax) return t("hud.researchMax", { name });
-		return isLimited ? t("hud.researchLimit", { count: limit }) : t("hud.research", { name, bonus, xp, increase });
+		if (blocker === "researchLimit") return t("hud.researchLimit", { count: researchLimit(player.school) });
+		return t("hud.research", { name, bonus, xp, increase });
 	};
 	return {
 		rect: cardRect(unit, isDefense ? 1 : 0),
@@ -74,17 +76,19 @@ function researchCard(player: PlayerView, unit: ClassIndex, kind: "attack" | "de
 		detail: `+${bonus}%`,
 		levels: [level, SCHOOL.researchMax],
 		price: isMax ? t("hud.max") : { currency: "xp", amount: xp },
-		isLocked: isMax || isLimited,
+		isLocked: blocker !== null,
 		hint: hint(),
 		command: { type: "research", unit, kind },
 	};
 }
 
-function schoolCard({ age, school, schoolBuildLeft }: PlayerView): Card {
-	const isBuilding = schoolBuildLeft > 0;
-	const isMax = school >= SCHOOL.maxLevel;
+function schoolCard(player: PlayerView): Card {
+	const { age, school, schoolBuildLeft } = player;
+	const blocker = schoolBlocker(player);
+	const isBuilding = blocker === "alreadyBuilding";
+	const isMax = blocker === "maxReached";
 	const gold = schoolPrice(age, school);
-	const next = { level: school + 1, gold, count: school + 1 + SCHOOL.extraResearch };
+	const next = { level: school + 1, gold, count: researchLimit(school + 1) };
 	const hint = () => {
 		if (isBuilding) return t("hud.schoolBuilding");
 		if (isMax) return t("hud.schoolMax");
@@ -101,16 +105,17 @@ function schoolCard({ age, school, schoolBuildLeft }: PlayerView): Card {
 		detail: t(school ? "school.moreResearch" : "school.about"),
 		price: price(),
 		...(isBuilding && { progress: 1 - schoolBuildLeft / SCHOOL.buildSeconds }),
-		isLocked: isMax || isBuilding,
+		isLocked: blocker !== null,
 		hint: hint(),
 		command: { type: "school" },
 	};
 }
 
 function workshopCard(player: PlayerView): Card {
-	const { school, workshop } = player;
-	const isMax = workshop >= SCHOOL.workshopMax;
-	const isTooEarly = school < SCHOOL.workshopSchoolLevel;
+	const { workshop } = player;
+	const blocker = workshopBlocker(player);
+	const isMax = blocker === "maxReached";
+	const isTooEarly = blocker === "needsSchool";
 	const gold = workshopPrice(player);
 	const speed = SCHOOL.workshopSpeed * 100;
 	const needed = { level: SCHOOL.workshopSchoolLevel };
@@ -129,7 +134,7 @@ function workshopCard(player: PlayerView): Card {
 		title: t("hud.baseWorkshop", { level: Math.min(workshop + 1, SCHOOL.workshopMax) }),
 		detail: t("school.faster", { speed }),
 		price: price(),
-		isLocked: isMax || isTooEarly,
+		isLocked: blocker !== null,
 		hint: hint(),
 		command: { type: "workshop" },
 	};
@@ -151,7 +156,7 @@ function sellCard(player: PlayerView): Card {
 
 function schoolCards(player: PlayerView): Card[] {
 	if (!player.school) return [schoolCard(player)];
-	const research = (kind: "attack" | "defense") => UNIT_CLASSES.map((unit) => researchCard(player, unit, kind));
+	const research = (kind: "attack" | "defense") => CLASS_INDEXES.map((unit) => researchCard(player, unit, kind));
 	return [...research("attack"), ...research("defense"), schoolCard(player), workshopCard(player), sellCard(player)];
 }
 
@@ -225,7 +230,7 @@ export function drawSchoolPanel(painter: Painter, player: PlayerView, footer: st
 	const left = { x: panel.x + FRAME + 8, y: panel.y + FRAME + 4 };
 	painter.text(t(school ? "hud.baseSchool" : "hud.school", { level: school }), left, { size: 20, color: "#fff" });
 	if (school) {
-		const used = { used: researchPerAge[age], limit: school + SCHOOL.extraResearch };
+		const used = { used: researchPerAge[age], limit: researchLimit(school) };
 		const right = { x: 1104, y: panel.y + FRAME + 7 };
 		painter.text(t("hud.researchTitle", used), right, { size: 16, color: "#fff", align: "right" });
 	}
@@ -279,7 +284,7 @@ function drawPrice(painter: Painter, price: Card["price"], { at: { x, y }, playe
 		painter.rect({ x, y: y + 1, width: 22, height: 14 }, "#c00");
 		painter.text("XP", { x: x + 11, y: y + 2 }, { size: 11, color: "#fff", align: "center", shadow: false });
 	}
-	const color = isAffordable(price, player) ? "#ff0" : "#ff8a7a";
+	const color = isAffordable(price, player) ? "#ff0" : TOO_EXPENSIVE;
 	const label = amount < 0 ? `+${-amount}` : String(amount);
 	painter.text(label, { x: x + (currency === "gold" ? 20 : 27), y }, { size: 14, color });
 }

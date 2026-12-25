@@ -4,7 +4,7 @@ import { z } from "zod";
 const presetsSchema = z.array(z.object({ name: z.string(), balance: balanceSchema }));
 export type SavedPreset = z.infer<typeof presetsSchema>[number];
 
-export class PresetRequestError extends Error {
+class PresetRequestError extends Error {
 	override readonly name = "PresetRequestError";
 }
 

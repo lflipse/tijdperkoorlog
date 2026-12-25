@@ -1,7 +1,8 @@
-import { type Rules, turretKeyOf, unitKeyOf } from "./balance.ts";
-import { applyCommand, nextSlotPrice, ownedSlots, researchPrice, turretSalePrice } from "./commands.ts";
+import type { Rules } from "./balance.ts";
+import { applyCommand, nextSlotPrice, ownedSlots, turretSalePrice } from "./commands.ts";
 import {
 	AGE_GOLD_SCALE,
+	CLASS_INDEXES,
 	type ClassIndex,
 	EVOLVE_XP,
 	LAST_AGE,
@@ -15,6 +16,8 @@ import {
 } from "./constants.ts";
 import { schoolPrice, workshopPrice } from "./economy.ts";
 import { livingUnits, mirrorX } from "./field.ts";
+import { ageOf, turretKeyOf, unitKeyOf } from "./keys.ts";
+import { workshopBlocker } from "./school.ts";
 import type { Game, Player } from "./state.ts";
 
 type Style = {
@@ -33,7 +36,7 @@ type Style = {
 };
 
 /** Strategies from the balance lab that are part of an optimal mix. */
-export const BOT_STYLES = {
+const BOT_STYLES = {
 	range: { weights: [1, 2, 0], turretShare: 0, slots: 1 },
 	wait: { weights: [2, 1.5, 1], turretShare: 0.45, slots: 3, waveSize: 6 },
 	push: { weights: [2, 1.5, 1], turretShare: 0.08, slots: 1 },
@@ -76,7 +79,6 @@ export type BotState = {
 const SIDE: Side = 1;
 const UNIT_CAP = 6;
 const RANDOM_UNIT_CHANCE = 0.1;
-const CLASSES = [0, 1, 2] as const satisfies readonly ClassIndex[];
 
 const STYLE_MIX: Record<Rules["base"], readonly (readonly [BotStyle, number])[]> = {
 	original: [["push", 1]],
@@ -180,8 +182,9 @@ function assessOpportunity({ game, bot, player, threat, costs }: Situation): voi
 
 /** Returns true when the bot spent its move on the workshop or the school it needs for it. */
 function investInWorkshop({ game, player, threat }: Situation): boolean {
-	if (player.age < 3 || threat > 0 || player.workshop >= SCHOOL.workshopMax) return false;
-	if (player.school < SCHOOL.workshopSchoolLevel) {
+	const blocker = workshopBlocker(player);
+	if (player.age < 3 || threat > 0 || blocker === "maxReached") return false;
+	if (blocker === "needsSchool") {
 		if (player.schoolBuildLeft > 0 || player.gold < schoolPrice(player.age, player.school) * 2) return false;
 		return applyCommand(game, SIDE, { type: "school" }).ok;
 	}
@@ -196,16 +199,14 @@ function investInSchool({ game, bot, player, threat }: Situation): boolean {
 	if (player.school < wanted && threat === 0 && game.time >= schoolFrom) {
 		if (applyCommand(game, SIDE, { type: "school" }).ok) return true;
 	}
+	// One less than `researchLimit` allows. Using all of them would change how strong the bot is.
 	if (!player.school || player.researchPerAge[player.age] >= player.school) return false;
 	const { attackResearch, defenseResearch } = player;
 	const total = (unit: ClassIndex) => attackResearch[unit] + defenseResearch[unit];
-	const leastResearched = [...CLASSES].sort((a, b) => total(a) - total(b))[0] ?? 0;
+	const leastResearched = CLASS_INDEXES.toSorted((a, b) => total(a) - total(b))[0] ?? 0;
 	const unit = research === "balanced" ? leastResearched : research;
 	const kind = attackResearch[unit] <= defenseResearch[unit] ? "attack" : "defense";
-	const level = kind === "attack" ? attackResearch[unit] : defenseResearch[unit];
-	if (level < SCHOOL.researchMax && player.xp >= researchPrice(player.age, level)) {
-		applyCommand(game, SIDE, { type: "research", unit, kind });
-	}
+	applyCommand(game, SIDE, { type: "research", unit, kind });
 	return false;
 }
 
@@ -214,7 +215,7 @@ function modernizeTurret({ game, bot, player }: Situation): boolean {
 	const cheapest = turretKeyOf(player.age, 1);
 	const price = game.rules.turrets[cheapest].cost;
 	for (const [slot, turret] of player.base.turrets.entries()) {
-		if (!turret || turret.key.split("_")[0] === cheapest.split("_")[0]) continue;
+		if (!turret || ageOf(turret.key) === player.age) continue;
 		if (player.gold + turretSalePrice(game, turret.key) < price * 1.2) continue;
 		applyCommand(game, SIDE, { type: "sellTurret", slot });
 		if (applyCommand(game, SIDE, { type: "buildTurret", tier: 1, slot }).ok) bot.turretSpending += price;
@@ -262,14 +263,14 @@ function preferredUnit({ game, bot, player, costs }: Situation): ClassIndex {
 	const { weights } = bot.persona;
 	let best: ClassIndex = 0;
 	let bestScore = Number.NEGATIVE_INFINITY;
-	for (const unit of CLASSES) {
+	for (const unit of CLASS_INDEXES) {
 		const score = weights[unit] / (1 + bot.trained[unit]);
 		if (!weights[unit] || score <= bestScore) continue;
 		bestScore = score;
 		best = unit;
 	}
 	if (game.random() >= RANDOM_UNIT_CHANCE) return best;
-	const affordable = CLASSES.filter((unit) => player.gold >= costs[unit]);
+	const affordable = CLASS_INDEXES.filter((unit) => player.gold >= costs[unit]);
 	if (affordable.length === 0) return best;
 	return affordable[Math.floor(game.random() * affordable.length)] ?? best;
 }

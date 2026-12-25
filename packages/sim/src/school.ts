@@ -1,9 +1,42 @@
-import { type Rules, unitKeyOf } from "./balance.ts";
-import { AGE_XP_SCALE, FIELD_X, opponentOf, SCHOOL, type Side, TICK_SECONDS } from "./constants.ts";
+import type { Rules } from "./balance.ts";
+import { AGE_XP_SCALE, type ClassIndex, FIELD_X, opponentOf, SCHOOL, type Side, TICK_SECONDS } from "./constants.ts";
 import { spawnPoint, unitPrice } from "./economy.ts";
 import { fieldProgress, livingUnits, mirrorX } from "./field.ts";
-import type { Game, UnitOrigin } from "./state.ts";
+import { unitKeyOf } from "./keys.ts";
+import type { Game, Player, UnitOrigin } from "./state.ts";
 import { spawnUnit } from "./units.ts";
+
+/* The blockers say why a player cannot buy something, apart from its price. Null means that nothing is in the way. */
+
+export function schoolBlocker(
+	player: Pick<Player, "school" | "schoolBuildLeft">,
+): "maxReached" | "alreadyBuilding" | null {
+	if (player.school >= SCHOOL.maxLevel) return "maxReached";
+	return player.schoolBuildLeft > 0 ? "alreadyBuilding" : null;
+}
+
+export function workshopBlocker(player: Pick<Player, "school" | "workshop">): "maxReached" | "needsSchool" | null {
+	if (player.workshop >= SCHOOL.workshopMax) return "maxReached";
+	return player.school < SCHOOL.workshopSchoolLevel ? "needsSchool" : null;
+}
+
+type Researcher = Pick<Player, "age" | "school" | "attackResearch" | "defenseResearch" | "researchPerAge">;
+type Research = { readonly unit: ClassIndex; readonly kind: "attack" | "defense" };
+
+export function researchBlocker(player: Researcher, { unit, kind }: Research): "maxReached" | "researchLimit" | null {
+	if (researchLevels(player, kind)[unit] >= SCHOOL.researchMax) return "maxReached";
+	return player.researchPerAge[player.age] >= researchLimit(player.school) ? "researchLimit" : null;
+}
+
+/** The levels of one kind of research, per unit class. */
+export function researchLevels(player: Researcher, kind: Research["kind"]): Player["attackResearch"] {
+	return kind === "attack" ? player.attackResearch : player.defenseResearch;
+}
+
+/** How often a player can do research in each age. */
+export function researchLimit(schoolLevel: number): number {
+	return schoolLevel + SCHOOL.extraResearch;
+}
 
 function tickConstruction(game: Game, side: Side): void {
 	const player = game.players[side];

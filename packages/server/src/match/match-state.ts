@@ -2,7 +2,7 @@ import { type SchemaType, schema, t } from "@colyseus/schema";
 import type { TurretKey, UnitState as UnitActivity, UnitKey } from "@tijdperk/sim/constants";
 import type { Projectile, UnitOrigin } from "@tijdperk/sim/state";
 
-export type MatchPhase = "waiting" | "playing" | "paused" | "ended";
+type MatchPhase = "waiting" | "playing" | "paused" | "ended";
 
 /** Animations are sent as a start tick; clients work out the current frame themselves. */
 export const TurretState = schema(
