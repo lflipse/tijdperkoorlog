@@ -1,6 +1,7 @@
 // Tijdperkoorlog: lokale server zonder extra pakketten.
 // Start met:  node server.js   (optioneel: PORT=9000 node server.js)
 "use strict";
+if (parseInt(process.versions.node) < 26) { console.error(`Node.js 26 of nieuwer is nodig, dit is ${process.version}. Download: https://nodejs.org (of: nvm install)`); process.exit(1); }
 const http = require("http");
 const fs = require("fs");
 const path = require("path");

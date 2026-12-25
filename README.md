@@ -4,7 +4,7 @@ Lokale versie van het spel, met online 1v1 via je eigen wifi. Tegen de computer 
 
 ## Wat je nodig hebt
 
-- **Node.js 18 of nieuwer**: download het op [nodejs.org](https://nodejs.org) (de LTS-versie).
+- **Node.js 26 of nieuwer**: download het op [nodejs.org](https://nodejs.org) (de LTS-versie). Gebruik je nvm? Dan is `nvm install` in deze map genoeg.
 
 ## Starten
 
