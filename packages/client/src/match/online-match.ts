@@ -11,6 +11,7 @@ import { type BalanceConfig, balanceSchema, type Rules, resolveRules } from "@ti
 import type { Command, Rejection } from "@tijdperk/sim/commands";
 import {
 	AGE_INDEXES,
+	Age,
 	opponentOf,
 	type PerAge,
 	type PerClass,
@@ -273,7 +274,7 @@ export class OnlineMatch implements MatchSession {
 		return {
 			gold: player.gold,
 			xp: player.xp,
-			age: AGE_INDEXES[player.age] ?? 0,
+			age: AGE_INDEXES[player.age] ?? Age.Cave,
 			base: {
 				health: player.baseHealth,
 				maxHealth: player.baseMaxHealth,

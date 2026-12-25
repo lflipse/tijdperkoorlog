@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { describe, test } from "node:test";
 import { balanceChanges, balanceSchema, plainBalance, resolveRules } from "../src/balance.ts";
 import { applyCommand, type Command } from "../src/commands.ts";
-import { ENTRANCE_X, SCHOOL, WORLD_WIDTH } from "../src/constants.ts";
+import { Age, ENTRANCE_X, SCHOOL, WORLD_WIDTH } from "../src/constants.ts";
 import { spawnPoint } from "../src/economy.ts";
 import { createGame, forfeit, step } from "../src/game.ts";
 import type { Game } from "../src/state.ts";
@@ -111,12 +111,12 @@ for (const mode of ["computer", "online"] as const) {
 	test(`spawns both players at the door of their own building in ${mode} matches`, () => {
 		// Given - players in different ages, whose buildings have different doors
 		const game = createGame({ balance: plainBalance("original"), mode, seed: 1 });
-		game.players[0].age = 1;
-		game.players[1].age = 4;
+		game.players[0].age = Age.Knight;
+		game.players[1].age = Age.Future;
 
 		// When / Then - each unit appears at the door of that age, mirrored for side 1
-		assert.equal(spawnPoint(game, 0), ENTRANCE_X[1]);
-		assert.equal(spawnPoint(game, 1), WORLD_WIDTH - ENTRANCE_X[4]);
+		assert.equal(spawnPoint(game, 0), ENTRANCE_X[Age.Knight]);
+		assert.equal(spawnPoint(game, 1), WORLD_WIDTH - ENTRANCE_X[Age.Future]);
 	});
 }
 

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import {
+	Age,
 	type PerAge,
 	SUPER_SOLDIER,
 	TURRET_KEYS,
@@ -228,11 +229,11 @@ export function resolveRules(config: BalanceConfig): Rules {
 		base,
 		knobs,
 		specialDamage: [
-			specialDamage[0] * knobs.specialDamage,
-			specialDamage[1] * knobs.specialDamage,
-			specialDamage[2] * knobs.specialDamage,
-			specialDamage[3] * knobs.specialDamage,
-			specialDamage[4] * knobs.specialDamage,
+			specialDamage[Age.Cave] * knobs.specialDamage,
+			specialDamage[Age.Knight] * knobs.specialDamage,
+			specialDamage[Age.Medieval] * knobs.specialDamage,
+			specialDamage[Age.Military] * knobs.specialDamage,
+			specialDamage[Age.Future] * knobs.specialDamage,
 		],
 		ageRewards: [knobs.firstAgeReward, 1, 1, 1, 1],
 		hasSchool: base === "school",

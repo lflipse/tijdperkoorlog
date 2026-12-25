@@ -2,6 +2,7 @@ import { createAi, tickAi } from "./ai.ts";
 import { type BalanceConfig, resolveRules } from "./balance.ts";
 import {
 	AGE_GOLD_SCALE,
+	Age,
 	BASE_MAX_HEALTH,
 	type Difficulty,
 	opponentOf,
@@ -23,10 +24,10 @@ function createPlayer(gold: number): Player {
 	return {
 		gold,
 		xp: 0,
-		age: 0,
+		age: Age.Cave,
 		base: {
-			health: BASE_MAX_HEALTH[0],
-			maxHealth: BASE_MAX_HEALTH[0],
+			health: BASE_MAX_HEALTH[Age.Cave],
+			maxHealth: BASE_MAX_HEALTH[Age.Cave],
 			slots: [0, -1, -1, -1],
 			turrets: [null, null, null, null],
 		},

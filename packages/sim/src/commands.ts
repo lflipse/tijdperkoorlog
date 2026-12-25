@@ -1,6 +1,7 @@
 import { z } from "zod";
 import {
 	AGE_XP_SCALE,
+	Age,
 	type AgeIndex,
 	BASE_MAX_HEALTH,
 	type ClassIndex,
@@ -123,7 +124,12 @@ function buySlot(player: Player): CommandResult {
 	return OK;
 }
 
-const NEXT_AGE = { 0: 1, 1: 2, 2: 3, 3: 4 } as const;
+const NEXT_AGE = {
+	[Age.Cave]: Age.Knight,
+	[Age.Knight]: Age.Medieval,
+	[Age.Medieval]: Age.Military,
+	[Age.Military]: Age.Future,
+} as const;
 
 /** Moves a player to the next age without checking XP. */
 export function advanceAge(game: Game, side: Side): void {

@@ -1,9 +1,16 @@
 export const AGES = ["cave", "knight", "medival", "miltary", "future"] as const;
-type Age = (typeof AGES)[number];
+type AgeName = (typeof AGES)[number];
 /** Index into AGES. */
-export type AgeIndex = 0 | 1 | 2 | 3 | 4;
-export const AGE_INDEXES = [0, 1, 2, 3, 4] as const satisfies readonly AgeIndex[];
-export const LAST_AGE = 4;
+export const Age = { Cave: 0, Knight: 1, Medieval: 2, Military: 3, Future: 4 } as const;
+export type AgeIndex = (typeof Age)[keyof typeof Age];
+export const AGE_INDEXES = [
+	Age.Cave,
+	Age.Knight,
+	Age.Medieval,
+	Age.Military,
+	Age.Future,
+] as const satisfies readonly AgeIndex[];
+export const LAST_AGE = Age.Future;
 
 export const UNIT_CLASSES = ["melee", "range", "tank"] as const;
 type UnitClass = (typeof UNIT_CLASSES)[number];
@@ -31,7 +38,7 @@ export const UNIT_KEYS = [
 	"future_range",
 	"future_tank",
 	SUPER_SOLDIER,
-] as const satisfies readonly (`${Age}_${UnitClass}` | typeof SUPER_SOLDIER)[];
+] as const satisfies readonly (`${AgeName}_${UnitClass}` | typeof SUPER_SOLDIER)[];
 export type UnitKey = (typeof UNIT_KEYS)[number];
 
 export type TurretTier = 1 | 2 | 3;
@@ -52,7 +59,7 @@ export const TURRET_KEYS = [
 	"future_1",
 	"future_2",
 	"future_3",
-] as const satisfies readonly `${Age}_${TurretTier}`[];
+] as const satisfies readonly `${AgeName}_${TurretTier}`[];
 export type TurretKey = (typeof TURRET_KEYS)[number];
 
 export const UNIT_STATES = ["walk", "idle", "attack", "die", "idle_attack", "melee_attack", "walk_attack"] as const;

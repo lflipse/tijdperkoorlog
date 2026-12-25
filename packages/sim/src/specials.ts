@@ -1,10 +1,13 @@
 import { startAnimation } from "./animation.ts";
-import type { AgeIndex, Side } from "./constants.ts";
+import { Age, type AgeIndex, type Side } from "./constants.ts";
 import { directionOf, mirrorX } from "./field.ts";
 import { randomBetween, randomInt } from "./random.ts";
 import type { Game } from "./state.ts";
 
-type Volley = { readonly side: Side; readonly count: number };
+type Special = { readonly launch: (game: Game, side: Side) => void; readonly shakes: boolean };
+
+const METEORS = 25;
+const ARROWS = 35;
 
 /** Random downward direction, slightly sideways. */
 function fallDirection(game: Game, side: Side): { dx: number; dy: number } {
@@ -14,8 +17,8 @@ function fallDirection(game: Game, side: Side): { dx: number; dy: number } {
 	return { dx: directionOf(side) * (x / length), dy: y / length };
 }
 
-function meteorShower(game: Game, { side, count }: Volley): void {
-	for (let i = 0; i < count; i++) {
+function meteorShower(game: Game, side: Side): void {
+	for (let i = 0; i < METEORS; i++) {
 		const { dx, dy } = fallDirection(game, side);
 		game.projectiles.push({
 			kind: "meteor",
@@ -36,8 +39,8 @@ function meteorShower(game: Game, { side, count }: Volley): void {
 	}
 }
 
-function arrowRain(game: Game, { side, count }: Volley): void {
-	for (let i = 0; i < count; i++) {
+function arrowRain(game: Game, side: Side): void {
+	for (let i = 0; i < ARROWS; i++) {
 		const { dx, dy } = fallDirection(game, side);
 		game.projectiles.push({
 			kind: "arrow",
@@ -57,36 +60,39 @@ function arrowRain(game: Game, { side, count }: Volley): void {
 	}
 }
 
+function healArmy(game: Game, side: Side): void {
+	game.players[side].healing = true;
+	game.players[side].healSeconds = 10;
+}
+
+function bombingRun(game: Game, side: Side): void {
+	game.projectiles.push({
+		kind: "plane",
+		side,
+		x: mirrorX(side, -100),
+		y: 150,
+		vx: directionOf(side) * 200,
+		nextBomb: null,
+		anim: startAnimation("default"),
+		gone: false,
+	});
+	game.events.push({ type: "sound", path: "audio/sfx/miltary_special_attack.mp3", x: null });
+}
+
+function laserVolley(game: Game, side: Side): void {
+	game.projectiles.push({ kind: "lasers", side, x: 0, y: 0, fired: 0, nextBeam: 0.1, gone: false });
+}
+
+const SPECIALS: Readonly<Record<AgeIndex, Special>> = {
+	[Age.Cave]: { launch: meteorShower, shakes: true },
+	[Age.Knight]: { launch: arrowRain, shakes: true },
+	[Age.Medieval]: { launch: healArmy, shakes: false },
+	[Age.Military]: { launch: bombingRun, shakes: true },
+	[Age.Future]: { launch: laserVolley, shakes: true },
+};
+
 export function launchSpecial(game: Game, side: Side, age: AgeIndex): void {
-	switch (age) {
-		case 0:
-			meteorShower(game, { side, count: 25 });
-			break;
-		case 1:
-			arrowRain(game, { side, count: 35 });
-			break;
-		case 2:
-			game.players[side].healing = true;
-			game.players[side].healSeconds = 10;
-			return;
-		case 3:
-			game.projectiles.push({
-				kind: "plane",
-				side,
-				x: mirrorX(side, -100),
-				y: 150,
-				vx: directionOf(side) * 200,
-				nextBomb: null,
-				anim: startAnimation("default"),
-				gone: false,
-			});
-			game.events.push({ type: "sound", path: "audio/sfx/miltary_special_attack.mp3", x: null });
-			break;
-		case 4:
-			game.projectiles.push({ kind: "lasers", side, x: 0, y: 0, fired: 0, nextBeam: 0.1, gone: false });
-			break;
-		default:
-			age satisfies never;
-	}
-	game.events.push({ type: "shake", side });
+	const { launch, shakes } = SPECIALS[age];
+	launch(game, side);
+	if (shakes) game.events.push({ type: "shake", side });
 }

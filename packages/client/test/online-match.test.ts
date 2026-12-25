@@ -6,7 +6,7 @@ import { StateSync } from "@tijdperk/server/match/state-sync";
 import { advanceAnimation } from "@tijdperk/sim/animation";
 import { plainBalance } from "@tijdperk/sim/balance";
 import { applyCommand, type Command } from "@tijdperk/sim/commands";
-import { AGE_INDEXES, type AgeIndex, SIDES, TICK_SECONDS, TURRET_TIERS } from "@tijdperk/sim/constants";
+import { AGE_INDEXES, Age, type AgeIndex, SIDES, TICK_SECONDS, TURRET_TIERS } from "@tijdperk/sim/constants";
 import { createGame, step } from "@tijdperk/sim/game";
 import { turretKeyOf } from "@tijdperk/sim/keys";
 import { manifest } from "@tijdperk/sim/manifest";
@@ -174,7 +174,7 @@ for (const age of AGE_INDEXES) {
 
 test("moves a unit smoothly between two patches", async () => {
 	// Given - a unit that the client has drawn before
-	const game = busyGame(0);
+	const game = busyGame(Age.Cave);
 	const sync = new StateSync();
 	const { room, match } = await openMatch();
 	const patchAfter = (ticks: number) => {
