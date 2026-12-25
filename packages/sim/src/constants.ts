@@ -1,0 +1,128 @@
+export const AGES = ["cave", "knight", "medival", "miltary", "future"] as const;
+export type Age = (typeof AGES)[number];
+/** Index into AGES. */
+export type AgeIndex = 0 | 1 | 2 | 3 | 4;
+export const LAST_AGE = 4;
+
+export const UNIT_CLASSES = ["melee", "range", "tank"] as const;
+export type UnitClass = (typeof UNIT_CLASSES)[number];
+/** Index into UNIT_CLASSES. */
+export type ClassIndex = 0 | 1 | 2;
+export type PerClass = [number, number, number];
+export type PerAge = [number, number, number, number, number];
+
+export const SUPER_SOLDIER = "future_super_soldier";
+export const UNIT_KEYS = [
+	"cave_melee",
+	"cave_range",
+	"cave_tank",
+	"knight_melee",
+	"knight_range",
+	"knight_tank",
+	"medival_melee",
+	"medival_range",
+	"medival_tank",
+	"miltary_melee",
+	"miltary_range",
+	"miltary_tank",
+	"future_melee",
+	"future_range",
+	"future_tank",
+	SUPER_SOLDIER,
+] as const satisfies readonly (`${Age}_${UnitClass}` | typeof SUPER_SOLDIER)[];
+export type UnitKey = (typeof UNIT_KEYS)[number];
+
+export type TurretTier = 1 | 2 | 3;
+export const TURRET_KEYS = [
+	"cave_1",
+	"cave_2",
+	"cave_3",
+	"knight_1",
+	"knight_2",
+	"knight_3",
+	"medival_1",
+	"medival_2",
+	"medival_3",
+	"miltary_1",
+	"miltary_2",
+	"miltary_3",
+	"future_1",
+	"future_2",
+	"future_3",
+] as const satisfies readonly `${Age}_${TurretTier}`[];
+export type TurretKey = (typeof TURRET_KEYS)[number];
+
+export const UNIT_STATES = ["walk", "idle", "attack", "die", "idle_attack", "melee_attack", "walk_attack"] as const;
+export type UnitState = (typeof UNIT_STATES)[number];
+
+export type Side = 0 | 1;
+export const SIDES = [0, 1] as const satisfies readonly Side[];
+export function opponentOf(side: Side): Side {
+	return side === 0 ? 1 : 0;
+}
+
+/** Seconds per simulation step. */
+export const TICK_SECONDS = 1 / 60;
+
+/* World geometry in pixels. Side 1 is side 0 mirrored around WORLD_WIDTH / 2. */
+export const WORLD_WIDTH = 2132;
+export const GROUND_Y = 570;
+export const FLOOR_Y = 581;
+export const BASE_X = [118, 2014] as const;
+export const BASE_Y = 565;
+export const BASE_HALF_WIDTH = 156;
+export const BASE_HEIGHT = 183;
+export const SPAWN_X = [201, 1931] as const;
+export const SPAWN_AREA_X = [233, 1899] as const;
+/** The computer spawns its units a little further from its base. */
+export const AI_SPAWN_X = 1874;
+export const SLOT_OFFSETS = [
+	[60, -174],
+	[60, -244],
+	[60, -334],
+	[60, -427],
+] as const;
+export const SLOT_COUNT = 4;
+
+/** XP needed to leave each age. */
+export const EVOLVE_XP: Readonly<PerAge> = [4000, 14000, 45000, 200000, Number.POSITIVE_INFINITY];
+/** XP scale per age, used for research prices and school income. */
+export const AGE_XP_SCALE: Readonly<PerAge> = [4000, 14000, 45000, 200000, 400000];
+/** Price level per age, relative to the first. */
+export const AGE_GOLD_SCALE: Readonly<PerAge> = [1, 3.33, 13.3, 100, 333];
+export const BASE_MAX_HEALTH: Readonly<PerAge> = [500, 1100, 2000, 3200, 4700];
+export const EVOLVE_HEAL: Readonly<PerAge> = [0, 600, 900, 1200, 1500];
+/** Price of the nth turret spot, indexed by the number already owned. */
+export const SLOT_PRICES: Readonly<PerAge> = [0, 1000, 3000, 7500, Number.POSITIVE_INFINITY];
+export const TRAIN_SECONDS: Readonly<PerClass> = [0.5, 1, 2];
+export const SUPER_SOLDIER_TRAIN_SECONDS = 10;
+export const SPECIAL_COOLDOWN_SECONDS = 100;
+export const BASE_QUEUE_SIZE = 5;
+/** Unit health multiplier for the computer, per difficulty. */
+export const DIFFICULTY_HEALTH = [1, 1.25, 1.5] as const;
+export type Difficulty = 0 | 1 | 2;
+
+/** Rules that only apply when the balance has `school` enabled. */
+export const SCHOOL = {
+	price: 250,
+	priceStep: 2.5,
+	maxLevel: 4,
+	buildSeconds: 35,
+	/** Building stalls while enemies are inside this fraction of the field near the base. */
+	threatZone: 0.2,
+	xpRate: 0.03,
+	researchCost: 0.25,
+	researchMax: 3,
+	extraResearch: 1,
+	researchBonus: [0.06, 0.08, 0.09],
+	researchPriceIncrease: 0.1,
+	workshopPrice: 400,
+	workshopMax: 2,
+	workshopSchoolLevel: 3,
+	workshopSpeed: 0.5,
+	workshopQueue: 2,
+	/** Seconds without units on the field before barbarians or militia appear. */
+	idleSeconds: 7,
+	idleUnits: 2,
+	barbarianDistance: 0.15,
+} as const;
