@@ -109,12 +109,9 @@ npm run dev:client   # in a second terminal, port 5173
 | `packages/sim` | The rules of the game. Pure TypeScript, no browser or network |
 | `packages/server` | Online matches (Colyseus), presets, monitor, and the built client |
 | `packages/client` | The game on a canvas, with React for the menus |
-| `tools/balans` | Balance lab: simulates matches to tune numbers |
-| `src` | Frozen copy of the old rules, only for the balance lab |
 
 - **Both modes share the sim.** A match against the computer runs it in the browser, an online match runs it on the server at 60 steps per second.
 - **Golden tests** replay recorded matches, so a refactor cannot change the game unnoticed. After an intended rule change, record them again with `node packages/sim/test/record-golden.ts`.
-- **The balance lab still uses the old rules.** It does not know the presets. It also applies the 10% range penalty to 1v1 balance after a school match in the same run, which the game no longer does.
 - **`medival` and `miltary` are misspelled on purpose.** The sprite files use those names.
 - **Texts** are in `packages/client/src/i18n`. A missing translation is a type error.
 
