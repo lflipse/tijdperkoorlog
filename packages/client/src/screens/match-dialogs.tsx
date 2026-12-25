@@ -3,7 +3,7 @@ import { t } from "../i18n/language.ts";
 import { LocalMatch } from "../match/local-match.ts";
 import type { MatchSession, SessionPhase } from "../match/match-session.ts";
 import { CameraChoice } from "./camera-choice.tsx";
-import { MuteButton, VolumeSliders } from "./sound-controls.tsx";
+import { SoundSettings } from "./sound-settings.tsx";
 
 type PauseDialogProps = {
 	readonly session: MatchSession;
@@ -23,8 +23,7 @@ export function PauseDialog({ session, audio, onResume, onQuit }: PauseDialogPro
 			<button type="button" className="btn main" onClick={onResume}>
 				{t("game.resume")}
 			</button>
-			<VolumeSliders audio={audio} />
-			<MuteButton audio={audio} />
+			<SoundSettings audio={audio} />
 			<CameraChoice />
 			<button type="button" className="btn" onClick={onQuit}>
 				{t("game.quit")}
@@ -50,7 +49,7 @@ export function ResultDialog({ session, result, onQuit }: ResultDialogProps) {
 	} as const;
 	const message = status[rematch];
 	return (
-		<div className="panel" role="dialog" aria-modal="true" aria-label={t(won ? "game.won" : "game.lost")}>
+		<div className="panel narrow" role="dialog" aria-modal="true" aria-label={t(won ? "game.won" : "game.lost")}>
 			<h1>{t(won ? "game.won" : "game.lost")}</h1>
 			{rematch !== "impossible" && <p>{t(won ? "game.wonText" : "game.lostText")}</p>}
 			{message && <p role="status">{t(message)}</p>}

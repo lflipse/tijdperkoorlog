@@ -114,7 +114,7 @@ export function SetupScreen({ opponent, isBusy, error, onStart, onBack }: SetupS
 
 	return (
 		<div className="panel wide">
-			<h1>{t(opponent === "computer" ? "setup.titleComputer" : "setup.titleOnline")}</h1>
+			<h1>{t(opponent === "computer" ? "setup.titleComputer" : "online.host")}</h1>
 			{opponent === "computer" && (
 				<Choice
 					label={t("setup.difficulty")}
@@ -123,10 +123,11 @@ export function SetupScreen({ opponent, isBusy, error, onStart, onBack }: SetupS
 					onChange={(level) => setSetup({ ...setup, difficulty: level })}
 				/>
 			)}
-			<div className="row">
-				<label className="field">
-					{t("setup.preset")}
+			<section>
+				<h2>{t("setup.preset")}</h2>
+				<div className="row">
 					<select
+						aria-label={t("setup.preset")}
 						value={isSaved ? savedOption(presetName) : baseOption(balance.base)}
 						onChange={(event) => choosePreset(event.target.value)}
 					>
@@ -147,50 +148,56 @@ export function SetupScreen({ opponent, isBusy, error, onStart, onBack }: SetupS
 							</optgroup>
 						)}
 					</select>
-				</label>
-				{changes > 0 && (
-					<>
-						<span className="badge">{t("setup.changes", { count: changes })}</span>
-						<button type="button" className="btn" onClick={() => choosePreset(baseOption(balance.base))}>
-							{t("setup.reset")}
-						</button>
-					</>
-				)}
-			</div>
-			<p className="small">{t(`rules.${balance.base}.about`)}</p>
+					{changes > 0 && (
+						<>
+							<span className="badge">{t("setup.changes", { count: changes })}</span>
+							<button type="button" className="btn" onClick={() => choosePreset(baseOption(balance.base))}>
+								{t("setup.reset")}
+							</button>
+						</>
+					)}
+				</div>
+				<p className="small">{t(`rules.${balance.base}.about`)}</p>
+			</section>
 			<Choice<number>
 				label={t("knob.gameSpeed")}
 				options={GAME_SPEEDS.map((speed) => ({ value: speed, label: `${speed}×` }))}
 				value={gameSpeed}
 				onChange={(speed) => setBalance(withSpeed(balance, speed))}
 			/>
-			<BalanceEditor balance={balance} onChange={setBalance} />
-			<form
-				className="row"
-				onSubmit={(event) => {
-					event.preventDefault();
-					void save();
-				}}
-			>
-				<input
-					type="text"
-					className="name"
-					aria-label={t("setup.name")}
-					placeholder={t("setup.name")}
-					maxLength={40}
-					required
-					value={name}
-					onChange={(event) => setName(event.target.value)}
-				/>
-				<button type="submit" className="btn">
-					{t("setup.save")}
-				</button>
-				{isSaved && (
-					<button type="button" className="btn" onClick={() => void remove()}>
-						{t("setup.delete")}
-					</button>
-				)}
-			</form>
+			<details>
+				<summary>{t("setup.adjust")}</summary>
+				<BalanceEditor balance={balance} onChange={setBalance} />
+				<section>
+					<h2>{t("setup.savePreset")}</h2>
+					<form
+						className="row"
+						onSubmit={(event) => {
+							event.preventDefault();
+							void save();
+						}}
+					>
+						<input
+							type="text"
+							className="name"
+							aria-label={t("setup.name")}
+							placeholder={t("setup.name")}
+							maxLength={40}
+							required
+							value={name}
+							onChange={(event) => setName(event.target.value)}
+						/>
+						<button type="submit" className="btn">
+							{t("setup.save")}
+						</button>
+						{isSaved && (
+							<button type="button" className="btn" onClick={() => void remove()}>
+								{t("setup.delete")}
+							</button>
+						)}
+					</form>
+				</section>
+			</details>
 			<p className="small" role="status">
 				{error ?? notice}
 			</p>

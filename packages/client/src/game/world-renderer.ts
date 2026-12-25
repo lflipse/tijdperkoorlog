@@ -87,14 +87,6 @@ export class WorldRenderer {
 					if (unit.side === owner) this.#unit(unit, view, unit.id === overlay.hoveredUnit);
 				}
 			}
-			for (const unit of living) {
-				if (unit.origin !== "militia") continue;
-				this.#label(
-					t("hud.militia"),
-					{ x: unit.x, y: GROUND_Y - 106 },
-					{ size: 16, color: "#8ff09a", align: "center" },
-				);
-			}
 			for (const { base } of view.players) for (const turret of base.turrets) if (turret) this.#turret(turret);
 			for (const base of SIDES) this.#spawnGlow(view, base, effects.spawnGlow[base]);
 			for (const projectile of view.projectiles) this.#projectile(projectile);

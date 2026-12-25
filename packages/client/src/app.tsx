@@ -8,13 +8,17 @@ import { hostMatch, joinMatch, OnlineMatch } from "./match/online-match.ts";
 import { GameCanvas } from "./screens/game-canvas.tsx";
 import { LobbyScreen } from "./screens/lobby-screen.tsx";
 import { ConnectionDialog, PauseDialog, ResultDialog } from "./screens/match-dialogs.tsx";
-import { MenuScreen } from "./screens/menu-screen.tsx";
+import { type MenuDestination, MenuScreen } from "./screens/menu-screen.tsx";
+import { OnlineScreen } from "./screens/online-screen.tsx";
+import { SettingsScreen } from "./screens/settings-screen.tsx";
 import { type MatchSetup, SetupScreen } from "./setup/setup-screen.tsx";
 
 const audio = new GameAudio();
 
 type Screen =
 	| { readonly name: "menu" }
+	| { readonly name: "online" }
+	| { readonly name: "settings" }
 	| { readonly name: "setup"; readonly opponent: "computer" | "online" }
 	| { readonly name: "match"; readonly session: MatchSession };
 
@@ -110,9 +114,16 @@ export function App() {
 
 	const errorText = error && t(error);
 	let panel: ReactNode = null;
+	const showMenu = () => show({ name: "menu" });
 	if (screen.name === "menu") {
-		const onSetup = (opponent: "computer" | "online") => show({ name: "setup", opponent });
-		panel = <MenuScreen audio={audio} isBusy={isBusy} error={errorText} onSetup={onSetup} onJoin={join} />;
+		const open = (destination: MenuDestination) =>
+			show(destination === "local" ? { name: "setup", opponent: "computer" } : { name: destination });
+		panel = <MenuScreen onOpen={open} />;
+	} else if (screen.name === "settings") {
+		panel = <SettingsScreen audio={audio} onBack={showMenu} />;
+	} else if (screen.name === "online") {
+		const host = () => show({ name: "setup", opponent: "online" });
+		panel = <OnlineScreen isBusy={isBusy} error={errorText} onHost={host} onJoin={join} onBack={showMenu} />;
 	} else if (screen.name === "setup") {
 		const { opponent } = screen;
 		panel = (
@@ -121,7 +132,7 @@ export function App() {
 				isBusy={isBusy}
 				error={errorText}
 				onStart={(setup) => start(setup, opponent)}
-				onBack={() => show({ name: "menu" })}
+				onBack={() => show({ name: opponent === "online" ? "online" : "menu" })}
 			/>
 		);
 	} else if (phase) {

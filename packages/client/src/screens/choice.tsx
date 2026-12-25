@@ -5,11 +5,11 @@ type ChoiceProps<T extends string | number> = {
 	readonly onChange: (value: T) => void;
 };
 
-/** A row of buttons of which one is selected. */
+/** A titled row of buttons of which one is selected. */
 export function Choice<T extends string | number>({ label, options, value, onChange }: ChoiceProps<T>) {
 	return (
 		<fieldset className="row">
-			<legend className="visually-hidden">{label}</legend>
+			<legend>{label}</legend>
 			{options.map((option) => (
 				<button
 					type="button"

@@ -25,6 +25,7 @@ export function LobbyScreen({ match, opponentJoined, onLeave }: LobbyScreenProps
 function HostInvite({ code, opponentJoined }: { readonly code: string; readonly opponentJoined: boolean }) {
 	return (
 		<>
+			<h2>{t("online.code")}</h2>
 			<p>{t("lobby.shareCode")}</p>
 			<div className="code">{code}</div>
 			<p className="small" role="status">
