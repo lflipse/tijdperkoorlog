@@ -25,12 +25,13 @@ const counters = (events: GameEvent[]) => events.filter((event) => event.type ==
 
 test("reports hits by the class that beats the other, once per hit", () => {
 	// When - melee fights range
-	const { events } = duel({ units: [0, 1] });
+	const { game, events } = duel({ units: [0, 1] });
 
 	// Then - only melee counters, with fewer reports than one per animation frame
 	const reports = counters(events);
 	assert.ok(reports.length > 0 && reports.length < 10, `${reports.length} reports`);
-	assert.ok(reports.every(({ side, factor }) => side === 0 && factor === 1.5));
+	const range = game.units.find(({ side }) => side === 1);
+	assert.ok(reports.every(({ unit }) => unit === range?.id));
 });
 
 test("reports no counters between equal classes or in the original rules", () => {

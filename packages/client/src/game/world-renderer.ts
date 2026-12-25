@@ -34,6 +34,11 @@ const SLOT_BUTTONS: readonly Point[] = [
 	{ x: 44, y: -443 },
 ];
 
+const DAMAGE_COLORS = {
+	dealt: { normal: "#fff", counter: "#8dff7a" },
+	taken: { normal: "#ffb3a7", counter: "#ff5a45" },
+} as const;
+
 /** What the pointer carries while building or selling turrets. */
 export type Placement = { readonly action: "build"; readonly key: TurretKey } | { readonly action: "sell" };
 
@@ -285,9 +290,11 @@ export class WorldRenderer {
 				this.#label(`+${effect.amount}`, effect, { size: 16, color: "#ffd700" });
 				return;
 			}
-			if (effect.kind === "counter") {
-				const color = effect.isOwn ? "#8dff7a" : "#ff8a7a";
-				this.#label(`×${effect.factor}`, effect, { size: 17, color, align: "center" });
+			if (effect.kind === "damage") {
+				const { amount, isCounter } = effect;
+				const colors = effect.side === this.#viewport.side ? DAMAGE_COLORS.taken : DAMAGE_COLORS.dealt;
+				const style = { size: isCounter ? 20 : 14, color: isCounter ? colors.counter : colors.normal };
+				this.#label(`-${Math.max(1, Math.round(amount))}`, effect, { ...style, align: "center" });
 				return;
 			}
 			context.translate(effect.x, effect.y);

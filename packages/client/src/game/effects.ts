@@ -1,9 +1,10 @@
 import { advanceAnimation, startAnimation } from "@tijdperk/sim/animation";
-import { GROUND_Y, type Side } from "@tijdperk/sim/constants";
+import { BASE_HALF_WIDTH, BASE_X, GROUND_Y, type Side } from "@tijdperk/sim/constants";
 import { manifest } from "@tijdperk/sim/manifest";
-import type { Animation, GameEvent, Unit } from "@tijdperk/sim/state";
+import type { Animation, GameEvent } from "@tijdperk/sim/state";
 import type { MatchView } from "../match/match-view.ts";
 import type { GameAudio } from "./audio.ts";
+import { type Damage, DamageMeter, unitTarget } from "./damage-meter.ts";
 
 const EXPLOSION_SOUND = "audio/sfx/explosion_01.mp3";
 const FIRE_SOUND = "audio/sfx/fire_01.mp3";
@@ -12,18 +13,26 @@ const TRAIL_SECONDS = 0.6;
 /** Puffs behind each meteor per second of game time. */
 const TRAIL_RATE = 48;
 const GOLD_SECONDS = 4;
-const COUNTER_SECONDS = 0.8;
+const DAMAGE_SECONDS = 0.8;
+/** One hit lasts a few steps and can arrive in two updates from the server; this adds it up to one number. */
+const SAME_HIT_SECONDS = 0.16;
+/* Damage rises from just above the health bar and stops below the gold, so the two never overlap. */
+const DAMAGE_Y = GROUND_Y - 118;
+const DAMAGE_RISE = 15;
+const GOLD_LIFT = 53;
+const BASE_DAMAGE_X = [BASE_X[0] + BASE_HALF_WIDTH - 30, BASE_X[1] - BASE_HALF_WIDTH + 30] as const;
 
 export type Effect =
 	| { readonly kind: "gold"; readonly x: number; y: number; readonly amount: number; age: number }
 	| {
-			readonly kind: "counter";
+			readonly kind: "damage";
+			readonly target: string;
+			readonly side: Side;
 			readonly x: number;
 			y: number;
-			readonly factor: number;
-			readonly unit: Unit["id"];
-			/** Did this player's unit do the damage? */
-			readonly isOwn: boolean;
+			amount: number;
+			/** Hit by the class that beats this unit. */
+			isCounter: boolean;
 			age: number;
 	  }
 	| { readonly kind: "smoke"; readonly x: number; readonly y: number; age: number }
@@ -42,8 +51,8 @@ function isOver(effect: Effect): boolean {
 	switch (effect.kind) {
 		case "gold":
 			return effect.age > GOLD_SECONDS;
-		case "counter":
-			return effect.age > COUNTER_SECONDS;
+		case "damage":
+			return effect.age > DAMAGE_SECONDS;
 		case "smoke":
 			return effect.age > TRAIL_SECONDS;
 		default:
@@ -57,6 +66,9 @@ export class Effects {
 	/** Glow at each spawn point, 0 to 1. */
 	readonly spawnGlow: [number, number] = [0, 0];
 	#shake = 0;
+	#damageMeter = new DamageMeter();
+	/** Targets whose next damage is a counter. */
+	readonly #countered = new Set<string>();
 	readonly #audio: GameAudio;
 
 	constructor(audio: GameAudio) {
@@ -70,6 +82,8 @@ export class Effects {
 	reset(): void {
 		this.list = [];
 		this.#shake = 0;
+		this.#damageMeter = new DamageMeter();
+		this.#countered.clear();
 	}
 
 	apply(event: GameEvent, side: Side): void {
@@ -82,16 +96,11 @@ export class Effects {
 				return;
 			case "gold":
 				if (event.side !== side) return;
-				this.list.push({ kind: "gold", x: event.x, y: event.y, amount: event.amount, age: 0 });
+				this.list.push({ kind: "gold", x: event.x, y: event.y - GOLD_LIFT, amount: event.amount, age: 0 });
 				return;
-			case "counter": {
-				const { unit, x, factor } = event;
-				// One at a time per unit, otherwise a crowd of attackers hides it behind numbers.
-				if (this.list.some((effect) => effect.kind === "counter" && effect.unit === unit)) return;
-				const isOwn = event.side === side;
-				this.list.push({ kind: "counter", unit, x, y: GROUND_Y - 118, factor, isOwn, age: 0 });
+			case "counter":
+				this.#countered.add(unitTarget(event.unit));
 				return;
-			}
 			case "explosion":
 				this.#add("explosion", event, EXPLOSION_SOUND);
 				this.#audio.play(EXPLOSION_SOUND, {
@@ -129,18 +138,33 @@ export class Effects {
 			}
 		}
 		for (const effect of this.list) {
-			if (effect.kind === "gold" || effect.kind === "smoke" || effect.kind === "counter") {
+			if (effect.kind === "gold" || effect.kind === "smoke" || effect.kind === "damage") {
 				effect.age += seconds;
-				if (effect.kind !== "smoke") effect.y -= 20 * seconds;
+				if (effect.kind === "gold") effect.y -= 20 * seconds;
+				if (effect.kind === "damage") effect.y -= DAMAGE_RISE * seconds;
 				continue;
 			}
 			effect.timeLeft -= seconds;
 			advanceAnimation(effect.anim, manifest.effects[effect.kind], {}, seconds);
 		}
 		this.list = this.list.filter((effect) => !isOver(effect));
+		for (const damage of this.#damageMeter.measure(view, BASE_DAMAGE_X)) this.#showDamage(damage);
 		for (const side of [0, 1] as const) this.spawnGlow[side] *= 1 - Math.min(1, 8 * seconds);
 		this.#shake *= 1 - Math.min(1, seconds);
 		if (this.#shake < 0.05) this.#shake = 0;
+	}
+
+	/** A target shows one number at a time: a new hit replaces the previous one. */
+	#showDamage({ target, side, x, amount }: Damage): void {
+		const isCounter = this.#countered.delete(target);
+		const shown = this.list.find((effect) => effect.kind === "damage" && effect.target === target);
+		if (shown?.kind === "damage" && shown.age <= SAME_HIT_SECONDS) {
+			shown.amount += amount;
+			shown.isCounter ||= isCounter;
+			return;
+		}
+		this.list = this.list.filter((effect) => effect !== shown);
+		this.list.push({ kind: "damage", target, side, x, y: DAMAGE_Y, amount, isCounter, age: 0 });
 	}
 
 	#add(kind: "explosion" | "fire" | "laser", at: { x: number; y: number; scale: number }, sound: string): void {

@@ -133,8 +133,8 @@ export type GameEvent =
 	| { type: "sound"; path: string; x: number | null }
 	| { type: "spawn"; side: Side }
 	| { type: "gold"; side: Side; x: number; y: number; amount: number }
-	/** A unit was hit by the class that beats it; `side` is the attacker. */
-	| { type: "counter"; side: Side; unit: Unit["id"]; x: number; factor: number }
+	/** This unit was hit by the class that beats it. */
+	| { type: "counter"; unit: Unit["id"] }
 	| { type: "explosion"; x: number; y: number; scale: number; quiet: boolean }
 	| { type: "fire"; x: number; y: number; scale: number }
 	| { type: "laser"; x: number; side: Side }

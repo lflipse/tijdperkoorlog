@@ -171,7 +171,7 @@ function strike(game: Game, attacker: Unit, hit: Hit | null): void {
 	damage *= factor;
 	// A hit lasts as long as its animation frame; only the first tick of it is reported.
 	if (factor > 1 && attacker.anim.time < TICK_SECONDS) {
-		game.events.push({ type: "counter", side: attacker.side, unit: hit.unit.id, x: hit.unit.x, factor });
+		game.events.push({ type: "counter", unit: hit.unit.id });
 	}
 	if (game.rules.hasSchool) {
 		const level = game.players[attacker.side].attackResearch[attacker.classIndex];
