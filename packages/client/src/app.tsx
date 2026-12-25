@@ -42,19 +42,31 @@ export function App() {
 
 	useEffect(() => session?.setPaused(isMenuOpen), [session, isMenuOpen]);
 	useEffect(() => {
-		const onKey = ({ key, target }: KeyboardEvent) => {
+		const onKey = (event: KeyboardEvent) => {
+			const { key, target, repeat } = event;
 			const isInGame = session && ["playing", "paused"].includes(session.phase().name);
-			if (key === "Escape" && isInGame) setMenuOpen((open) => !open);
+			// Space still presses a button that was reached with the keyboard.
+			const isOnButton = target instanceof HTMLButtonElement;
+			if (isInGame && !repeat && (key === "Escape" || (key === " " && !isOnButton))) {
+				event.preventDefault();
+				setMenuOpen((open) => !open);
+			}
 			if (key.toLowerCase() === "m" && !(target instanceof HTMLInputElement)) audio.setMuted(!audio.isMuted);
+		};
+		// A mouse click should not leave a button focused, because space would press it again.
+		const onClick = ({ target, detail }: MouseEvent) => {
+			if (session && detail > 0 && target instanceof HTMLButtonElement) target.blur();
 		};
 		const unlock = () => {
 			audio.unlock();
 			if (!session) audio.playMenuMusic();
 		};
 		addEventListener("keydown", onKey);
+		addEventListener("click", onClick);
 		addEventListener("pointerdown", unlock);
 		return () => {
 			removeEventListener("keydown", onKey);
+			removeEventListener("click", onClick);
 			removeEventListener("pointerdown", unlock);
 		};
 	}, [session]);
@@ -124,7 +136,16 @@ export function App() {
 	return (
 		<>
 			<GameCanvas audio={audio} session={session} onPhaseChange={onPhaseChange} onMenu={openMenu} />
-			{panel && <div className="overlay">{panel}</div>}
+			{panel && (
+				<div
+					className="overlay"
+					onPointerDown={({ target, currentTarget }) => {
+						if (target === currentTarget) setMenuOpen(false);
+					}}
+				>
+					{panel}
+				</div>
+			)}
 		</>
 	);
 }

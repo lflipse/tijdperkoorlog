@@ -33,7 +33,7 @@ Copy `.env.example` to `.env` and adjust it, or set environment variables. Docke
 ## Playing
 
 - **Camera:** drag the field, use the arrow keys or `A`/`D`, or scroll. In the main menu or the `Esc` menu you can switch from dragging to moving the pointer to the screen edge.
-- **`Esc`** opens the menu, **`M`** switches the sound on or off.
+- **`Esc`** or **`Space`** opens and closes the menu, **`M`** switches the sound on or off.
 - **Online:** the host picks the rules and shares the code. The guest sees the rules and what was changed, then starts the match.
 - **Lost connection:** the match pauses for up to 30 seconds. After that the other player wins.
 - **Menu music:** optional. Put your own file at `packages/client/public/assets/audio/music/theme.mp3` and build again.
