@@ -67,7 +67,7 @@ export function launchSpecial(game: Game, side: Side, age: AgeIndex): void {
 			break;
 		case 2:
 			game.players[side].healing = true;
-			game.players[side].healSeconds = 5;
+			game.players[side].healSeconds = 10;
 			return;
 		case 3:
 			game.projectiles.push({
