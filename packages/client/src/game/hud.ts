@@ -19,6 +19,7 @@ import type { MatchView, PlayerView } from "../match/match-view.ts";
 import { contains, type Painter, type Point, type Rect } from "./painter.ts";
 import {
 	ACTIVE_PLATE,
+	drawPortrait,
 	drawProgress,
 	drawSchoolIcon,
 	drawSchoolPanel,
@@ -253,7 +254,6 @@ export class Hud {
 			{
 				rect: column(0),
 				hint: t("hud.trainUnits"),
-				hotkey: isLastAge ? "1-4" : "1-3",
 				onClick: this.#open("units"),
 			},
 			{ rect: column(1), hint: t("hud.buildTurrets"), onClick: this.#open("turrets") },
@@ -389,14 +389,19 @@ export class Hud {
 		const { painter } = this.#options;
 		const { queue, training, waitingForSpace, trainElapsed, trainDuration } = player;
 		const size = Math.max(BASE_QUEUE_SIZE, queueSize(player));
-		// A longer queue gets smaller boxes, so it stays left of the menu.
-		const pitch = Math.min(20, 130 / size);
+		// A longer queue gets smaller boxes, so the training bar keeps its room.
+		const pitch = Math.min(32, 208 / size);
+		const left = 690 - size * pitch;
 		for (let index = 0; index < size; index++) {
-			const box = { x: 590 + index * pitch, y: 14, width: pitch - 4, height: 16 };
-			if (index < queue.length) painter.rect(box, "rgba(255,255,255,.588)");
+			const box = { x: left + index * pitch, y: 14, width: pitch - 4, height: pitch - 4 };
+			const unit = queue[index];
+			if (unit) {
+				painter.rect(box, "rgba(255,255,255,.588)");
+				drawPortrait(painter, unit.key, box);
+			}
 			painter.outline(box, "#000");
 		}
-		const bar = { x: 152, y: 14, width: 432, height: 16 };
+		const bar = { x: 152, y: 14, width: left - 158, height: 16 };
 		const progress = training && trainDuration ? Math.min(1, trainElapsed / trainDuration) : 0;
 		painter.rect({ ...bar, width: bar.width * progress }, "#ff0001");
 		painter.outline(bar, "#000");

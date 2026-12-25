@@ -1,6 +1,7 @@
 import { type Command, researchPrice, schoolSalePrice } from "@tijdperk/sim/commands";
-import { CLASS_INDEXES, type ClassIndex, SCHOOL } from "@tijdperk/sim/constants";
+import { CLASS_INDEXES, type ClassIndex, SCHOOL, UNIT_CLASSES, UNIT_KEYS, type UnitKey } from "@tijdperk/sim/constants";
 import { schoolPrice, workshopPrice } from "@tijdperk/sim/economy";
+import { ageOf, unitKeyOf } from "@tijdperk/sim/keys";
 import { researchBlocker, researchLevels, researchLimit, schoolBlocker, workshopBlocker } from "@tijdperk/sim/school";
 import { t } from "../i18n/language.ts";
 import type { PlayerView } from "../match/match-view.ts";
@@ -289,15 +290,22 @@ function drawPrice(painter: Painter, price: Card["price"], { at: { x, y }, playe
 	painter.text(label, { x: x + (currency === "gold" ? 20 : 27), y }, { size: 14, color });
 }
 
+/** Cuts the face of a unit out of the unit menu of its age. */
+export function drawPortrait(painter: Painter, key: UnitKey, target: Rect): void {
+	const age = ageOf(key);
+	// Not the class, because the Super Soldier has a fourth portrait.
+	const column = UNIT_KEYS.indexOf(key) - age * UNIT_CLASSES.length;
+	// The menu is one image with a portrait every 80 pixels; this leaves out its frame.
+	painter.imagePart(`ui_units_${age}`, { x: column * 80 + 9, y: 9, width: 50, height: 50 }, target);
+}
+
 type IconOptions = { readonly at: Point; readonly age: PlayerView["age"] };
 
 function drawIcon(painter: Painter, icon: Icon, { at, age }: IconOptions): void {
 	painter.isolated((context) => {
 		context.translate(at.x, at.y);
 		if (typeof icon === "object") {
-			// The unit menu is one image with a portrait every 80 pixels; this leaves out its frame.
-			const portrait = { x: icon.unit * 80 + 9, y: 9, width: 50, height: 50 };
-			painter.imagePart(`ui_units_${age}`, portrait, { x: -24, y: -25, width: 48, height: 50 });
+			drawPortrait(painter, unitKeyOf(age, icon.unit), { x: -24, y: -25, width: 48, height: 50 });
 			context.translate(14, 14);
 			if (icon.kind === "attack") drawSword(context);
 			else drawHeart(context);
