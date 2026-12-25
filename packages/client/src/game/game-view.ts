@@ -191,13 +191,14 @@ export class GameView {
 	#drawMatch(session: MatchSession, seconds: number): void {
 		const { audio } = this.#options;
 		const view = session.view();
+		const { gameSpeed } = view.rules.knobs;
 		for (const { age } of view.players) this.#loadAge(AGES[age]);
 		audio.listenerX = this.#viewport.centerX;
 		for (const event of session.takeEvents()) this.#effects.apply(event, session.side);
-		if (session.kind === "online" && this.#phase?.name === "playing") audio.syncMusic(session.time);
+		if (session.kind === "online" && this.#phase?.name === "playing") audio.syncMusic(session.time / gameSpeed);
 		const rejection = session.takeRejection();
 		if (rejection) this.#hud.showRejection(rejection);
-		if (this.#phase?.name !== "paused") this.#effects.update(seconds, view);
+		if (this.#phase?.name !== "paused") this.#effects.update(seconds * gameSpeed, view);
 
 		const world = this.#pointer && this.#viewport.toWorld(this.#pointer);
 		this.#world.draw(view, this.#effects, {

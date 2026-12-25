@@ -5,6 +5,7 @@ import {
 	balanceChanges,
 	balanceSchema,
 	plainBalance,
+	resolveRules,
 } from "@tijdperk/sim/balance";
 import type { Difficulty } from "@tijdperk/sim/constants";
 import { useCallback, useEffect, useState } from "react";
@@ -12,10 +13,13 @@ import { z } from "zod";
 import { t } from "../i18n/language.ts";
 import { Choice } from "../screens/choice.tsx";
 import { readStored, writeStored } from "../storage.ts";
+import { withValue } from "./balance-edit.ts";
 import { BalanceEditor } from "./balance-editor.tsx";
 import { deletePreset, fetchPresets, type SavedPreset, savePreset } from "./preset-api.ts";
 
 const STORAGE_KEY = "tpk_setup";
+const GAME_SPEEDS = [0.5, 1, 1.5, 2, 3] as const;
+const GAME_SPEED = { group: "knobs", key: "gameSpeed" } as const;
 const DIFFICULTIES = [0, 1, 2] as const satisfies readonly Difficulty[];
 
 const setupSchema = z.object({
@@ -31,6 +35,11 @@ function lastSetup(): MatchSetup {
 	} catch {
 		return { balance: plainBalance("balanced"), presetName: "", difficulty: 0 };
 	}
+}
+
+/** Normal speed is left out, so it does not count as a change. */
+function withSpeed(balance: BalanceConfig, speed: number): BalanceConfig {
+	return withValue(balance, GAME_SPEED, speed === 1 ? undefined : speed);
 }
 
 type SetupScreenProps = {
@@ -51,7 +60,8 @@ export function SetupScreen({ opponent, isBusy, error, onStart, onBack }: SetupS
 	const [notice, setNotice] = useState<string | null>(null);
 	const [name, setName] = useState(setup.presetName);
 	const { balance, presetName, difficulty } = setup;
-	const changes = balanceChanges(balance).length;
+	const { gameSpeed } = resolveRules(balance).knobs;
+	const changes = balanceChanges(balance).filter(({ key }) => key !== "gameSpeed").length;
 	const isSaved = presets.some((preset) => preset.name === presetName);
 
 	const loadPresets = useCallback(async () => {
@@ -70,7 +80,7 @@ export function SetupScreen({ opponent, isBusy, error, onStart, onBack }: SetupS
 	const choosePreset = (option: string) => {
 		const base = BASE_RULES.find((rules) => baseOption(rules) === option);
 		const saved = presets.find((preset) => savedOption(preset.name) === option);
-		if (base) setSetup({ ...setup, balance: plainBalance(base), presetName: "" });
+		if (base) setSetup({ ...setup, balance: withSpeed(plainBalance(base), gameSpeed), presetName: "" });
 		if (saved) setSetup({ ...setup, balance: saved.balance, presetName: saved.name });
 		setName(saved?.name ?? "");
 		setNotice(null);
@@ -148,6 +158,12 @@ export function SetupScreen({ opponent, isBusy, error, onStart, onBack }: SetupS
 				)}
 			</div>
 			<p className="small">{t(`rules.${balance.base}.about`)}</p>
+			<Choice<number>
+				label={t("knob.gameSpeed")}
+				options={GAME_SPEEDS.map((speed) => ({ value: speed, label: `${speed}×` }))}
+				value={gameSpeed}
+				onChange={(speed) => setBalance(withSpeed(balance, speed))}
+			/>
 			<BalanceEditor balance={balance} onChange={setBalance} />
 			<form
 				className="row"

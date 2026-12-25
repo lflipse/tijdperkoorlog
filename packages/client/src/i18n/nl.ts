@@ -56,6 +56,7 @@ export const nl = {
 		"Afgesteld met duizenden gesimuleerde potjes. Melee wint van range, range van tank, tank van melee.",
 	"rules.school.about": "1v1-balans plus een school met onderzoek, een werkplaats, barbaren en militie.",
 
+	"knob.gameSpeed": "Spelsnelheid",
 	"knob.startGold": "Startgoud",
 	"knob.passiveGold": "Goud per seconde",
 	"knob.attackReward": "Beloning op vijandelijke helft",

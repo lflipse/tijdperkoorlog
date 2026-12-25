@@ -47,6 +47,8 @@ export class MatchRoom extends Room<{ state: MatchState }> {
 
 	#balance: BalanceConfig | null = null;
 	#game: Game | null = null;
+	/** Steps still to run; not a whole number when the game speed is not. */
+	#dueSteps = 0;
 	readonly #sync = new StateSync();
 
 	override async onCreate(options: unknown): Promise<void> {
@@ -142,6 +144,7 @@ export class MatchRoom extends Room<{ state: MatchState }> {
 	#startRound(): void {
 		if (!this.#balance) return;
 		this.#game = createGame({ balance: this.#balance, mode: "online", seed: randomInt(2 ** 31) });
+		this.#dueSteps = 0;
 		for (const player of this.state.players) player.ready = false;
 		this.state.round++;
 		this.state.phase = "playing";
@@ -149,7 +152,8 @@ export class MatchRoom extends Room<{ state: MatchState }> {
 
 	#tick(): void {
 		if (!this.#game || this.state.phase !== "playing") return;
-		step(this.#game);
+		this.#dueSteps += this.#game.rules.knobs.gameSpeed;
+		for (; this.#dueSteps >= 1; this.#dueSteps--) step(this.#game);
 		this.#publishEvents();
 	}
 

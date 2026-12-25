@@ -54,7 +54,9 @@ Copy `.env.example` to `.env` and adjust it, or set environment variables. Docke
 - **Barbarians:** if you have no units on the field for 15 seconds, two of them attack your base. The countdown does not run in the first 30 seconds of a match. Both times are settings.
 - **Militia:** if you cannot afford any unit when your field becomes empty, you get two free units after 7 seconds instead.
 
-On the setup screen you can change every number: global settings such as start gold and walking speed, and the cost, health and damage per unit and turret. Save the result as a preset to use it again.
+The setup screen has a game speed from 0.5× to 3×. Everything runs faster or slower, including build times and countdowns, so the balance stays the same. Online it applies to both players.
+
+You can also change every number there: global settings such as start gold and walking speed, and the cost, health and damage per unit and turret. Save the result as a preset to use it again.
 
 Presets are JSON files in `DATA_DIR`. **Anyone who can open the game can overwrite or delete them**, so keep a copy of the ones you like:
 

@@ -153,14 +153,15 @@ export class OnlineMatch implements MatchSession {
 
 	update(seconds: number): void {
 		if (this.#connection !== "open" || this.#room.state.phase !== "playing") return;
-		this.#tick += seconds * TICKS_PER_SECOND;
+		const gameSeconds = seconds * this.#rules.knobs.gameSpeed;
+		this.#tick += gameSeconds * TICKS_PER_SECOND;
 		for (const [id, unit] of this.#room.state.units.entries()) {
 			const x = this.#unitX.get(id) ?? unit.x;
-			this.#unitX.set(id, x + (unit.x - x) * Math.min(1, seconds * UNIT_SMOOTHING));
+			this.#unitX.set(id, x + (unit.x - x) * Math.min(1, gameSeconds * UNIT_SMOOTHING));
 		}
 		for (const track of this.#tracks.values()) {
-			track.x += track.vx * seconds;
-			track.y += track.vy * seconds;
+			track.x += track.vx * gameSeconds;
+			track.y += track.vy * gameSeconds;
 		}
 	}
 

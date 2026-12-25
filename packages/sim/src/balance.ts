@@ -17,6 +17,8 @@ export type BaseRules = (typeof BASE_RULES)[number];
 type Range = { readonly min: number; readonly max: number; readonly step: number };
 
 export const KNOBS = {
+	/** Steps per tick of the clock. Whoever runs the match applies it; the sim itself does not notice. */
+	gameSpeed: { min: 0.5, max: 3, step: 0.5 },
 	startGold: { min: 0, max: 100_000, step: 5 },
 	/** Gold per second, scaled by the price level of the age. */
 	passiveGold: { min: 0, max: 100, step: 0.1 },
@@ -51,6 +53,7 @@ export type Stat = keyof typeof STATS;
 
 const within = ({ min, max }: Range) => z.number().min(min).max(max).optional();
 const knobsSchema = z.strictObject({
+	gameSpeed: within(KNOBS.gameSpeed),
 	startGold: within(KNOBS.startGold),
 	passiveGold: within(KNOBS.passiveGold),
 	attackReward: within(KNOBS.attackReward),
@@ -131,6 +134,7 @@ const TURRET_COSTS: Record<TurretKey, number> = {
 };
 
 const ORIGINAL_KNOBS: Record<Knob, number> = {
+	gameSpeed: 1,
 	startGold: 175,
 	passiveGold: 0,
 	attackReward: 1,

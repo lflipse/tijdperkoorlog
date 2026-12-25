@@ -48,9 +48,10 @@ export class LocalMatch implements MatchSession {
 
 	update(seconds: number): void {
 		if (this.#isPaused) return;
-		this.#unspentSeconds += seconds;
+		const { gameSpeed } = this.#game.rules.knobs;
+		this.#unspentSeconds += seconds * gameSpeed;
 		for (let steps = 0; this.#unspentSeconds >= TICK_SECONDS; steps++) {
-			if (steps === MAX_STEPS_PER_FRAME) {
+			if (steps >= MAX_STEPS_PER_FRAME * gameSpeed) {
 				this.#unspentSeconds = 0;
 				return;
 			}

@@ -133,6 +133,20 @@ describe("match room", { concurrency: true }, () => {
 		await until(() => guest.state.round === 2 && guest.state.phase === "playing" && guest.state.winner === -1);
 	});
 
+	test("runs a match faster when the host picked a higher game speed", async () => {
+		// Given - a match at normal speed and one at three times that speed
+		const normal = await startMatch(plainBalance("balanced"));
+		const fast = await startMatch({ ...plainBalance("balanced"), knobs: { gameSpeed: 3 } });
+		const [normalStart, fastStart] = [normal.guest.state.tick, fast.guest.state.tick];
+
+		// When - the fast match has run 180 steps
+		await until(() => fast.guest.state.tick - fastStart >= 180);
+
+		// Then - the normal match has run about 60
+		const steps = normal.guest.state.tick - normalStart;
+		assert.ok(steps > 40 && steps < 90, `ran ${steps} steps`);
+	});
+
 	test("refuses an invalid balance", async () => {
 		const balance = { ...RICH, knobs: { startGold: -5 } };
 		await assert.rejects(new Client(server.url).create("match", { balance }), { code: 400 });

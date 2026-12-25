@@ -25,7 +25,8 @@ const TURRET_STATS = ["cost", "damage"] as const satisfies readonly Stat[];
 export function BalanceEditor({ balance, onChange }: BalanceEditorProps) {
 	const base = resolveRules(plainBalance(balance.base));
 	const rules = resolveRules(balance);
-	const knobs = KNOB_KEYS.filter((key) => rules.hasSchool || !SCHOOL_KNOBS.includes(key));
+	// The game speed has its own buttons on the setup screen.
+	const knobs = KNOB_KEYS.filter((key) => key !== "gameSpeed" && (rules.hasSchool || !SCHOOL_KNOBS.includes(key)));
 	return (
 		<>
 			<div className="knobs">
