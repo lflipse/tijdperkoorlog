@@ -32,6 +32,8 @@ export type HudButton = {
 	readonly rect: Rect;
 	readonly hint: string;
 	readonly isDisabled?: boolean;
+	readonly hotkey?: string;
+	readonly price?: { readonly gold: number; readonly isAffordable: boolean };
 	/** Buttons without an image of their own draw themselves. */
 	readonly draw?: (isHovered: boolean) => void;
 	readonly onClick: () => void;
@@ -47,6 +49,8 @@ const WHITE = "#fff";
 const YELLOW = "#ff0";
 const GOLD_BORDER = "#e8c27a";
 const WOOD = "#6b4423";
+const BADGE = "rgba(0,0,0,.7)";
+const TOO_EXPENSIVE = "#ff8a7a";
 const SIZE = 68;
 const TOP = 40;
 const COLUMNS = [733, 813, 893, 973, 1053] as const;
@@ -172,14 +176,24 @@ export class Hud {
 		}
 	}
 
-	#button({ rect, isDisabled, draw }: HudButton, isHovered: boolean): void {
-		if (draw) {
-			draw(isHovered);
-			return;
-		}
+	#button({ rect, isDisabled, draw, hotkey, price }: HudButton, isHovered: boolean): void {
 		const { painter } = this.#options;
-		if (isDisabled) painter.rect(rect, "rgba(0,0,0,.45)");
+		if (draw) draw(isHovered);
+		else if (isDisabled) painter.rect(rect, "rgba(0,0,0,.45)");
 		else if (isHovered) painter.rect(rect, "rgba(255,255,255,.18)");
+		const { x, y, width, height } = rect;
+		if (hotkey) {
+			const badge = { x: x + 3, y: y + 3, width: 9 + hotkey.length * 7, height: 16 };
+			painter.rect(badge, BADGE);
+			const at = { x: badge.x + badge.width / 2, y: badge.y + 2 };
+			painter.text(hotkey, at, { size: 12, color: WHITE, align: "center" });
+		}
+		if (price) {
+			painter.rect({ x: x + 6, y: y + height - 21, width: width - 12, height: 16 }, BADGE);
+			const color = price.isAffordable ? YELLOW : TOO_EXPENSIVE;
+			const at = { x: x + width / 2, y: y + height - 20 };
+			painter.text(String(price.gold), at, { size: 13, color, align: "center" });
+		}
 	}
 
 	#buttons(view: MatchView, side: Side): HudButton[] {
@@ -233,7 +247,12 @@ export class Hud {
 		const slotPrice = nextSlotPrice(base.slots);
 		const isLastAge = age === LAST_AGE;
 		return [
-			{ rect: column(0), hint: t("hud.trainUnits"), onClick: this.#open("units") },
+			{
+				rect: column(0),
+				hint: t("hud.trainUnits"),
+				hotkey: isLastAge ? "1-4" : "1-3",
+				onClick: this.#open("units"),
+			},
 			{ rect: column(1), hint: t("hud.buildTurrets"), onClick: this.#open("turrets") },
 			{ rect: column(2), hint: t("hud.sellTurret"), onClick: () => this.#place({ action: "sell" }) },
 			{
@@ -245,19 +264,25 @@ export class Hud {
 				rect: column(4),
 				hint: isLastAge ? t("hud.lastAge") : t("hud.evolve", { xp: EVOLVE_XP[age] }),
 				isDisabled: isLastAge,
+				...(!isLastAge && { hotkey: "E" }),
 				onClick: this.#order({ type: "evolve" }),
 			},
 		];
 	}
 
 	#unitButtons(rules: Rules, player: PlayerView): HudButton[] {
-		const superHint = { name: t(`unit.${SUPER_SOLDIER}`), gold: rules.units[SUPER_SOLDIER].cost };
+		const priceOf = (gold: number) => ({ gold, isAffordable: player.gold >= gold });
+		const superCost = rules.units[SUPER_SOLDIER].cost;
+		const superHint = { name: t(`unit.${SUPER_SOLDIER}`), gold: superCost };
 		return [
 			...CLASSES.map((unit) => {
 				const name = t(`unit.${unitKeyOf(player.age, unit)}`);
+				const gold = unitPrice(rules, player, unit);
 				return {
 					rect: column(unit),
-					hint: t("hud.price", { name, gold: unitPrice(rules, player, unit) }),
+					hint: t("hud.price", { name, gold }),
+					hotkey: String(unit + 1),
+					price: priceOf(gold),
 					onClick: this.#order({ type: "train", unit }),
 				};
 			}),
@@ -265,6 +290,7 @@ export class Hud {
 				rect: column(3),
 				hint: player.age === LAST_AGE ? t("hud.price", superHint) : "",
 				isDisabled: player.age !== LAST_AGE,
+				...(player.age === LAST_AGE && { hotkey: "4", price: priceOf(superCost) }),
 				onClick: this.#order({ type: "train", unit: "super_soldier" }),
 			},
 		];
@@ -300,7 +326,7 @@ export class Hud {
 			const at = { x: 1083, y: 160 };
 			painter.text(`${Math.round(progress * 100)}%`, at, { size: 16, color: WHITE, align: "center" });
 		};
-		return { rect: SPECIAL, hint: "", isDisabled, onClick: this.#order({ type: "special" }), draw };
+		return { rect: SPECIAL, hint: "", hotkey: "Q", isDisabled, onClick: this.#order({ type: "special" }), draw };
 	}
 
 	#schoolButton({ school, schoolBuildLeft }: PlayerView): HudButton {

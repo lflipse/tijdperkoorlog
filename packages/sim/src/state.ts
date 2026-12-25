@@ -53,6 +53,9 @@ export type SlotState = -1 | 0 | 1;
 
 export type QueuedUnit = { readonly key: UnitKey; readonly seconds: number };
 
+/** Totals for the summary at the end of a match. */
+export type PlayerStats = { kills: number; goldEarned: number; army: number[] };
+
 export type Player = {
 	gold: number;
 	xp: number;
@@ -76,6 +79,7 @@ export type Player = {
 	idleSeconds: number;
 	/** What appears when the idle clock runs out; fixed when the clock starts. */
 	idleOutcome: UnitOrigin;
+	stats: PlayerStats;
 };
 
 type ProjectileBase = { readonly side: Side; x: number; y: number; gone: boolean };
@@ -129,6 +133,8 @@ export type GameEvent =
 	| { type: "sound"; path: string; x: number | null }
 	| { type: "spawn"; side: Side }
 	| { type: "gold"; side: Side; x: number; y: number; amount: number }
+	/** A unit was hit by the class that beats it; `side` is the attacker. */
+	| { type: "counter"; side: Side; unit: Unit["id"]; x: number; factor: number }
 	| { type: "explosion"; x: number; y: number; scale: number; quiet: boolean }
 	| { type: "fire"; x: number; y: number; scale: number }
 	| { type: "laser"; x: number; side: Side }

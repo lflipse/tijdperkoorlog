@@ -1,6 +1,7 @@
 import type { Command, Rejection } from "@tijdperk/sim/commands";
 import type { Side } from "@tijdperk/sim/constants";
 import type { GameEvent } from "@tijdperk/sim/state";
+import type { MatchSummary } from "@tijdperk/sim/summary";
 import type { MatchView } from "./match-view.ts";
 
 export type SessionPhase =
@@ -21,6 +22,8 @@ export interface MatchSession {
 	readonly time: number;
 	phase(): SessionPhase;
 	view(): MatchView;
+	/** Null until the match has ended. */
+	summary(): MatchSummary | null;
 	/** Moves the match, or its on-screen interpolation, forward. */
 	update(seconds: number): void;
 	send(command: Command): void;

@@ -90,6 +90,8 @@ export const MatchState = schema(
 		presetName: t.string().default(""),
 		/** BalanceConfig as JSON; it never changes during a room's life. */
 		balance: t.string().default(""),
+		/** MatchSummary as JSON; empty until the round ends. */
+		summary: t.string().default(""),
 		players: t.array(PlayerState),
 		units: t.map(UnitState),
 		projectiles: t.map(ProjectileState),

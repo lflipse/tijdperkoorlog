@@ -1,7 +1,7 @@
 import { advanceAnimation, startAnimation } from "@tijdperk/sim/animation";
 import { GROUND_Y, type Side } from "@tijdperk/sim/constants";
 import { manifest } from "@tijdperk/sim/manifest";
-import type { Animation, GameEvent } from "@tijdperk/sim/state";
+import type { Animation, GameEvent, Unit } from "@tijdperk/sim/state";
 import type { MatchView } from "../match/match-view.ts";
 import type { GameAudio } from "./audio.ts";
 
@@ -10,9 +10,20 @@ const FIRE_SOUND = "audio/sfx/fire_01.mp3";
 const LASER_SOUND = "audio/sfx/future_tank_attack.mp3";
 const TRAIL_SECONDS = 0.6;
 const GOLD_SECONDS = 4;
+const COUNTER_SECONDS = 0.8;
 
 export type Effect =
 	| { readonly kind: "gold"; readonly x: number; y: number; readonly amount: number; age: number }
+	| {
+			readonly kind: "counter";
+			readonly x: number;
+			y: number;
+			readonly factor: number;
+			readonly unit: Unit["id"];
+			/** Did this player's unit do the damage? */
+			readonly isOwn: boolean;
+			age: number;
+	  }
 	| { readonly kind: "smoke"; readonly x: number; readonly y: number; age: number }
 	| {
 			readonly kind: "explosion" | "fire" | "laser";
@@ -29,6 +40,8 @@ function isOver(effect: Effect): boolean {
 	switch (effect.kind) {
 		case "gold":
 			return effect.age > GOLD_SECONDS;
+		case "counter":
+			return effect.age > COUNTER_SECONDS;
 		case "smoke":
 			return effect.age > TRAIL_SECONDS;
 		default:
@@ -69,6 +82,14 @@ export class Effects {
 				if (event.side !== side) return;
 				this.list.push({ kind: "gold", x: event.x, y: event.y, amount: event.amount, age: 0 });
 				return;
+			case "counter": {
+				const { unit, x, factor } = event;
+				// One at a time per unit, otherwise a crowd of attackers hides it behind numbers.
+				if (this.list.some((effect) => effect.kind === "counter" && effect.unit === unit)) return;
+				const isOwn = event.side === side;
+				this.list.push({ kind: "counter", unit, x, y: GROUND_Y - 118, factor, isOwn, age: 0 });
+				return;
+			}
 			case "explosion":
 				this.#add("explosion", event, EXPLOSION_SOUND);
 				this.#audio.play(EXPLOSION_SOUND, {
@@ -102,9 +123,9 @@ export class Effects {
 			this.list.push({ kind: "smoke", x: x + between(-6, 6), y: y - 24 + between(-6, 6), age: 0 });
 		}
 		for (const effect of this.list) {
-			if (effect.kind === "gold" || effect.kind === "smoke") {
+			if (effect.kind === "gold" || effect.kind === "smoke" || effect.kind === "counter") {
 				effect.age += seconds;
-				if (effect.kind === "gold") effect.y -= 20 * seconds;
+				if (effect.kind !== "smoke") effect.y -= 20 * seconds;
 				continue;
 			}
 			effect.timeLeft -= seconds;

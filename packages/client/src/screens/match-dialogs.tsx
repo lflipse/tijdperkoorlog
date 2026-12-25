@@ -3,6 +3,7 @@ import { t } from "../i18n/language.ts";
 import { LocalMatch } from "../match/local-match.ts";
 import type { MatchSession, SessionPhase } from "../match/match-session.ts";
 import { CameraChoice } from "./camera-choice.tsx";
+import { MatchSummaryView } from "./match-summary.tsx";
 import { SoundSettings } from "./sound-settings.tsx";
 
 type PauseDialogProps = {
@@ -48,10 +49,12 @@ export function ResultDialog({ session, result, onQuit }: ResultDialogProps) {
 		impossible: "game.opponentLeft",
 	} as const;
 	const message = status[rematch];
+	const summary = session.summary();
 	return (
 		<div className="panel narrow" role="dialog" aria-modal="true" aria-label={t(won ? "game.won" : "game.lost")}>
 			<h1>{t(won ? "game.won" : "game.lost")}</h1>
 			{rematch !== "impossible" && <p>{t(won ? "game.wonText" : "game.lostText")}</p>}
+			{summary && <MatchSummaryView summary={summary} side={session.side} />}
 			{message && <p role="status">{t(message)}</p>}
 			{rematch !== "impossible" && (
 				<button type="button" className="btn main" disabled={rematch === "asked"} onClick={() => session.ready()}>

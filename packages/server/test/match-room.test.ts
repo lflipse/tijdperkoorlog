@@ -3,6 +3,7 @@ import { after, before, describe, test } from "node:test";
 import { Client, type Room } from "@colyseus/sdk";
 import { type BalanceConfig, plainBalance } from "@tijdperk/sim/balance";
 import type { Command } from "@tijdperk/sim/commands";
+import { matchSummarySchema } from "@tijdperk/sim/summary";
 import type { MatchState } from "../src/match/match-state.ts";
 import { startServer, type TestServer, until } from "./helpers.ts";
 
@@ -122,6 +123,8 @@ describe("match room", { concurrency: true }, () => {
 		});
 		send(host, { type: "train", unit: 0 });
 		await until(() => guest.state.phase === "ended", 20_000);
+		const summary = matchSummarySchema.parse(JSON.parse(guest.state.summary));
+		assert.ok(Math.max(...summary.players[0].army) > 0);
 
 		// When - first one and then both ask for a rematch
 		host.send("ready");
@@ -131,6 +134,7 @@ describe("match room", { concurrency: true }, () => {
 
 		// Then - a fresh round starts
 		await until(() => guest.state.round === 2 && guest.state.phase === "playing" && guest.state.winner === -1);
+		assert.equal(guest.state.summary, "");
 	});
 
 	test("runs a match faster when the host picked a higher game speed", async () => {

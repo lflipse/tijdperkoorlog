@@ -4,6 +4,7 @@ import { applyCommand, type Command, type Rejection } from "@tijdperk/sim/comman
 import { type Difficulty, type Side, TICK_SECONDS } from "@tijdperk/sim/constants";
 import { createGame, step, takeEvents } from "@tijdperk/sim/game";
 import type { Game, GameEvent } from "@tijdperk/sim/state";
+import { type MatchSummary, summarize } from "@tijdperk/sim/summary";
 import type { MatchSession, SessionPhase } from "./match-session.ts";
 import type { MatchView } from "./match-view.ts";
 
@@ -44,6 +45,10 @@ export class LocalMatch implements MatchSession {
 
 	view(): MatchView {
 		return this.#game;
+	}
+
+	summary(): MatchSummary | null {
+		return summarize(this.#game);
 	}
 
 	update(seconds: number): void {

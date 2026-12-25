@@ -113,6 +113,14 @@ export const en = {
 	"game.closed": "The match is closed",
 	"game.closedText": "The connection to the match has ended.",
 
+	"stats.you": "You",
+	"stats.opponent": "Opponent",
+	"stats.duration": "Match time: {time}",
+	"stats.kills": "Units defeated",
+	"stats.goldEarned": "Gold earned",
+	"stats.peakArmy": "Strongest army (gold)",
+	"stats.army": "Army value",
+
 	"style.push": "keeps attacking",
 	"style.wait": "waits, then sends a big wave",
 	"style.range": "many ranged units",

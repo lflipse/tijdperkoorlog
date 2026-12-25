@@ -13,6 +13,7 @@ import {
 } from "@tijdperk/sim/constants";
 import { type AnimationSpec, type EffectKey, manifest } from "@tijdperk/sim/manifest";
 import type { GameEvent, SlotState } from "@tijdperk/sim/state";
+import { type MatchSummary, matchSummarySchema } from "@tijdperk/sim/summary";
 import { slotPosition } from "@tijdperk/sim/turrets";
 import { frameAt } from "./animation-frame.ts";
 import type { MatchSession, SessionPhase } from "./match-session.ts";
@@ -149,6 +150,11 @@ export class OnlineMatch implements MatchSession {
 				return { kind, side: side === 1 ? 1 : 0, x, y, rotation, image, anim };
 			}),
 		};
+	}
+
+	summary(): MatchSummary | null {
+		const { summary } = this.#room.state;
+		return summary ? matchSummarySchema.parse(JSON.parse(summary)) : null;
 	}
 
 	update(seconds: number): void {

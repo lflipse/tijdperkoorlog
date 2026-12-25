@@ -34,6 +34,8 @@ Copy `.env.example` to `.env` and adjust it, or set environment variables. Docke
 
 - **Camera:** drag the field, use the arrow keys or `A`/`D`, or scroll. In the settings or the `Esc` menu you can switch from dragging to moving the pointer to the screen edge.
 - **`Esc`** or **`Space`** opens and closes the menu, **`M`** switches the sound on or off.
+- **Hotkeys:** `1`, `2` and `3` train melee, range and tank units, `4` the Super Soldier in the last age. `Q` fires the special, `E` evolves. The buttons show the same keys.
+- **Counters:** `×1.5` above a unit means that it is hit by the class that beats it: green when you deal the damage, red when you take it.
 - **Online:** the host picks the rules and shares the code. The guest sees the rules and what was changed, then starts the match.
 - **Lost connection:** the match pauses for up to 30 seconds. After that the other player wins.
 - **Menu music:** optional. Put your own file at `packages/client/public/assets/audio/music/theme.mp3` and build again.

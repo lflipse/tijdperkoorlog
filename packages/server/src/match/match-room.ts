@@ -5,6 +5,7 @@ import { applyCommand, type Command, commandSchema } from "@tijdperk/sim/command
 import type { Side } from "@tijdperk/sim/constants";
 import { createGame, forfeit, step, takeEvents } from "@tijdperk/sim/game";
 import type { Game } from "@tijdperk/sim/state";
+import { summarize } from "@tijdperk/sim/summary";
 import { z } from "zod";
 import { log } from "../log.ts";
 import { MatchState, PlayerState } from "./match-state.ts";
@@ -146,6 +147,7 @@ export class MatchRoom extends Room<{ state: MatchState }> {
 		this.#game = createGame({ balance: this.#balance, mode: "online", seed: randomInt(2 ** 31) });
 		this.#dueSteps = 0;
 		for (const player of this.state.players) player.ready = false;
+		this.state.summary = "";
 		this.state.round++;
 		this.state.phase = "playing";
 	}
@@ -162,7 +164,10 @@ export class MatchRoom extends Room<{ state: MatchState }> {
 		if (!this.#game) return;
 		const events = takeEvents(this.#game);
 		if (events.length > 0) this.broadcast("events", events);
-		if (this.#game.winner !== null) this.state.phase = "ended";
+		const summary = summarize(this.#game);
+		if (!summary) return;
+		this.state.summary = JSON.stringify(summary);
+		this.state.phase = "ended";
 	}
 
 	#onCommand(client: Client, command: Command): void {

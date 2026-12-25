@@ -114,6 +114,14 @@ export const nl = {
 	"game.closed": "Het potje is gesloten",
 	"game.closedText": "De verbinding met het potje is beëindigd.",
 
+	"stats.you": "Jij",
+	"stats.opponent": "Tegenstander",
+	"stats.duration": "Speeltijd: {time}",
+	"stats.kills": "Eenheden verslagen",
+	"stats.goldEarned": "Goud verdiend",
+	"stats.peakArmy": "Sterkste leger (goud)",
+	"stats.army": "Legerwaarde",
+
 	"style.push": "steeds aanvallen",
 	"style.wait": "afwachten, dan een grote golf",
 	"style.range": "veel range",

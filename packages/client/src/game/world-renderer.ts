@@ -199,10 +199,12 @@ export class WorldRenderer {
 					this.#painter.sprite("i:heal");
 				});
 			}
-			if (!isHovered) return;
-			const bar = { x: isRight ? -25 : -23, y: -97, width: 48, height: 5 };
+			if (!isHovered && unit.health >= unit.maxHealth) return;
+			// Narrower than the space between two fighters, so their bars stay apart.
+			const bar = { x: -19, y: -97, width: 38, height: 5 };
 			this.#painter.rect(bar, "rgba(150,150,150,.588)");
 			this.#painter.rect({ ...bar, width: (bar.width * Math.max(0, unit.health)) / unit.maxHealth }, "#f00");
+			this.#painter.outline(bar, "#000", 1);
 		});
 	}
 
@@ -279,6 +281,11 @@ export class WorldRenderer {
 			if (effect.kind === "gold") {
 				context.globalAlpha = effect.age < 1 ? 1 : Math.max(0, 2 - effect.age);
 				this.#label(`+${effect.amount}`, effect, { size: 16, color: "#ffd700" });
+				return;
+			}
+			if (effect.kind === "counter") {
+				const color = effect.isOwn ? "#8dff7a" : "#ff8a7a";
+				this.#label(`×${effect.factor}`, effect, { size: 17, color, align: "center" });
 				return;
 			}
 			context.translate(effect.x, effect.y);

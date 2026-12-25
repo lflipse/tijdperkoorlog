@@ -7,6 +7,7 @@ import { tickProjectile } from "./projectiles.ts";
 import { createRandom } from "./random.ts";
 import { tickSchool } from "./school.ts";
 import type { Game, GameEvent, GameMode, Player } from "./state.ts";
+import { sampleArmies } from "./summary.ts";
 import { tickTurret } from "./turrets.ts";
 import { tickUnit } from "./units.ts";
 
@@ -37,6 +38,7 @@ function createPlayer(gold: number): Player {
 		workshop: 0,
 		idleSeconds: 0,
 		idleOutcome: "barbarian",
+		stats: { kills: 0, goldEarned: 0, army: [] },
 	};
 }
 
@@ -73,7 +75,9 @@ function tickPlayer(game: Game, side: Side): void {
 	tickQueue(game, side);
 	player.specialCooldown = Math.max(0, player.specialCooldown - TICK_SECONDS);
 	if (game.rules.hasSchool) tickSchool(game, side);
-	player.gold += game.rules.knobs.passiveGold * AGE_GOLD_SCALE[player.age] * TICK_SECONDS;
+	const passiveGold = game.rules.knobs.passiveGold * AGE_GOLD_SCALE[player.age] * TICK_SECONDS;
+	player.gold += passiveGold;
+	player.stats.goldEarned += passiveGold;
 	if (!player.healing) return;
 	player.healSeconds -= TICK_SECONDS;
 	for (const unit of livingUnits(game, side)) {
@@ -86,6 +90,7 @@ function tickPlayer(game: Game, side: Side): void {
 /** Advances the match by one tick. Does nothing once there is a winner. */
 export function step(game: Game): void {
 	if (game.winner !== null) return;
+	sampleArmies(game);
 	game.tick++;
 	game.time += TICK_SECONDS;
 	for (const side of SIDES) tickPlayer(game, side);

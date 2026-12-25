@@ -155,7 +155,12 @@ function strike(game: Game, attacker: Unit, hit: Hit | null): void {
 		}
 		return;
 	}
-	damage *= counterFactor(game, attacker.classIndex, hit.unit.classIndex);
+	const factor = counterFactor(game, attacker.classIndex, hit.unit.classIndex);
+	damage *= factor;
+	// A hit lasts as long as its animation frame; only the first tick of it is reported.
+	if (factor > 1 && attacker.anim.time < TICK_SECONDS) {
+		game.events.push({ type: "counter", side: attacker.side, unit: hit.unit.id, x: hit.unit.x, factor });
+	}
 	if (game.rules.hasSchool) {
 		const level = game.players[attacker.side].attackResearch[attacker.classIndex];
 		damage *= 1 + SCHOOL.researchBonus[attacker.classIndex] * level;
@@ -243,6 +248,8 @@ function rewardKill(game: Game, unit: Unit): void {
 	const factor = isOwnHalf(killer, unit.x) ? defenseReward : attackReward;
 	const gold = Math.round(reward * factor);
 	game.players[killer].gold += gold;
+	game.players[killer].stats.goldEarned += gold;
+	game.players[killer].stats.kills++;
 	game.players[killer].xp += 2 * reward * factor;
 	game.players[unit.side].xp += Math.floor(reward / 2);
 	if (reward <= 0) return;

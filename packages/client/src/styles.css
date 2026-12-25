@@ -279,3 +279,65 @@ input[type="range"] {
 .panel.narrow > .btn {
 	width: 100%;
 }
+.stats td,
+.stats thead th {
+	text-align: right;
+	font-variant-numeric: tabular-nums;
+}
+.army-chart {
+	--you: #2c6fbf;
+	--opponent: #c0392b;
+	width: 100%;
+	margin: 0;
+	font-size: 14px;
+}
+.army-chart .you {
+	--series: var(--you);
+}
+.army-chart .opponent {
+	--series: var(--opponent);
+}
+.army-chart .legend {
+	display: flex;
+	gap: 16px;
+}
+.army-chart .legend b {
+	margin-left: 6px;
+	font-variant-numeric: tabular-nums;
+}
+.army-chart .legend span::before {
+	content: "";
+	display: inline-block;
+	width: 14px;
+	height: 3px;
+	margin-right: 6px;
+	vertical-align: middle;
+	background: var(--series);
+}
+.army-chart svg {
+	display: block;
+	width: 100%;
+	touch-action: pan-y;
+}
+.army-chart text {
+	font-size: 11px;
+	fill: #1a1208;
+}
+.army-chart line {
+	stroke: #1a120826;
+}
+.army-chart .crosshair {
+	stroke: #1a120880;
+}
+.army-chart polyline {
+	fill: none;
+	stroke: var(--series);
+	stroke-width: 2;
+	stroke-linejoin: round;
+	stroke-linecap: round;
+}
+.army-chart circle {
+	fill: var(--series);
+	stroke: #f2e6c9;
+	stroke-width: 2;
+}

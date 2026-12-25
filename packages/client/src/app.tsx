@@ -1,5 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { GameAudio } from "./game/audio.ts";
+import { hotkeyCommand } from "./game/hotkeys.ts";
 import type { MessageKey } from "./i18n/en.ts";
 import { t, useLanguage } from "./i18n/language.ts";
 import { LocalMatch } from "./match/local-match.ts";
@@ -55,6 +56,10 @@ export function App() {
 				event.preventDefault();
 				setMenuOpen((open) => !open);
 			}
+			if (session?.phase().name === "playing" && !isMenuOpen) {
+				const command = hotkeyCommand(event);
+				if (command) session.send(command);
+			}
 			if (key.toLowerCase() === "m" && !(target instanceof HTMLInputElement)) audio.setMuted(!audio.isMuted);
 		};
 		// A mouse click should not leave a button focused, because space would press it again.
@@ -73,7 +78,7 @@ export function App() {
 			removeEventListener("click", onClick);
 			removeEventListener("pointerdown", unlock);
 		};
-	}, [session]);
+	}, [session, isMenuOpen]);
 
 	const show = (next: Screen) => {
 		setError(null);
