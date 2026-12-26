@@ -60,7 +60,7 @@ const damagePerSecond: Partial<Record<TurretKey, number>> = {
 	cave_2: 18,
 	knight_1: 11.4,
 	medival_2: 20,
-	miltary_3: 127,
+	miltary_3: 109,
 	future_3: 240,
 };
 
@@ -76,21 +76,39 @@ for (const [key, expected] of Object.entries(damagePerSecond)) {
 	});
 }
 
-/** Damage to the enemy base in 20 seconds, with one enemy between it and the turret or none. */
-function baseDamage(key: TurretKey, slot: number, hasDefender: boolean): number {
+test("the Ion Cannon hits the base only with shots that fly past a unit", () => {
+	// Given - an Ion Cannon that sees nobody
 	const game = originalGame();
 	const { base } = game.players[1];
 	base.health = STURDY;
-	if (hasDefender) target(game, 1000);
-	placeTurret(game, { side: 0, slot, key });
-	runSeconds(game, 20);
-	return STURDY - base.health;
-}
+	placeTurret(game, { side: 0, slot: 0, key: "future_3" });
+	runSeconds(game, 5);
+	assert.equal(base.health, STURDY);
 
-test("only the Ion Cannon shoots at the enemy base, and at units first", () => {
-	for (const slot of [0, 1, 2, 3]) assert.ok(baseDamage("future_3", slot, false) > 3000);
-	assert.equal(baseDamage("future_3", 0, true), 0);
-	assert.equal(baseDamage("future_2", 0, false), 0);
+	// When - it kills a unit while more shots are on their way
+	spawnUnit(game, { side: 1, key: "future_range", x: 1100 }).health = 1;
+	runSeconds(game, 5);
+
+	// Then - those shots hit the base behind it
+	assert.ok(base.health < STURDY);
+});
+
+test("throws an extra splinter when an explosive shell misses", () => {
+	const pieces = [true, false].map((isHit) => {
+		// Given - an Explosives Cannon and an enemy in its range
+		const game = originalGame();
+		const enemy = target(game, 800);
+		placeTurret(game, { side: 0, slot: 0, key: "medival_3" });
+		while (!game.projectiles.some(({ kind }) => kind === "shell")) step(game);
+
+		// When - its first shell lands on the enemy or behind it
+		if (!isHit) enemy.dying = true;
+		const count = () => game.projectiles.filter(({ kind }) => kind === "shrapnel").length;
+		while (count() === 0) step(game);
+		return count();
+	});
+
+	assert.deepEqual(pieces, [3, 4]);
 });
 
 test("drops 22 meteors one by one in five seconds", () => {

@@ -76,10 +76,15 @@ The numbers were read from the script of the Flash game as it is served on [ageo
 - **Close and far:** a ranged unit has separate damage for shots and for blows at close range. The settings change both together.
 - **Difficulty:** *Harder* gives the units of the computer 1.3× the health and damage, *Impossible* 2×. In the 1v1 rules the computer plays better, so there it only gets 1.25× and 1.5× the health.
 - **Computer:** it evolves every 200 seconds, builds fixed turrets at fixed moments and never has more than six units.
-- **Ion Cannon:** it reaches the enemy base and shoots at it when no unit is closer. This is a little further than in the Flash game, where its range ended just before the base.
-- **Not copied:** at most 40 units per player are on the field, where the Flash game had no limit.
+- **Ion Cannon:** it only aims at units, but shots that fly past them can hit the enemy base. That happens from the lowest turret spot.
+- **Later version:** the range of the Ion Cannon, the damage of the Double Turret (60) and the healing time (15 seconds) come from a later version of the Flash game.
 
-A later version of the Flash game has a shorter range for the Ion Cannon, a little less damage for the Double Turret and twice the healing time. This game follows the version on that site.
+Differences that remain:
+
+- At most 40 units per player are on the field. The Flash game had no limit.
+- A laser of the last special hits every unit at its spot, where the Flash game probably hits one.
+- Everything stops during a pause. In the version on that site, training and specials went on.
+- Units appear a little further back, inside the door of the base.
 
 ## Monitor
 

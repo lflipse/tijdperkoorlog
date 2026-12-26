@@ -96,7 +96,7 @@ function launchVolley(game: Game, side: Side, special: VolleyKind): void {
 	});
 }
 
-const HEAL_SECONDS = 7.5;
+const HEAL_SECONDS = 15;
 
 function healArmy(game: Game, side: Side): void {
 	game.players[side].healing = true;

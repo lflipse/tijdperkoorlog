@@ -2134,7 +2134,7 @@
 			}
 		},
 		"miltary_3": {
-			"damage": 70,
+			"damage": 60,
 			"reloadSeconds": 0.55,
 			"range": 1013,
 			"projectile": {
@@ -2288,7 +2288,7 @@
 		"future_3": {
 			"damage": 60,
 			"reloadSeconds": 0.25,
-			"range": 1800,
+			"range": 1013,
 			"projectile": {
 				"speed": 144,
 				"gravity": 0,

@@ -1,5 +1,5 @@
 import { advanceAnimation } from "./animation.ts";
-import { Age, FLOOR_Y, opponentOf, TICK_SECONDS } from "./constants.ts";
+import { Age, FLOOR_Y, opponentOf, TICK_SECONDS, type TurretKey } from "./constants.ts";
 import { type Box, baseBox, mirrorX, unitBox } from "./field.ts";
 import { manifest } from "./manifest.ts";
 import { randomBetween, randomInt } from "./random.ts";
@@ -18,6 +18,8 @@ import type {
 import { damageBase } from "./units.ts";
 
 const SHRAPNEL_PIECES = 3;
+/** The Explosives Cannon throws one more when it misses. */
+const EXTRA_PIECE_ON_GROUND: TurretKey = "medival_3";
 const SHRAPNEL_SPEED = 628;
 const BOMB_DAMAGE = 400;
 /** A plane drops its bombs until here and disappears later, seen from its own side. */
@@ -86,10 +88,14 @@ function tickPlane(game: Game, plane: Plane): void {
 	dropBomb(game, plane);
 }
 
+function isOnGround({ y, height }: Pick<Shell, "y" | "height">): boolean {
+	return y + height / 2 >= FLOOR_Y;
+}
+
 /** Pieces fly up and only hit on their way down. */
-function releaseShrapnel(game: Game, shell: Shell, damage: number): void {
+function releaseShrapnel(game: Game, shell: Shell, damage: number, pieces: number): void {
 	const image = manifest.turrets[shell.key].shrapnelImage;
-	for (let i = 0; i < SHRAPNEL_PIECES; i++) {
+	for (let i = 0; i < pieces; i++) {
 		const angle = (randomBetween(game, -120, -60) * Math.PI) / 180;
 		game.projectiles.push({
 			kind: "shrapnel",
@@ -130,7 +136,12 @@ function explode(game: Game, { x, y }: Shell | Shrapnel, blast: Blast, isOnUnit:
 
 function impactShell(game: Game, shell: Shell, unit: Unit | null): void {
 	const { shrapnelDamage, explodes } = manifest.turrets[shell.key];
-	if (shrapnelDamage !== null) releaseShrapnel(game, shell, shrapnelDamage);
+	if (shrapnelDamage !== null) {
+		const hasExtraPiece = shell.key === EXTRA_PIECE_ON_GROUND && !unit && isOnGround(shell);
+		const pieces = hasExtraPiece ? SHRAPNEL_PIECES + 1 : SHRAPNEL_PIECES;
+		releaseShrapnel(game, shell, shrapnelDamage, pieces);
+	}
+
 	if (unit) unit.health -= shell.damage;
 	if (explodes) explode(game, shell, SHELL_BLAST, unit !== null);
 	shell.gone = true;
@@ -235,8 +246,7 @@ function tickFalling<K extends keyof FallingByKind>(
 	const hitsBase = kind === "shell" && touches(projectile, baseBox(enemySide));
 	if (hitsBase) damageBase(game, enemySide, projectile.damage);
 
-	const hitsGround = projectile.y + projectile.height / 2 >= FLOOR_Y;
-	if (hitsBase || hitsGround) impact(game, projectile, null);
+	if (hitsBase || isOnGround(projectile)) impact(game, projectile, null);
 }
 
 export function tickProjectile(game: Game, projectile: Projectile): void {

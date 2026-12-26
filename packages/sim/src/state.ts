@@ -22,6 +22,18 @@ export type Animation = {
 	isNewFrame: boolean;
 };
 
+/** What a unit saw when it last looked ahead. */
+export type Front = {
+	/** Space up to the nearest unit or enemy base ahead; negative when they overlap. */
+	gap: number;
+	/** The nearest enemy unit, or null when that is the base. */
+	readonly enemy: Unit | null;
+	/** From the middle of the unit to the edge of the enemy. */
+	enemyDistance: number;
+	/** Whether it stands in a unit of its own side, which happens at the door of its base. */
+	readonly isPiled: boolean;
+};
+
 export type UnitOrigin = "barbarian" | "militia";
 
 export type Unit = {
@@ -36,6 +48,10 @@ export type Unit = {
 	maxHealth: number;
 	state: UnitState;
 	anim: Animation;
+	/** Null until it looks for the first time. */
+	front: Front | null;
+	/** Seconds until it looks again. */
+	nextLook: number;
 	dying: boolean;
 	/** Seconds until a dead unit disappears. */
 	corpseTime: number;
@@ -51,6 +67,9 @@ export type Turret = {
 	rotation: number;
 	/** Seconds with an enemy in range since the last attack. */
 	reload: number;
+	target: Unit | null;
+	/** Seconds until it looks for the nearest enemy again. */
+	nextLook: number;
 };
 
 /** -1: not bought, 0: empty, 1: occupied. */

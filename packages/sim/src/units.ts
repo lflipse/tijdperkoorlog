@@ -15,7 +15,7 @@ import { directionOf, isOwnHalf } from "./field.ts";
 import { ageOf, classOf } from "./keys.ts";
 import { manifest, type UnitSpec } from "./manifest.ts";
 import { randomBetween, randomInt } from "./random.ts";
-import type { Game, Unit, UnitOrigin } from "./state.ts";
+import type { Front, Game, Unit, UnitOrigin } from "./state.ts";
 
 /** Every hit does up to this much less damage. */
 const DAMAGE_VARIATION = 2;
@@ -60,6 +60,8 @@ export function spawnUnit(game: Game, { side, key, x, origin = null }: SpawnOpti
 		maxHealth: health,
 		state: "walk",
 		anim: startAnimation("walk"),
+		front: null,
+		nextLook: 0,
 		dying: false,
 		corpseTime: CORPSE_SECONDS,
 		gone: false,
@@ -86,18 +88,10 @@ function setState(unit: Unit, state: UnitState): void {
 /** Space that a unit keeps to whatever is in front of it. */
 const STOP_GAP = 4.5;
 
-type Front = {
-	/** Space up to the nearest unit or enemy base ahead; negative when they overlap. */
-	readonly gap: number;
-	/** The nearest enemy unit, or null when that is the base. */
-	readonly enemy: Unit | null;
-	/** From the middle of the unit to the edge of the enemy. */
-	readonly enemyDistance: number;
-	/** Whether it stands in a unit of its own side, which happens at the door of its base. */
-	readonly isPiled: boolean;
-};
+/** Seconds between two looks ahead, as in the Flash game. It also saves time. */
+const LOOK_INTERVAL = 0.125;
 
-/** This loop runs for every pair of units on every tick, so it only remembers the nearest ones. */
+/** This loop runs for every pair of units, so it only remembers the nearest ones. */
 function lookAhead(game: Game, unit: Unit): Front {
 	const direction = directionOf(unit.side);
 	const enemySide = opponentOf(unit.side);
@@ -130,9 +124,24 @@ function lookAhead(game: Game, unit: Unit): Front {
 	return { gap, enemy, enemyDistance, isPiled };
 }
 
-function walk(game: Game, unit: Unit, gap: number): void {
-	const distance = unit.spec.speed * game.rules.knobs.walkSpeed * TICK_SECONDS;
-	unit.x += directionOf(unit.side) * Math.min(distance, gap - STOP_GAP);
+/** What is ahead of the unit, up to an eighth of a second ago. */
+function frontOf(game: Game, unit: Unit): Front {
+	unit.nextLook -= TICK_SECONDS;
+	if (unit.front && unit.nextLook > 0) return unit.front;
+
+	unit.nextLook += LOOK_INTERVAL;
+	unit.front = lookAhead(game, unit);
+
+	return unit.front;
+}
+
+function walk(game: Game, unit: Unit, front: Front): void {
+	const step = unit.spec.speed * game.rules.knobs.walkSpeed * TICK_SECONDS;
+	const distance = Math.min(step, front.gap - STOP_GAP);
+
+	unit.x += directionOf(unit.side) * distance;
+	front.gap -= distance;
+	front.enemyDistance -= distance;
 }
 
 /** Units shoot while they walk, but only a unit that stands still starts to hit. */
@@ -211,9 +220,9 @@ function runFrameEvents(game: Game, unit: Unit, enemy: Unit | null): void {
 
 /** Walks, shoots or hits, depending on what is in front of the unit. */
 function act(game: Game, unit: Unit): void {
-	const front = lookAhead(game, unit);
+	const front = frontOf(game, unit);
 	const isWalking = front.gap > STOP_GAP + ROUNDING;
-	if (isWalking) walk(game, unit, front.gap);
+	if (isWalking) walk(game, unit, front);
 
 	setState(unit, nextState(game, unit, front, isWalking));
 	runFrameEvents(game, unit, front.enemy);

@@ -1,11 +1,8 @@
 import { advanceAnimation, ROUNDING_SECONDS, startAnimation } from "./animation.ts";
 import {
-	BASE_HALF_WIDTH,
-	BASE_HEIGHT,
 	BASE_X,
 	BASE_Y,
 	GROUND_Y,
-	opponentOf,
 	type Side,
 	SLOT_OFFSETS,
 	TICK_SECONDS,
@@ -33,6 +30,8 @@ export function placeTurret(game: Game, { side, slot, key }: Placement): void {
 		anim: startAnimation("idle"),
 		rotation: 0,
 		reload: 0,
+		target: null,
+		nextLook: 0,
 	};
 
 	base.slots[slot] = 1;
@@ -40,18 +39,12 @@ export function placeTurret(game: Game, { side, slot, key }: Placement): void {
 
 /** Aims high at a unit, because most projectiles fall a little on their way. */
 const AIM_HEIGHT = 1 / 1.3;
+/** Seconds between two searches for a target, as in the Flash game. It also saves time. */
+const LOOK_INTERVAL = 0.25;
 
-type Target = { readonly x: number; readonly y: number };
-
-/** The front of the enemy base is a target like any other, but only the Ion Cannon reaches it. */
-function nearestTarget(game: Game, turret: Turret): Target | null {
-	const { range } = manifest.turrets[turret.key];
-	const enemySide = opponentOf(turret.side);
-	const baseFront = BASE_X[enemySide] + directionOf(enemySide) * BASE_HALF_WIDTH;
-	const baseDistance = Math.hypot(baseFront - turret.x, GROUND_Y - turret.y);
-
+function nearestEnemy(game: Game, turret: Turret): Unit | null {
 	let nearest: Unit | null = null;
-	let nearestDistance = Math.min(range, baseDistance);
+	let nearestDistance = manifest.turrets[turret.key].range;
 
 	for (const unit of game.units) {
 		if (unit.side === turret.side || unit.origin === "barbarian" || unit.dying) continue;
@@ -63,24 +56,29 @@ function nearestTarget(game: Game, turret: Turret): Target | null {
 		nearest = unit;
 	}
 
-	if (nearest) {
-		return { x: nearest.x, y: GROUND_Y - nearest.spec.collider.height * AIM_HEIGHT };
-	}
+	return nearest;
+}
 
-	return baseDistance < range ? { x: baseFront, y: BASE_Y - BASE_HEIGHT / 2 } : null;
+function look(game: Game, turret: Turret): void {
+	turret.nextLook -= TICK_SECONDS;
+	if (turret.nextLook > 0) return;
+
+	turret.nextLook += LOOK_INTERVAL;
+	turret.target = nearestEnemy(game, turret);
 }
 
 type Aim = { readonly x: number; readonly y: number; readonly dx: number; readonly dy: number };
 
 /** The muzzle of a turret and the direction of its shots. */
-function aimAt(turret: Turret, target: Target): Aim {
+function aimAt(turret: Turret, target: Unit): Aim {
 	const { muzzle, pours } = manifest.turrets[turret.key];
 	const x = turret.x + directionOf(turret.side) * muzzle[0];
 	const y = turret.y + muzzle[1];
 	if (pours) return { x, y, dx: 0, dy: 1 };
 
-	const distance = Math.hypot(target.x - x, target.y - y) || 1;
-	return { x, y, dx: (target.x - x) / distance, dy: (target.y - y) / distance };
+	const targetY = GROUND_Y - target.spec.collider.height * AIM_HEIGHT;
+	const distance = Math.hypot(target.x - x, targetY - y) || 1;
+	return { x, y, dx: (target.x - x) / distance, dy: (targetY - y) / distance };
 }
 
 function fire(game: Game, turret: Turret, { x, y, dx, dy }: Aim): void {
@@ -114,7 +112,7 @@ function reload(turret: Turret): void {
 	if (turret.anim.name === "idle") turret.anim = startAnimation("attack");
 }
 
-function engage(game: Game, turret: Turret, target: Target): void {
+function engage(game: Game, turret: Turret, target: Unit): void {
 	const { aims, fireFrames, soundFrames, sound } = manifest.turrets[turret.key];
 	const aim = aimAt(turret, target);
 	if (aims) turret.rotation = Math.atan2(aim.dy, aim.dx * directionOf(turret.side));
@@ -143,6 +141,6 @@ function animate(turret: Turret): void {
 export function tickTurret(game: Game, turret: Turret): void {
 	animate(turret);
 
-	const target = nearestTarget(game, turret);
-	if (target) engage(game, turret, target);
+	look(game, turret);
+	if (turret.target) engage(game, turret, turret.target);
 }
