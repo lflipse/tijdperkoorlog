@@ -108,6 +108,7 @@ npm run dev:client   # in a second terminal, port 5173
 | `npm run typecheck` | Checks the types of all packages |
 | `npm run lint` | Checks style with Biome; `npm run format` fixes it |
 | `npm test` | Runs all tests |
+| `npm run lab` | Simulates matches to study the balance, see [Balance lab](#balance-lab) |
 
 ### Layout
 
@@ -121,6 +122,28 @@ npm run dev:client   # in a second terminal, port 5173
 - **Golden tests** replay recorded matches, so a refactor cannot change the game unnoticed. After an intended rule change, record them again with `node packages/sim/test/record-golden.ts`.
 - **`medival` and `miltary` are misspelled on purpose.** The sprite files use those names.
 - **Texts** are in `packages/client/src/i18n`. A missing translation is a type error.
+
+### Balance lab
+
+The lab lets bots play complete matches on the real rules and reports what happened.
+
+| Command | Answers |
+|---|---|
+| `npm run lab -- metric` | Which number predicts the winner best? |
+| `npm run lab -- beat-computer` | Which strategy beats the computer most often? |
+| `npm run lab -- versus` | Is 1v1 fair, and is there more than one good strategy? |
+
+Add `--rules school` or `--rules original` for the other rules, and `--matches 4000` for more certainty. A report with the default 1000 matches takes about 40 seconds on a laptop with eight cores.
+
+To test a balance change, compare it with the current rules. `--try` takes the same JSON as a preset and can be repeated:
+
+```sh
+npm run lab -- versus --try '{"knobs":{"attackReward":2}}' --try '{"units":{"cave_tank":{"cost":90}}}'
+```
+
+In the `versus` report, **spread** is how far the win rates of the strategies are from 50%, and **variety** is how many strategies are worth playing. Fair rules have a low spread and a high variety.
+
+The bots are not people: they do not learn, and they know only the strategies in `packages/sim/lab/strategies.ts`. Treat a result as a hint for what to play-test.
 
 ## Credits
 
