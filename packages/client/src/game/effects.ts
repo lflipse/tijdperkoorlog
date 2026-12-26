@@ -1,5 +1,12 @@
 import { advanceAnimation, startAnimation } from "@tijdperk/sim/animation";
-import { BASE_HALF_WIDTH, BASE_X, GROUND_Y, SIDES, type Side } from "@tijdperk/sim/constants";
+import {
+	BASE_HALF_WIDTH,
+	BASE_X,
+	GROUND_Y,
+	SIDES,
+	type Side,
+	type UnitKey,
+} from "@tijdperk/sim/constants";
 import { manifest } from "@tijdperk/sim/manifest";
 import type { Animation, GameEvent } from "@tijdperk/sim/state";
 import type { MatchView } from "../match/match-view.ts";
@@ -21,6 +28,15 @@ const DAMAGE_Y = GROUND_Y - 118;
 const DAMAGE_RISE = 15;
 const GOLD_LIFT = 53;
 const GOLD_RISE = 20;
+/* Blood sprays from the chest and falls to the ground, with the speeds of the Flash game. */
+const BLOOD_DROPS = 5;
+const FATAL_BLOOD_DROPS = 14;
+const BLOOD_GRAVITY = 718;
+/** The part of its sideways speed that a drop keeps after a second. */
+const BLOOD_DRAG = 0.02;
+const BLOOD_COLORS = ["#900", "#900", "#f40202", "#4b0101"] as const;
+/** Made of steel. */
+const BLOODLESS: UnitKey = "miltary_tank";
 const BASE_DAMAGE_X = [BASE_X[0] + BASE_HALF_WIDTH - 30, BASE_X[1] - BASE_HALF_WIDTH + 30] as const;
 
 export type Effect =
@@ -35,6 +51,15 @@ export type Effect =
 			/** Hit by the class that beats this unit. */
 			isCounter: boolean;
 			age: number;
+	  }
+	| {
+			readonly kind: "blood";
+			x: number;
+			y: number;
+			vx: number;
+			vy: number;
+			readonly radius: number;
+			readonly color: string;
 	  }
 	| { readonly kind: "smoke"; readonly x: number; readonly y: number; age: number }
 	| {
@@ -54,6 +79,8 @@ function isOver(effect: Effect): boolean {
 			return effect.age > GOLD_SECONDS;
 		case "damage":
 			return effect.age > DAMAGE_SECONDS;
+		case "blood":
+			return effect.y > GROUND_Y;
 		case "smoke":
 			return effect.age > TRAIL_SECONDS;
 		default:
@@ -70,6 +97,12 @@ function advance(effect: Effect, seconds: number): void {
 		case "damage":
 			effect.age += seconds;
 			effect.y -= DAMAGE_RISE * seconds;
+			return;
+		case "blood":
+			effect.x += effect.vx * seconds;
+			effect.y += effect.vy * seconds;
+			effect.vx *= BLOOD_DRAG ** seconds;
+			effect.vy += BLOOD_GRAVITY * seconds;
 			return;
 		case "smoke":
 			effect.age += seconds;
@@ -158,7 +191,10 @@ export class Effects {
 		this.#emitSmoke(seconds, view);
 		for (const effect of this.list) advance(effect, seconds);
 		this.list = this.list.filter((effect) => !isOver(effect));
-		for (const damage of this.#damageMeter.measure(view, BASE_DAMAGE_X)) this.#showDamage(damage);
+		for (const damage of this.#damageMeter.measure(view, BASE_DAMAGE_X)) {
+			this.#showDamage(damage);
+			this.#bleed(damage);
+		}
 
 		for (const side of SIDES) this.spawnGlow[side] *= 1 - Math.min(1, 8 * seconds);
 		this.#shake *= 1 - Math.min(1, seconds);
@@ -176,6 +212,24 @@ export class Effects {
 				const at = { x: x + between(-6, 6), y: y - 24 + between(-6, 6) };
 				this.list.push({ kind: "smoke", ...at, age: 0 });
 			}
+		}
+	}
+
+	#bleed({ unit, x, isFatal }: Damage): void {
+		if (!unit || unit === BLOODLESS) return;
+
+		const chestY = GROUND_Y - manifest.units[unit].collider.height / 2;
+		const drops = isFatal ? FATAL_BLOOD_DROPS : BLOOD_DROPS;
+		for (let i = 0; i < drops; i++) {
+			this.list.push({
+				kind: "blood",
+				x: x + between(-7, 7),
+				y: chestY + between(-7, 7),
+				vx: between(-90, 90),
+				vy: between(-90, 45),
+				radius: between(2.5, 5),
+				color: BLOOD_COLORS[Math.floor(Math.random() * BLOOD_COLORS.length)] ?? BLOOD_COLORS[0],
+			});
 		}
 	}
 

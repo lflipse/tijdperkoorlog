@@ -380,6 +380,12 @@ export class WorldRenderer {
 				case "damage":
 					this.#damageNumber(effect);
 					return;
+				case "blood":
+					context.fillStyle = effect.color;
+					context.beginPath();
+					context.arc(effect.x, effect.y, effect.radius, 0, 2 * Math.PI);
+					context.fill();
+					return;
 				case "smoke":
 					context.translate(effect.x, effect.y);
 					context.globalAlpha = Math.max(0, 1 - effect.age / 0.6) * 0.8;
