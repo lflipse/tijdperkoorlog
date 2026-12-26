@@ -115,33 +115,26 @@ function overlappingFriend(game: Game, unit: Unit): Unit | undefined {
 	});
 }
 
-type Obstacle = { readonly left: number; readonly right: number; readonly hit: Hit };
+type Ray = { readonly startX: number; readonly endX: number; readonly y: number };
 
-/** Every unit and base at the height of a ray, whether or not it is in reach. */
-function obstaclesAt(game: Game, unit: Unit, y: number): Obstacle[] {
-	const obstacles: Obstacle[] = [];
+/** Infinite when the ray misses the box or starts inside it. */
+function distanceTo({ startX, endX }: Ray, left: number, right: number): number {
+	const isInside = startX >= left && startX <= right;
+	const isOutOfReach = right < Math.min(startX, endX) || left > Math.max(startX, endX);
+	if (isInside || isOutOfReach) return Number.POSITIVE_INFINITY;
 
-	for (const other of game.units) {
-		if (other === unit || other.dying) continue;
+	return endX > startX ? left - startX : startX - right;
+}
 
-		const { left, right, top, bottom } = unitBox(other);
-		if (y < top || y > bottom) continue;
+function distanceToUnit(ray: Ray, unit: Unit): number {
+	const { left, right, top, bottom } = unitBox(unit);
+	if (ray.y < top || ray.y > bottom) return Number.POSITIVE_INFINITY;
+	return distanceTo(ray, left, right);
+}
 
-		const isFriend = other.side === unit.side;
-		const hit: Hit = isFriend
-			? { kind: "friend", unit: other, isOverlapping: false }
-			: { kind: "enemy", unit: other };
-		obstacles.push({ left, right, hit });
-	}
-
-	if (y >= BASE_Y - BASE_HEIGHT && y <= BASE_Y) {
-		const side = opponentOf(unit.side);
-		const left = BASE_X[side] - BASE_HALF_WIDTH;
-		const right = BASE_X[side] + BASE_HALF_WIDTH;
-		obstacles.push({ left, right, hit: { kind: "base", side } });
-	}
-
-	return obstacles;
+function distanceToBase(ray: Ray, side: Side): number {
+	if (ray.y < BASE_Y - BASE_HEIGHT || ray.y > BASE_Y) return Number.POSITIVE_INFINITY;
+	return distanceTo(ray, BASE_X[side] - BASE_HALF_WIDTH, BASE_X[side] + BASE_HALF_WIDTH);
 }
 
 /** Finds the nearest unit or enemy base in front of a unit. */
@@ -149,30 +142,29 @@ function castRay(game: Game, unit: Unit, reach: Reach, ignoreFriends = false): H
 	const friend = ignoreFriends ? undefined : overlappingFriend(game, unit);
 	if (friend) return { kind: "friend", unit: friend, isOverlapping: true };
 
-	const direction = directionOf(unit.side);
-	const startX = unit.x;
-	const endX = startX + direction * reach.length;
-	const low = Math.min(startX, endX);
-	const high = Math.max(startX, endX);
+	const endX = unit.x + directionOf(unit.side) * reach.length;
+	const ray: Ray = { startX: unit.x, endX, y: GROUND_Y + reach.offsetY };
 
-	let nearest: Hit | null = null;
+	// This loop runs for every pair of units on every tick, so it only remembers the nearest unit.
+	let nearest: Unit | null = null;
 	let nearestDistance = Number.POSITIVE_INFINITY;
+	for (const other of game.units) {
+		if (other === unit || other.dying) continue;
+		if (ignoreFriends && other.side === unit.side) continue;
 
-	for (const { left, right, hit } of obstaclesAt(game, unit, GROUND_Y + reach.offsetY)) {
-		if (ignoreFriends && hit.kind === "friend") continue;
-
-		const isInside = startX >= left && startX <= right;
-		const isOutOfReach = right < low || left > high;
-		if (isInside || isOutOfReach) continue;
-
-		const distance = direction > 0 ? left - startX : startX - right;
+		const distance = distanceToUnit(ray, other);
 		if (distance >= nearestDistance) continue;
 
 		nearestDistance = distance;
-		nearest = hit;
+		nearest = other;
 	}
 
-	return nearest;
+	const enemy = opponentOf(unit.side);
+	if (distanceToBase(ray, enemy) < nearestDistance) return { kind: "base", side: enemy };
+	if (!nearest) return null;
+	if (nearest.side !== unit.side) return { kind: "enemy", unit: nearest };
+
+	return { kind: "friend", unit: nearest, isOverlapping: false };
 }
 
 function walk(game: Game, unit: Unit): void {
