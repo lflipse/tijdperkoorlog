@@ -187,7 +187,8 @@ const BALANCED_UNITS: Record<UnitKey, readonly [health: number, damage: number]>
 	future_tank: [1.5, 0.6],
 	[SUPER_SOLDIER]: [1, 1],
 };
-const BALANCED_TURRET_COST = 1.5;
+/** Cheap turrets reward saving up. Doubling them helped a 1v1, but hardly a match with a school. */
+const TURRET_COST_FACTOR: Record<BaseRules, number> = { original: 1, balanced: 3, school: 1.5 };
 const SCHOOL_RANGE_DAMAGE = 0.9;
 
 function baseUnit(base: BaseRules, key: UnitKey): UnitStats {
@@ -207,9 +208,8 @@ function baseUnit(base: BaseRules, key: UnitKey): UnitStats {
 }
 
 function baseTurret(base: BaseRules, key: TurretKey): TurretStats {
-	const cost = TURRET_COSTS[key];
 	return {
-		cost: base === "original" ? cost : Math.round(cost * BALANCED_TURRET_COST),
+		cost: Math.round(TURRET_COSTS[key] * TURRET_COST_FACTOR[base]),
 		damage: manifest.turrets[key].damage,
 	};
 }

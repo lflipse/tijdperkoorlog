@@ -46,8 +46,8 @@ Copy `.env.example` to `.env` and adjust it, or set environment variables. Docke
 | Rules | In short |
 |---|---|
 | Original | Close to the Flash game |
-| 1v1 balance | Tuned with thousands of simulated matches. Melee beats range, range beats tank, tank beats melee (1.5× damage). Faster first age, attacking pays a little more |
-| 1v1 + school | 1v1 balance plus the additions below. Ranged units do 10% less damage |
+| 1v1 balance | Tuned with thousands of simulated matches. Melee beats range, range beats tank, tank beats melee (1.5× damage). Faster first age, attacking pays a little more, turrets cost 3× the original price |
+| 1v1 + school | 1v1 balance plus the additions below. Ranged units do 10% less damage and turrets cost half as much |
 
 Trained units leave the base even when the row outside is full. They overlap at the door until there is room, up to 40 units per player. Only the first one of such a pile attacks.
 
