@@ -2,6 +2,7 @@ import type { Rules } from "./balance.ts";
 import { applyCommand, nextSlotPrice, ownedSlots, turretSalePrice } from "./commands.ts";
 import {
 	AGE_GOLD_SCALE,
+	Age,
 	CLASS_INDEXES,
 	type ClassIndex,
 	EVOLVE_XP,
@@ -111,8 +112,14 @@ function gaussian(random: () => number): number {
 /** Varies a style a little, so no two matches play the same. */
 function createPersona(style: Style, random: () => number): Persona {
 	const vary = (weight: number) => (weight ? weight * Math.exp(gaussian(random) * 0.5) : 0);
-	const weights: PerClass = [vary(style.weights[0]), vary(style.weights[1]), vary(style.weights[2])];
-	const turretShare = style.turretShare ? Math.min(0.9, style.turretShare * Math.exp(gaussian(random) * 0.4)) : 0;
+	const weights: PerClass = [
+		vary(style.weights[0]),
+		vary(style.weights[1]),
+		vary(style.weights[2]),
+	];
+	const turretShare = style.turretShare
+		? Math.min(0.9, style.turretShare * Math.exp(gaussian(random) * 0.4))
+		: 0;
 	const burst = 1 + Math.floor(random() * 4);
 	return { ...style, weights, turretShare, burst, evolvePatience: random() < 0.3 ? 1.5 : 1 };
 }
@@ -152,7 +159,11 @@ function armyValue(game: Game, side: Side): number {
 }
 
 function turretValue(game: Game, side: Side): number {
-	return sum(game.players[side].base.turrets.map((turret) => (turret ? game.rules.turrets[turret.key].cost : 0)));
+	return sum(
+		game.players[side].base.turrets.map((turret) =>
+			turret ? game.rules.turrets[turret.key].cost : 0,
+		),
+	);
 }
 
 type Situation = {
@@ -173,28 +184,38 @@ function assessOpportunity({ game, bot, player, threat, costs }: Situation): voi
 	const enemyStrength = armyValue(game, enemySide) + 0.6 * turretValue(game, enemySide);
 	const scale = AGE_GOLD_SCALE[player.age];
 	const enemyIsWeak = enemyBase.health / enemyBase.maxHealth < 0.35 && army > 0.8 * enemyStrength;
-	bot.rushing = game.time > 60 && army > 120 * scale && (strength > 1.6 * enemyStrength + 150 * scale || enemyIsWeak);
+	bot.rushing =
+		game.time > 60 &&
+		army > 120 * scale &&
+		(strength > 1.6 * enemyStrength + 150 * scale || enemyIsWeak);
 	bot.breaking =
-		turretValue(game, enemySide) > 0 && frontLine(game) > 0.6 * WORLD_WIDTH && armyValue(game, enemySide) < 0.5 * army;
-	const isDesperate = player.base.health < 0.3 * player.base.maxHealth && threat > 0 && player.gold < costs[0];
+		turretValue(game, enemySide) > 0 &&
+		frontLine(game) > 0.6 * WORLD_WIDTH &&
+		armyValue(game, enemySide) < 0.5 * army;
+	const isDesperate =
+		player.base.health < 0.3 * player.base.maxHealth && threat > 0 && player.gold < costs[0];
 	if (isDesperate && player.school) applyCommand(game, SIDE, { type: "sellSchool" });
 }
 
 /** Returns true when the bot spent its move on the workshop or the school it needs for it. */
 function investInWorkshop({ game, player, threat }: Situation): boolean {
 	const blocker = workshopBlocker(player);
-	if (player.age < 3 || threat > 0 || blocker === "maxReached") return false;
+	if (player.age < Age.Military || threat > 0 || blocker === "maxReached") return false;
 	if (blocker === "needsSchool") {
-		if (player.schoolBuildLeft > 0 || player.gold < schoolPrice(player.age, player.school) * 2) return false;
+		if (player.schoolBuildLeft > 0 || player.gold < schoolPrice(player.age, player.school) * 2)
+			return false;
 		return applyCommand(game, SIDE, { type: "school" }).ok;
 	}
-	return player.gold >= workshopPrice(player) * 1.5 && applyCommand(game, SIDE, { type: "workshop" }).ok;
+	return (
+		player.gold >= workshopPrice(player) * 1.5 && applyCommand(game, SIDE, { type: "workshop" }).ok
+	);
 }
 
 function investInSchool({ game, bot, player, threat }: Situation): boolean {
 	const { research, schoolFrom = 0, schoolLevel = 1 } = bot.persona;
 	if (research === undefined || bot.rushing) return false;
-	const lateLevels = (player.age >= 2 ? 1 : 0) + (player.age >= 3 && schoolLevel >= 2 ? 1 : 0);
+	const lateLevels =
+		(player.age >= Age.Medieval ? 1 : 0) + (player.age >= Age.Military && schoolLevel >= 2 ? 1 : 0);
 	const wanted = Math.min(SCHOOL.maxLevel, schoolLevel + lateLevels);
 	if (player.school < wanted && threat === 0 && game.time >= schoolFrom) {
 		if (applyCommand(game, SIDE, { type: "school" }).ok) return true;
@@ -218,7 +239,8 @@ function modernizeTurret({ game, bot, player }: Situation): boolean {
 		if (!turret || ageOf(turret.key) === player.age) continue;
 		if (player.gold + turretSalePrice(game, turret.key) < price * 1.2) continue;
 		applyCommand(game, SIDE, { type: "sellTurret", slot });
-		if (applyCommand(game, SIDE, { type: "buildTurret", tier: 1, slot }).ok) bot.turretSpending += price;
+		if (applyCommand(game, SIDE, { type: "buildTurret", tier: 1, slot }).ok)
+			bot.turretSpending += price;
 		return true;
 	}
 	return false;
@@ -296,12 +318,18 @@ function trainUnits(situation: Situation): void {
 	}
 	if (threat > 0 && player.queue.length === 0 && frontLine(game) < 300 && armySize <= 1) {
 		for (const unit of [0, 1] as const) {
-			if ((weights[unit] > 0 || unit === 0) && player.gold >= costs[unit] && tryTrain(situation, unit)) return;
+			if (
+				(weights[unit] > 0 || unit === 0) &&
+				player.gold >= costs[unit] &&
+				tryTrain(situation, unit)
+			)
+				return;
 		}
 	}
 	const superPrice = game.rules.units[SUPER_SOLDIER].cost;
 	if (player.age !== LAST_AGE || player.gold < superPrice * 1.1) return;
-	if (applyCommand(game, SIDE, { type: "train", unit: "super_soldier" }).ok) bot.unitSpending += superPrice;
+	if (applyCommand(game, SIDE, { type: "train", unit: "super_soldier" }).ok)
+		bot.unitSpending += superPrice;
 }
 
 /** Spends at most one investment per call, like a human clicking through the menu. */
