@@ -1,176 +1,156 @@
 import { advanceAge } from "./commands.ts";
 import {
+	Age,
+	type AgeIndex,
+	CLASS_INDEXES,
 	type ClassIndex,
 	LAST_AGE,
 	SLOT_COUNT,
 	TICK_SECONDS,
-	type TurretTier,
+	TRAIN_SECONDS,
+	type TurretKey,
+	type UnitKey,
 } from "./constants.ts";
-import { isAtEntrance, spawnPoint } from "./economy.ts";
-import { ageOf, tierOf, turretKeyOf, unitKeyOf } from "./keys.ts";
-import { randomBetween, randomInt } from "./random.ts";
-import type { Game, Player, Turret } from "./state.ts";
+import { spawnPoint } from "./economy.ts";
+import { livingUnits } from "./field.ts";
+import { unitKeyOf } from "./keys.ts";
+import { randomInt } from "./random.ts";
+import type { Game } from "./state.ts";
 import { placeTurret } from "./turrets.ts";
 import { spawnUnit } from "./units.ts";
 
-/** The remake's scripted opponent: free units, turrets and ages on timers. */
+/** The computer of the original game: free units, turrets and ages on a fixed schedule. */
 export type SpawnerState = {
 	readonly kind: "spawner";
-	nextUnit: number;
-	unitWait: number;
-	nextAge: number;
-	nextTurret: number;
-	turretWait: number;
-	/** 0: melee only, 1: adds range, 2: adds tanks. Restarts every age. */
-	phase: number;
-	nextPhase: number;
-	blocked: boolean;
+	/** Seconds in the current age. */
+	ageTime: number;
+	/** Seconds until it decides again whether it wants a unit. */
+	nextDecision: number;
+	wantsUnit: boolean;
+	training: { readonly key: UnitKey; secondsLeft: number } | null;
+	/** Changes of its turrets that it made in this age. */
+	turretChanges: number;
 };
 
-const AGE_SECONDS = [0, 200, 220, 240, 0] as const;
-const PHASE_SECONDS = 60;
-const LAST_PHASE = 2;
-/** Every new turret or slot makes the next change take this much longer. */
-const TURRET_WAIT_INCREASE = 15;
+const AGE_SECONDS = 200;
+const DECISION_SECONDS = 1;
+const UNIT_CHANCE = 0.3;
+const MAX_UNITS = 6;
+/** Seconds into every age at which it starts to use range units and tanks. */
+const RANGE_FROM = 37.5;
+const TANKS_FROM = 125;
 
 export function createSpawner(): SpawnerState {
 	return {
 		kind: "spawner",
-		nextUnit: 3,
-		unitWait: 3,
-		nextAge: 180,
-		nextTurret: 30,
-		turretWait: 30,
-		phase: 0,
-		nextPhase: PHASE_SECONDS,
-		blocked: false,
+		ageTime: 0,
+		nextDecision: DECISION_SECONDS,
+		wantsUnit: false,
+		training: null,
+		turretChanges: 0,
 	};
 }
 
-/** Picks a unit and the pause after it; the draw order matters for replays. */
-function chooseUnit(
-	game: Game,
-	phase: number,
-): { unit: ClassIndex; wait: readonly [number, number] } {
-	if (phase === 0) return { unit: 0, wait: [2, 8] };
-	if (phase === 1) {
-		return randomInt(game, 1, 2) === 1 ? { unit: 0, wait: [2, 6] } : { unit: 1, wait: [3, 6] };
-	}
+function chooseUnit(game: Game, ageTime: number): ClassIndex {
+	if (ageTime < RANGE_FROM) return 0;
 
-	const roll = randomInt(game, 1, 4);
-	if (roll === 1) return { unit: 0, wait: [2, 4] };
-
-	return roll === 2 ? { unit: 1, wait: [2, 4] } : { unit: 2, wait: [4, 6] };
+	const options = ageTime < TANKS_FROM ? ([0, 1] as const) : CLASS_INDEXES;
+	return options[randomInt(game, 0, options.length - 1)] ?? 0;
 }
 
-function tickUnits(game: Game, ai: SpawnerState): void {
-	const isBlocked = game.units.some((unit) => !unit.dying && isAtEntrance(game, 1, unit));
-	if (isBlocked) {
-		ai.blocked = true;
-		return;
-	}
+function decide(game: Game, ai: SpawnerState): void {
+	ai.nextDecision -= TICK_SECONDS;
+	if (ai.nextDecision > 0) return;
 
-	if (ai.blocked) {
-		ai.blocked = false;
-		ai.nextUnit = ai.unitWait;
-	}
-
-	ai.nextUnit -= TICK_SECONDS;
-	if (ai.nextUnit > 0) return;
-
-	const { unit, wait } = chooseUnit(game, ai.phase);
-	spawnUnit(game, { side: 1, key: unitKeyOf(game.players[1].age, unit), x: spawnPoint(game, 1) });
-	ai.unitWait = randomBetween(game, wait[0], wait[1]);
-	ai.nextUnit = ai.unitWait;
+	ai.nextDecision += DECISION_SECONDS;
+	ai.wantsUnit = game.random() < UNIT_CHANCE;
 }
 
-/** Within an age the unit mix grows step by step. */
-function tickPhase(ai: SpawnerState): void {
-	if (ai.phase >= LAST_PHASE) return;
+function tickTraining(game: Game, ai: SpawnerState): void {
+	if (!ai.training) return;
 
-	ai.nextPhase -= TICK_SECONDS;
-	if (ai.nextPhase > 0) return;
+	ai.training.secondsLeft -= TICK_SECONDS;
+	if (ai.training.secondsLeft > 0) return;
 
-	ai.phase++;
-	ai.nextPhase = PHASE_SECONDS;
+	spawnUnit(game, { side: 1, key: ai.training.key, x: spawnPoint(game, 1) });
+	ai.training = null;
+}
+
+function startTraining(game: Game, ai: SpawnerState): void {
+	if (!ai.wantsUnit || ai.training || livingUnits(game, 1).length >= MAX_UNITS) return;
+
+	const key = unitKeyOf(game.players[1].age, chooseUnit(game, ai.ageTime));
+	ai.training = { key, secondsLeft: TRAIN_SECONDS[key] };
+	ai.wantsUnit = false;
 }
 
 function tickAge(game: Game, ai: SpawnerState): void {
-	const player = game.players[1];
-	if (player.age === LAST_AGE) return;
-
-	ai.nextAge -= TICK_SECONDS;
-	if (ai.nextAge > 0) return;
+	ai.ageTime += TICK_SECONDS;
+	if (ai.ageTime < AGE_SECONDS || game.players[1].age === LAST_AGE) return;
 
 	advanceAge(game, 1);
-	ai.nextAge = AGE_SECONDS[player.age];
-	ai.phase = 0;
-	ai.nextPhase = PHASE_SECONDS;
+	ai.ageTime = 0;
+	ai.turretChanges = 0;
 }
 
-function isOutdated({ age }: Player, turret: Turret): boolean {
-	return ageOf(turret.key) !== age;
+type TurretPlan = {
+	/** Seconds into the age. */
+	readonly at: number;
+	/** What stands in each slot it owns from then on, from the lowest up. */
+	readonly turrets: readonly (TurretKey | null)[];
+};
+
+const TURRET_PLANS: Readonly<Record<AgeIndex, readonly TurretPlan[]>> = {
+	[Age.Cave]: [
+		{ at: 25, turrets: ["cave_1"] },
+		{ at: 100, turrets: ["cave_2"] },
+		{ at: 150, turrets: ["cave_3"] },
+	],
+	[Age.Knight]: [
+		{ at: 25, turrets: ["knight_1"] },
+		{ at: 100, turrets: ["knight_3", null] },
+		{ at: 150, turrets: ["knight_3", "knight_2"] },
+	],
+	[Age.Medieval]: [
+		{ at: 25, turrets: ["medival_1", "knight_2"] },
+		{ at: 100, turrets: ["medival_1", "medival_1", null] },
+		{ at: 150, turrets: [null, null, "medival_3"] },
+	],
+	[Age.Military]: [
+		{ at: 125, turrets: ["miltary_1", null, "medival_3"] },
+		{ at: 175, turrets: [null, "miltary_2", null] },
+	],
+	[Age.Future]: [
+		{ at: 125, turrets: ["future_1", "miltary_2", null] },
+		{ at: 300, turrets: [null, "future_2", null] },
+		{ at: 500, turrets: [null, null, null, "future_3"] },
+	],
+};
+
+function applyPlan(game: Game, { turrets }: TurretPlan): void {
+	const { base } = game.players[1];
+	for (let slot = 0; slot < SLOT_COUNT; slot++) {
+		const key = turrets[slot];
+		if (key === undefined || base.turrets[slot]?.key === key) continue;
+
+		base.turrets[slot] = null;
+		base.slots[slot] = 0;
+		if (key) placeTurret(game, { side: 1, slot, key });
+	}
 }
 
-function buildTurret(game: Game, slot: number, tier: TurretTier): void {
-	placeTurret(game, { side: 1, slot, key: turretKeyOf(game.players[1].age, tier) });
-}
-
-function fillEmptySlot(game: Game, ai: SpawnerState): void {
-	const slot = game.players[1].base.slots.indexOf(0);
-	if (slot < 0) return;
-
-	buildTurret(game, slot, 1);
-	ai.turretWait += TURRET_WAIT_INCREASE;
-}
-
-/** Replaces a turret of an earlier age or raises one of this age by a tier. */
-function upgradeRandomTurret(game: Game): void {
-	const player = game.players[1];
-	const slot = randomInt(game, 0, SLOT_COUNT - 1);
-	const turret = player.base.turrets[slot];
-	if (!turret) return;
-
-	const tier = tierOf(turret.key);
-	if (isOutdated(player, turret)) buildTurret(game, slot, 1);
-	else if (tier < 3) buildTurret(game, slot, tier === 1 ? 2 : 3);
-}
-
-function addSlot(game: Game, ai: SpawnerState): void {
-	const { slots } = game.players[1].base;
-	const slot = slots.indexOf(-1);
-	if (slot < 0) return;
-
-	slots[slot] = 0;
-	ai.turretWait += TURRET_WAIT_INCREASE;
-}
-
-function removeOutdatedTurret(game: Game): void {
-	const player = game.players[1];
-	const { slots, turrets } = player.base;
-	const slot = turrets.findIndex((turret) => turret && isOutdated(player, turret));
-	if (slot < 0) return;
-
-	turrets[slot] = null;
-	slots[slot] = 0;
-}
-
-/** Tries one random change to its turrets each time the timer runs out. */
 function tickTurrets(game: Game, ai: SpawnerState): void {
-	ai.nextTurret -= TICK_SECONDS;
-	if (ai.nextTurret > 0) return;
-	ai.nextTurret = ai.turretWait;
+	const plan = TURRET_PLANS[game.players[1].age][ai.turretChanges];
+	if (!plan || ai.ageTime < plan.at) return;
 
-	const action = randomInt(game, 1, 4);
-	if (action === 1) fillEmptySlot(game, ai);
-	else if (action === 2) upgradeRandomTurret(game);
-	else if (action === 3) addSlot(game, ai);
-	else removeOutdatedTurret(game);
+	applyPlan(game, plan);
+	ai.turretChanges++;
 }
 
 export function tickSpawner(game: Game, ai: SpawnerState): void {
-	tickUnits(game, ai);
-	tickPhase(ai);
 	tickAge(game, ai);
 	tickTurrets(game, ai);
+	decide(game, ai);
+	tickTraining(game, ai);
+	startTraining(game, ai);
 }

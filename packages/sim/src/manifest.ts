@@ -12,15 +12,12 @@ const animationSchema = z.object({
 });
 export type AnimationSpec = z.infer<typeof animationSchema>;
 
-const reachSchema = z.object({ offsetY: z.number(), length: z.number() });
-export type Reach = z.infer<typeof reachSchema>;
-
 const frameEventSchema = z.discriminatedUnion("kind", [
 	z.object({
 		kind: z.literal("damage"),
 		frame: z.number(),
 		anim: z.string().optional(),
-		target: z.enum(["melee", "ranged"]),
+		attack: z.enum(["melee", "ranged"]),
 	}),
 	z.object({
 		kind: z.literal("sound"),
@@ -32,11 +29,13 @@ const frameEventSchema = z.discriminatedUnion("kind", [
 
 const unitBase = z.object({
 	health: z.number(),
+	/** Of the main attack: shots of a ranged unit, blows of any other. */
 	damage: z.number(),
 	speed: z.number(),
 	reward: z.number(),
 	collider: z.object({ width: z.number(), height: z.number(), offsetY: z.number() }),
-	meleeReach: reachSchema,
+	/** Reach is measured from the middle of the unit to the edge of its enemy. */
+	meleeReach: z.number(),
 	hasAttackVariants: z.boolean(),
 	frameEvents: z.partialRecord(z.enum(UNIT_STATES), z.array(frameEventSchema)),
 	deathSound: z.string().optional(),
@@ -49,34 +48,35 @@ const unitBase = z.object({
 });
 const unitSchema = z.discriminatedUnion("kind", [
 	unitBase.extend({ kind: z.literal("melee") }),
-	unitBase.extend({ kind: z.literal("ranged"), rangedReach: reachSchema }),
+	unitBase.extend({
+		kind: z.literal("ranged"),
+		/** Damage of a blow against an enemy within `meleeReach`. */
+		closeDamage: z.number(),
+		rangedReach: z.number(),
+	}),
 ]);
 export type UnitSpec = z.infer<typeof unitSchema>;
 
 const turretSchema = z.object({
 	damage: z.number(),
-	projectileSpeed: z.number(),
+	/** Time with an enemy in range between two attacks; one that is still going on delays the next. */
+	reloadSeconds: z.number(),
+	range: z.number(),
+	/** `growth` multiplies the speed on every tick. */
+	projectile: z.object({ speed: z.number(), gravity: z.number(), growth: z.number() }),
+	/** Drops its projectiles straight down instead of shooting at an enemy. */
+	pours: z.boolean(),
+	/** Damage of each piece that flies off on impact; null when nothing does. */
+	shrapnelDamage: z.number().nullable(),
 	fireFrames: z.array(z.number()),
 	soundFrames: z.array(z.number()),
-	repeatsSound: z.boolean(),
 	sound: z.string().nullable(),
 	muzzle: vector,
 	aims: z.boolean(),
 	spinsProjectile: z.boolean(),
-	releasesShrapnel: z.boolean(),
 	explodes: z.boolean(),
 	projectileImage: z.string(),
 	shrapnelImage: z.string(),
-	range: z.discriminatedUnion("kind", [
-		z.object({ kind: z.literal("circle"), radius: z.number() }),
-		z.object({
-			kind: z.literal("rect"),
-			x: z.number(),
-			y: z.number(),
-			width: z.number(),
-			height: z.number(),
-		}),
-	]),
 	sprite: z.object({ scale: vector, offset: vector }),
 	anims: z.record(z.enum(["idle", "attack"]), animationSchema),
 });
@@ -92,5 +92,8 @@ const manifestSchema = z.object({
 	audio: z.array(z.string()),
 });
 
-/** Original stats, hitboxes and animation timing, extracted from the Godot remake. */
+/**
+ * Numbers of the original Flash game, with distances scaled to this wider field. The artwork and the
+ * animations it belongs to come from the Godot remake.
+ */
 export const manifest = manifestSchema.parse(rawManifest);

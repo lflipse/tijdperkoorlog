@@ -39,7 +39,8 @@ export type MatchResult = {
 
 export const SAMPLE_SECONDS = 15;
 const SAMPLE_TICKS = SAMPLE_SECONDS / TICK_SECONDS;
-export const MAX_SECONDS = 1200;
+/** Saving up beats the original computer only after 20 to 26 minutes. */
+export const MAX_SECONDS = 1800;
 
 function sample(game: Game, side: Side): Sample {
 	const { xp, age, base, stats } = game.players[side];

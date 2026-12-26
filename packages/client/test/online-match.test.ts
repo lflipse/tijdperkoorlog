@@ -124,7 +124,7 @@ function visibleUnit({ id, side, key, origin, health, maxHealth, state, dying }:
 }
 
 function visibleProjectiles(projectiles: readonly ProjectileView[]) {
-	const drawn = projectiles.filter(({ kind, spent }) => kind !== "lasers" && !spent);
+	const drawn = projectiles.filter(({ kind, spent }) => kind !== "volley" && !spent);
 	return drawn.map(({ kind, side, x, y, rotation = 0, image = "" }) => ({
 		kind,
 		side,

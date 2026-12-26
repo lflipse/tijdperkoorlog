@@ -13,9 +13,14 @@ import {
 
 type Animated = { anim: string; animStart: number };
 
+/** Keeps a rounding error from adding a whole tick. */
+const ROUNDING_TICKS = 1e-4;
+
 /** The tick at which the current loop of an animation began. */
 function animationStart(tick: number, anim: Animation, spec: AnimationSpec | undefined): number {
-	return Math.max(0, tick - Math.round(elapsedSeconds(anim, spec) / TICK_SECONDS));
+	// A frame can begin halfway a tick. Rounded up, so clients are never a frame behind.
+	const elapsedTicks = Math.ceil(elapsedSeconds(anim, spec) / TICK_SECONDS - ROUNDING_TICKS);
+	return Math.max(0, tick - elapsedTicks);
 }
 
 function syncAnimation(
@@ -107,11 +112,11 @@ function syncUnit(target: UnitState, source: Unit, tick: number): void {
 	syncAnimation(target, tick, source.anim, source.spec.anims[source.anim.name]);
 }
 
-type Visible = Exclude<Projectile, { kind: "lasers" }>;
+type Visible = Exclude<Projectile, { kind: "volley" }>;
 
-/** Laser volleys and spent meteors have nothing to draw. */
+/** Volleys and spent meteors have nothing to draw. */
 function isVisible(projectile: Projectile): projectile is Visible {
-	return projectile.kind !== "lasers" && !(projectile.kind === "meteor" && projectile.spent);
+	return projectile.kind !== "volley" && !(projectile.kind === "meteor" && projectile.spent);
 }
 
 /** Copies the plain simulation into the synchronized state of one match. */

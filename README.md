@@ -45,11 +45,11 @@ Copy `.env.example` to `.env` and adjust it, or set environment variables. Docke
 
 | Rules | In short |
 |---|---|
-| Original | Close to the Flash game |
-| 1v1 balance | Tuned with thousands of simulated matches. Melee beats range, range beats tank, tank beats melee (1.5× damage). Faster first age, attacking pays a little more, turrets cost 3× the original price |
-| 1v1 + school | 1v1 balance plus the additions below. Ranged units do 10% less damage and turrets cost half as much |
+| Original | The numbers of the original Flash game, see [Original rules](#original-rules) |
+| 1v1 balance | Tuned with thousands of simulated matches. Melee beats range, range beats tank, tank beats melee (1.5× damage). Attacking pays more than defending, units arrive sooner and walk faster, specials recharge half as fast. Turrets cost 2.75× the original price and do 30% less damage |
+| 1v1 + school | 1v1 balance plus the additions below. Melee units do 14% less damage, ranged units 8% more and tanks 4% less. Turrets cost 2.25× the original price, and attacking pays a little more |
 
-Trained units leave the base even when the row outside is full. They overlap at the door until there is room, up to 40 units per player. Only the first one of such a pile attacks.
+Trained units leave the base even when the row outside is full. They overlap at the door until there is room, up to 40 units per player. In the 1v1 rules only the first one of such a pile attacks.
 
 **1v1 + school** adds:
 
@@ -68,6 +68,23 @@ Presets are JSON files in `DATA_DIR`. **Anyone who can open the game can overwri
 ```sh
 docker compose cp game:/data ./presets-backup
 ```
+
+### Original rules
+
+The numbers were read from the script of the Flash game as it is served on [ageofwargame.io](https://ageofwargame.io): prices, training times, health, damage, attack speed, reach, turrets, specials and the schedule of the computer. The game ran at 40 frames per second on a field that is 2.24 times narrower than this one, so distances and speeds are scaled by that factor.
+
+- **Close and far:** a ranged unit has separate damage for shots and for blows at close range. The settings change both together.
+- **Difficulty:** *Harder* gives the units of the computer 1.3× the health and damage, *Impossible* 2×. In the 1v1 rules the computer plays better, so there it only gets 1.25× and 1.5× the health.
+- **Computer:** it evolves every 200 seconds, builds fixed turrets at fixed moments and never has more than six units.
+- **Ion Cannon:** it only aims at units, but shots that fly past them can hit the enemy base. That happens from the lowest turret spot.
+- **Later version:** the range of the Ion Cannon, the damage of the Double Turret (60) and the healing time (15 seconds) come from a later version of the Flash game.
+
+Differences that remain:
+
+- At most 40 units per player are on the field. The Flash game had no limit.
+- A laser of the last special hits every unit at its spot, where the Flash game probably hits one.
+- Everything stops during a pause. In the version on that site, training and specials went on.
+- Units appear a little further back, inside the door of the base.
 
 ## Monitor
 

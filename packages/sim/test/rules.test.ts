@@ -16,16 +16,6 @@ function runSeconds(game: Game, seconds: number): void {
 }
 
 describe("balance", () => {
-	test("weakens range units only in the school rules", () => {
-		// Given - the rule sets
-		const damageIn = (base: "balanced" | "school") =>
-			resolveRules(plainBalance(base)).units.knight_range.damage;
-
-		// When / Then - the 10% nerf applies to school only
-		assert.equal(damageIn("balanced"), 7);
-		assert.equal(damageIn("school"), 6);
-	});
-
 	test("applies overrides on top of the base rules", () => {
 		// Given - one changed knob and one changed unit stat
 		const startGold = 999;
@@ -188,6 +178,6 @@ test("runs two matches with different balance side by side", () => {
 	}
 
 	// Then - neither leaks into the other
-	assert.equal(original.rules.units.knight_range.damage, 12);
-	assert.equal(school.rules.units.knight_range.damage, 6);
+	assert.deepEqual(original.rules, resolveRules(plainBalance("original")));
+	assert.deepEqual(school.rules, resolveRules(plainBalance("school")));
 });

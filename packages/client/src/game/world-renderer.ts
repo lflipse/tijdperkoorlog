@@ -60,6 +60,16 @@ type Overlay = {
 	readonly hoveredUnit: UnitView["id"] | null;
 };
 
+/** The artwork of the oil is a plain black square, which shows now that it falls in many drops. */
+const OIL_IMAGE = manifest.turrets.knight_3.projectileImage;
+
+function drawOilDrop(context: CanvasRenderingContext2D): void {
+	context.fillStyle = "#1d150c";
+	context.beginPath();
+	context.ellipse(0, 0, 4, 9, 0, 0, 2 * Math.PI);
+	context.fill();
+}
+
 export function slotButton(side: Side, slot: number): Rect {
 	const { x, y } = SLOT_BUTTONS[slot] ?? { x: 0, y: 0 };
 	const left = side === 1 ? BASE_X[1] - x - SLOT_BUTTON_SIZE : BASE_X[0] + x;
@@ -310,7 +320,7 @@ export class WorldRenderer {
 	}
 
 	#projectile({ kind, side, x, y, rotation = 0, image = "", anim, spent }: ProjectileView): void {
-		if (spent || kind === "lasers") return;
+		if (spent || kind === "volley") return;
 
 		const frame = anim?.frame ?? 0;
 		this.#painter.isolated((context) => {
@@ -319,6 +329,11 @@ export class WorldRenderer {
 			const flip = side === 1 ? -1 : 1;
 			switch (kind) {
 				case "shell":
+					if (image === OIL_IMAGE) {
+						drawOilDrop(context);
+						return;
+					}
+
 					context.scale(flip, 1);
 					context.rotate(rotation);
 					context.scale(0.5, 0.5);
@@ -364,6 +379,12 @@ export class WorldRenderer {
 					return;
 				case "damage":
 					this.#damageNumber(effect);
+					return;
+				case "blood":
+					context.fillStyle = effect.color;
+					context.beginPath();
+					context.arc(effect.x, effect.y, effect.radius, 0, 2 * Math.PI);
+					context.fill();
 					return;
 				case "smoke":
 					context.translate(effect.x, effect.y);

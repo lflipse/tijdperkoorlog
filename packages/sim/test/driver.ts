@@ -17,7 +17,7 @@ const PROJECTILE_KINDS: Record<Projectile["kind"], string> = {
 	meteor: "c",
 	arrow: "a",
 	plane: "plane",
-	lasers: "lasers",
+	volley: "volley",
 };
 
 function toCommand(name: string, [first = 0, second = 0]: number[]): unknown {
@@ -57,9 +57,7 @@ function snapshot(game: Game): Snapshot {
 			player.base.maxHealth,
 			player.base.slots,
 			player.base.turrets.map((turret) =>
-				turret
-					? [turret.key, anim(turret.anim), turret.rotation, turret.targets.map((unit) => unit.id)]
-					: null,
+				turret ? [turret.key, anim(turret.anim), turret.rotation, turret.reload] : null,
 			),
 			player.queue.map(({ key, seconds }) => {
 				const [age, unit] = splitKey(key);
@@ -90,14 +88,14 @@ function snapshot(game: Game): Snapshot {
 			unit.state,
 			anim(unit.anim),
 			unit.dying,
-			unit.corpseTime ?? -1,
+			unit.corpseTime,
 			unit.origin,
 		]),
 		projectiles: game.projectiles.map((projectile) => [
 			PROJECTILE_KINDS[projectile.kind],
 			projectile.side,
-			projectile.kind === "lasers" ? null : projectile.x,
-			projectile.kind === "lasers" ? null : projectile.y,
+			projectile.kind === "volley" ? null : projectile.x,
+			projectile.kind === "volley" ? null : projectile.y,
 			"rotation" in projectile ? projectile.rotation : null,
 			"timeLeft" in projectile ? projectile.timeLeft : null,
 			"image" in projectile ? `i:${projectile.image}` : null,
