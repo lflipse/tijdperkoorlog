@@ -8,7 +8,7 @@ export const STRATEGIES: Readonly<Record<string, Style>> = {
 	rush: { weights: [1, 0, 0], turretShare: 0, slots: 1 },
 	flood: { weights: [2, 1.5, 1], turretShare: 0, slots: 1, unitCap: 40 },
 	wave: { weights: [2, 1.5, 1], turretShare: 0, slots: 1, waveSize: 6 },
-	/** The best answer to the computer that `beat-computer` found when turrets were half the price. */
+	/** Saves up behind turrets, then attacks with ten units at once. */
 	hoard: { weights: [2, 1, 1.6], turretShare: 0.08, slots: 4, waveSize: 10, unitCap: 40 },
 	tank: { weights: [0.25, 0, 1], turretShare: 0, slots: 1 },
 	tankrange: { weights: [0.3, 1.5, 1.5], turretShare: 0.15, slots: 1 },
