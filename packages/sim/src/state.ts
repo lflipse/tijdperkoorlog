@@ -13,7 +13,14 @@ import type {
 } from "./constants.ts";
 import type { UnitSpec } from "./manifest.ts";
 
-export type Animation = { name: string; frame: number; time: number; playing: boolean };
+export type Animation = {
+	name: string;
+	frame: number;
+	time: number;
+	playing: boolean;
+	/** A frame lasts several ticks; this marks the first, so a hit or shot happens once. */
+	isNewFrame: boolean;
+};
 
 export type UnitOrigin = "barbarian" | "militia";
 
@@ -30,10 +37,9 @@ export type Unit = {
 	state: UnitState;
 	anim: Animation;
 	dying: boolean;
-	/** Seconds the corpse stays after its animation ends; null while it still plays. */
-	corpseTime: number | null;
+	/** Seconds until a dead unit disappears. */
+	corpseTime: number;
 	gone: boolean;
-	lastSound: { tick: number; frame: number } | null;
 };
 
 export type Turret = {
@@ -43,9 +49,8 @@ export type Turret = {
 	readonly y: number;
 	anim: Animation;
 	rotation: number;
-	targets: Unit[];
-	inRange: Set<number>;
-	lastSoundTick: number;
+	/** Seconds with an enemy in range since the last attack. */
+	reload: number;
 };
 
 /** -1: not bought, 0: empty, 1: occupied. */
@@ -93,30 +98,34 @@ type Hitbox = {
 export type Shell = ProjectileBase &
 	Hitbox & {
 		readonly kind: "shell";
-		readonly vx: number;
-		readonly vy: number;
+		readonly key: TurretKey;
+		vx: number;
+		vy: number;
 		readonly image: string;
-		readonly explodes: boolean;
-		readonly shrapnelImage: string | null;
 		readonly spin: number;
 		rotation: number;
 	};
 export type Shrapnel = ProjectileBase &
 	Hitbox & {
 		readonly kind: "shrapnel";
-		readonly dx: number;
-		dy: number;
+		readonly vx: number;
+		vy: number;
 		readonly image: string;
-		readonly explodes: boolean;
 		rotation: number;
 	};
 export type Bomb = ProjectileBase &
-	Hitbox & { readonly kind: "bomb"; dy: number; readonly spin: number; rotation: number };
+	Hitbox & {
+		readonly kind: "bomb";
+		vx: number;
+		vy: number;
+		readonly spin: number;
+		rotation: number;
+	};
 export type Meteor = ProjectileBase &
 	Hitbox & {
 		readonly kind: "meteor";
 		readonly vx: number;
-		readonly vy: number;
+		vy: number;
 		rotation: number;
 		anim: Animation;
 		spent: boolean;
@@ -125,19 +134,26 @@ export type Arrow = ProjectileBase &
 	Hitbox & {
 		readonly kind: "arrow";
 		readonly vx: number;
-		readonly vy: number;
+		vy: number;
 		rotation: number;
 		anim: Animation;
 	};
 export type Plane = ProjectileBase & {
 	readonly kind: "plane";
 	readonly vx: number;
-	/** Seconds to the next bomb; null before the drop zone, "done" after it. */
-	nextBomb: number | "done" | null;
+	/** Seconds to the next bomb. */
+	nextBomb: number;
 	anim: Animation;
 };
-export type Lasers = ProjectileBase & { readonly kind: "lasers"; fired: number; nextBeam: number };
-export type Projectile = Shell | Shrapnel | Bomb | Meteor | Arrow | Plane | Lasers;
+export type VolleyKind = "meteors" | "arrows" | "lasers";
+/** Releases the parts of a special attack one by one; it cannot be seen itself. */
+export type Volley = ProjectileBase & {
+	readonly kind: "volley";
+	readonly special: VolleyKind;
+	released: number;
+	nextRelease: number;
+};
+export type Projectile = Shell | Shrapnel | Bomb | Meteor | Arrow | Plane | Volley;
 
 /** Things that happen once: sounds and visual effects. Drained by the caller after each step. */
 export type GameEvent =

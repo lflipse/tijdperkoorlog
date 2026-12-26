@@ -13,7 +13,7 @@ export const AGE_INDEXES = [
 export const LAST_AGE = Age.Future;
 
 export const UNIT_CLASSES = ["melee", "range", "tank"] as const;
-type UnitClass = (typeof UNIT_CLASSES)[number];
+export type UnitClass = (typeof UNIT_CLASSES)[number];
 /** Index into UNIT_CLASSES. */
 export type ClassIndex = 0 | 1 | 2;
 export const CLASS_INDEXES = [0, 1, 2] as const satisfies readonly ClassIndex[];
@@ -102,6 +102,25 @@ export const SLOT_OFFSETS = [
 ] as const;
 export const SLOT_COUNT = 4;
 
+export const TRAIN_SECONDS: Readonly<Record<UnitKey, number>> = {
+	cave_melee: 1,
+	cave_range: 1,
+	cave_tank: 2.5,
+	knight_melee: 1.75,
+	knight_range: 1.25,
+	knight_tank: 2.5,
+	medival_melee: 2.5,
+	medival_range: 2.5,
+	medival_tank: 5,
+	miltary_melee: 2.5,
+	miltary_range: 2.5,
+	miltary_tank: 7.5,
+	future_melee: 2.5,
+	future_range: 2.5,
+	future_tank: 7.5,
+	[SUPER_SOLDIER]: 2.5,
+};
+
 /** XP needed to leave each age. */
 export const EVOLVE_XP: Readonly<PerAge> = [4000, 14000, 45000, 200000, Number.POSITIVE_INFINITY];
 /** XP scale per age, used for research prices and school income. */
@@ -112,15 +131,12 @@ export const BASE_MAX_HEALTH: Readonly<PerAge> = [500, 1100, 2000, 3200, 4700];
 export const EVOLVE_HEAL: Readonly<PerAge> = [0, 600, 900, 1200, 1500];
 /** Price of the nth turret spot, indexed by the number already owned. */
 export const SLOT_PRICES: Readonly<PerAge> = [0, 1000, 3000, 7500, Number.POSITIVE_INFINITY];
-export const TRAIN_SECONDS: Readonly<PerClass> = [0.5, 1, 2];
-export const SUPER_SOLDIER_TRAIN_SECONDS = 10;
-export const SPECIAL_COOLDOWN_SECONDS = 100;
+export const SPECIAL_COOLDOWN_SECONDS = 50;
 export const BASE_QUEUE_SIZE = 5;
 /** Units of one side on the field; about as many as fit in a row. Keeps the server fast. */
 export const MAX_FIELD_UNITS = 40;
-/** Unit health multiplier for the computer, per difficulty. */
-export const DIFFICULTY_HEALTH = [1, 1.25, 1.5] as const;
 export type Difficulty = 0 | 1 | 2;
+export type PerDifficulty = readonly [number, number, number];
 
 /** Rules that only apply when the balance has `school` enabled. */
 export const SCHOOL = {

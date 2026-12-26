@@ -1,11 +1,8 @@
 import { advanceAnimation, startAnimation } from "./animation.ts";
 import {
 	BASE_HALF_WIDTH,
-	BASE_HEIGHT,
 	BASE_X,
-	BASE_Y,
 	type ClassIndex,
-	DIFFICULTY_HEALTH,
 	GROUND_Y,
 	opponentOf,
 	SCHOOL,
@@ -14,11 +11,17 @@ import {
 	type UnitKey,
 	type UnitState,
 } from "./constants.ts";
-import { directionOf, isOwnHalf, unitBox } from "./field.ts";
+import { directionOf, isOwnHalf } from "./field.ts";
 import { ageOf, classOf } from "./keys.ts";
-import { manifest, type Reach, type UnitSpec } from "./manifest.ts";
-import { randomInt } from "./random.ts";
+import { manifest, type UnitSpec } from "./manifest.ts";
+import { randomBetween, randomInt } from "./random.ts";
 import type { Game, Unit, UnitOrigin } from "./state.ts";
+
+/** Every hit does up to this much less damage. */
+const DAMAGE_VARIATION = 2;
+const CORPSE_SECONDS = 2;
+/** Keeps rounding errors in positions from looking like a gap or an overlap. */
+const ROUNDING = 0.01;
 
 type SpawnOptions = {
 	readonly side: Side;
@@ -35,7 +38,7 @@ function startHealth(game: Game, { side, key, classIndex, origin }: Recruit): nu
 	if (origin === "barbarian") return health;
 
 	const isComputer = game.mode === "computer" && side === 1;
-	const scaled = isComputer ? health * DIFFICULTY_HEALTH[game.difficulty] : health;
+	const scaled = isComputer ? health * game.rules.computer.health[game.difficulty] : health;
 	if (!game.rules.hasSchool) return scaled;
 
 	const level = game.players[side].defenseResearch[classIndex];
@@ -58,9 +61,8 @@ export function spawnUnit(game: Game, { side, key, x, origin = null }: SpawnOpti
 		state: "walk",
 		anim: startAnimation("walk"),
 		dying: false,
-		corpseTime: null,
+		corpseTime: CORPSE_SECONDS,
 		gone: false,
-		lastSound: null,
 	};
 
 	game.units.push(unit);
@@ -81,108 +83,73 @@ function setState(unit: Unit, state: UnitState): void {
 	unit.anim = startAnimation(name);
 }
 
-function isStanding(unit: Unit): boolean {
-	return unit.spec.kind === "melee"
-		? unit.state === "idle" || unit.state === "attack"
-		: unit.state === "idle" || unit.state === "idle_attack" || unit.state === "melee_attack";
-}
+/** Space that a unit keeps to whatever is in front of it. */
+const STOP_GAP = 4.5;
 
-function isWalking(unit: Unit): boolean {
-	return unit.state === "walk" || unit.state === "walk_attack";
-}
+type Front = {
+	/** Space up to the nearest unit or enemy base ahead; negative when they overlap. */
+	readonly gap: number;
+	/** The nearest enemy unit, or null when that is the base. */
+	readonly enemy: Unit | null;
+	/** From the middle of the unit to the edge of the enemy. */
+	readonly enemyDistance: number;
+	/** Whether it stands in a unit of its own side, which happens at the door of its base. */
+	readonly isPiled: boolean;
+};
 
-type Hit =
-	| { readonly kind: "enemy"; readonly unit: Unit }
-	| { readonly kind: "friend"; readonly unit: Unit; readonly isOverlapping: boolean }
-	| { readonly kind: "base"; readonly side: Side };
-
-/** Space between a unit and the one ahead of it; negative when they overlap. */
-function gapTo(unit: Unit, ahead: Unit): number {
-	return Math.abs(ahead.x - unit.x) - (unit.spec.collider.width + ahead.spec.collider.width) / 2;
-}
-
-/**
- * Units may overlap at the door of their base. The last one waits there until the others have left. It does not
- * attack meanwhile, because a pile of ranged units would make a base impossible to take.
- */
-function overlappingFriend(game: Game, unit: Unit): Unit | undefined {
+/** This loop runs for every pair of units on every tick, so it only remembers the nearest ones. */
+function lookAhead(game: Game, unit: Unit): Front {
 	const direction = directionOf(unit.side);
-	return game.units.find((other) => {
-		if (other === unit || other.dying || other.side !== unit.side) return false;
+	const enemySide = opponentOf(unit.side);
+	const halfWidth = unit.spec.collider.width / 2;
+	const baseEdge = BASE_X[enemySide] - direction * BASE_HALF_WIDTH;
+
+	let enemy: Unit | null = null;
+	let enemyDistance = (baseEdge - unit.x) * direction;
+	let gap = enemyDistance - halfWidth;
+	let isPiled = false;
+
+	for (const other of game.units) {
+		if (other === unit || other.dying) continue;
+
 		const lead = (other.x - unit.x) * direction;
 		const isAhead = lead > 0 || (lead === 0 && other.id < unit.id);
-		return isAhead && gapTo(unit, other) < -0.01;
-	});
-}
+		if (!isAhead) continue;
 
-type Ray = { readonly startX: number; readonly endX: number; readonly y: number };
+		const distance = lead - other.spec.collider.width / 2;
+		if (distance - halfWidth < gap) gap = distance - halfWidth;
 
-/** Infinite when the ray misses the box or starts inside it. */
-function distanceTo({ startX, endX }: Ray, left: number, right: number): number {
-	const isInside = startX >= left && startX <= right;
-	const isOutOfReach = right < Math.min(startX, endX) || left > Math.max(startX, endX);
-	if (isInside || isOutOfReach) return Number.POSITIVE_INFINITY;
-
-	return endX > startX ? left - startX : startX - right;
-}
-
-function distanceToUnit(ray: Ray, unit: Unit): number {
-	const { left, right, top, bottom } = unitBox(unit);
-	if (ray.y < top || ray.y > bottom) return Number.POSITIVE_INFINITY;
-	return distanceTo(ray, left, right);
-}
-
-function distanceToBase(ray: Ray, side: Side): number {
-	if (ray.y < BASE_Y - BASE_HEIGHT || ray.y > BASE_Y) return Number.POSITIVE_INFINITY;
-	return distanceTo(ray, BASE_X[side] - BASE_HALF_WIDTH, BASE_X[side] + BASE_HALF_WIDTH);
-}
-
-/** Finds the nearest unit or enemy base in front of a unit. */
-function castRay(game: Game, unit: Unit, reach: Reach, ignoreFriends = false): Hit | null {
-	const friend = ignoreFriends ? undefined : overlappingFriend(game, unit);
-	if (friend) return { kind: "friend", unit: friend, isOverlapping: true };
-
-	const endX = unit.x + directionOf(unit.side) * reach.length;
-	const ray: Ray = { startX: unit.x, endX, y: GROUND_Y + reach.offsetY };
-
-	// This loop runs for every pair of units on every tick, so it only remembers the nearest unit.
-	let nearest: Unit | null = null;
-	let nearestDistance = Number.POSITIVE_INFINITY;
-	for (const other of game.units) {
-		if (other === unit || other.dying) continue;
-		if (ignoreFriends && other.side === unit.side) continue;
-
-		const distance = distanceToUnit(ray, other);
-		if (distance >= nearestDistance) continue;
-
-		nearestDistance = distance;
-		nearest = other;
+		if (other.side === unit.side) {
+			isPiled ||= distance - halfWidth < -ROUNDING;
+		} else if (distance < enemyDistance) {
+			enemyDistance = distance;
+			enemy = other;
+		}
 	}
 
-	const enemy = opponentOf(unit.side);
-	if (distanceToBase(ray, enemy) < nearestDistance) return { kind: "base", side: enemy };
-	if (!nearest) return null;
-	if (nearest.side !== unit.side) return { kind: "enemy", unit: nearest };
-
-	return { kind: "friend", unit: nearest, isOverlapping: false };
+	return { gap, enemy, enemyDistance, isPiled };
 }
 
-function walk(game: Game, unit: Unit): void {
-	if (overlappingFriend(game, unit)) return;
+function walk(game: Game, unit: Unit, gap: number): void {
+	const distance = unit.spec.speed * game.rules.knobs.walkSpeed * TICK_SECONDS;
+	unit.x += directionOf(unit.side) * Math.min(distance, gap - STOP_GAP);
+}
 
-	const direction = directionOf(unit.side);
-	let distance = unit.spec.speed * game.rules.knobs.walkSpeed * TICK_SECONDS;
-	for (const other of game.units) {
-		if (other === unit || other.dying) continue;
-		if ((other.x - unit.x) * direction <= 0) continue;
+/** Units shoot while they walk, but only a unit that stands still starts to hit. */
+function nextState(game: Game, unit: Unit, front: Front, isWalking: boolean): UnitState {
+	const { spec, state } = unit;
+	const canAttack = !front.isPiled || game.rules.pilesFight;
+	const isClose = canAttack && front.enemyDistance < spec.meleeReach;
+	const isShot =
+		canAttack && !isClose && spec.kind === "ranged" && front.enemyDistance < spec.rangedReach;
 
-		const gap = gapTo(unit, other);
-		if (gap < -0.01) continue;
-
-		if (gap < distance) distance = Math.max(0, gap);
+	if (isWalking) {
+		if (isShot) return "walk_attack";
+		return isClose && state !== "idle" ? state : "walk";
 	}
 
-	unit.x += direction * distance;
+	if (isClose) return spec.kind === "melee" ? "attack" : "melee_attack";
+	return isShot ? "idle_attack" : "idle";
 }
 
 /** Melee beats range, range beats tank, tank beats melee. */
@@ -190,7 +157,7 @@ function counterFactor(game: Game, attacker: ClassIndex, defender: ClassIndex): 
 	return defender === (attacker + 1) % 3 ? game.rules.knobs.counterStrength : 1;
 }
 
-function damageBase(game: Game, side: Side, damage: number): void {
+export function damageBase(game: Game, side: Side, damage: number): void {
 	const { base } = game.players[side];
 	base.health -= damage;
 	if (base.health > 0 || game.winner !== null) return;
@@ -199,109 +166,57 @@ function damageBase(game: Game, side: Side, damage: number): void {
 	game.events.push({ type: "end", winner: game.winner });
 }
 
-function damageUnit(game: Game, attacker: Unit, target: Unit): void {
-	const { classIndex, side, key, anim } = attacker;
+type Attack = "melee" | "ranged";
+
+/** The rules hold only the main attack; the blows of a ranged unit change in proportion. */
+function attackDamage(game: Game, { side, key, spec, origin }: Unit, attack: Attack): number {
+	const { damage } = game.rules.units[key];
+	const isBlow = spec.kind === "ranged" && attack === "melee";
+	const base = isBlow ? (spec.closeDamage * damage) / spec.damage : damage;
+
+	const isComputer = game.mode === "computer" && side === 1 && origin !== "barbarian";
+	const scaled = isComputer ? base * game.rules.computer.damage[game.difficulty] : base;
+
+	return Math.max(0, scaled - randomBetween(game, 0, DAMAGE_VARIATION));
+}
+
+function damageUnit(game: Game, attacker: Unit, target: Unit, damage: number): void {
+	const { classIndex, side } = attacker;
 	const factor = counterFactor(game, classIndex, target.classIndex);
-	let damage = game.rules.units[key].damage * factor;
+	if (factor > 1) game.events.push({ type: "counter", unit: target.id });
 
-	// A hit lasts as long as its animation frame; only the first tick of it is reported.
-	if (factor > 1 && anim.time < TICK_SECONDS) {
-		game.events.push({ type: "counter", unit: target.id });
-	}
-
-	if (game.rules.hasSchool) {
-		const level = game.players[side].attackResearch[classIndex];
-		damage *= 1 + SCHOOL.researchBonus[classIndex] * level;
-	}
-
-	target.health -= damage;
+	const level = game.rules.hasSchool ? game.players[side].attackResearch[classIndex] : 0;
+	target.health -= damage * factor * (1 + SCHOOL.researchBonus[classIndex] * level);
 }
-
-function strike(game: Game, attacker: Unit, hit: Hit | null): void {
-	if (hit?.kind === "base") damageBase(game, hit.side, game.rules.units[attacker.key].damage);
-	if (hit?.kind === "enemy") damageUnit(game, attacker, hit.unit);
-}
-
-type Targets = { readonly melee: Hit | null; readonly ranged: Hit | null };
 
 /** Applies the damage and sounds that belong to the current animation frame. */
-function runFrameEvents(game: Game, unit: Unit, targets: Targets): void {
-	for (const event of unit.spec.frameEvents[unit.state] ?? []) {
-		if (event.anim && event.anim !== unit.anim.name) continue;
-		if (unit.anim.frame !== event.frame) continue;
-		if (event.kind === "damage") {
-			strike(game, unit, targets[event.target]);
+function runFrameEvents(game: Game, unit: Unit, enemy: Unit | null): void {
+	const { anim, spec, state } = unit;
+	if (!anim.isNewFrame) return;
+
+	for (const event of spec.frameEvents[state] ?? []) {
+		if (event.anim && event.anim !== anim.name) continue;
+		if (event.frame !== anim.frame) continue;
+
+		if (event.kind === "sound") {
+			game.events.push({ type: "sound", path: event.sound, x: unit.x });
 			continue;
 		}
 
-		const isRepeat = unit.lastSound?.tick === game.tick - 1 && unit.lastSound.frame === event.frame;
-		if (!isRepeat) game.events.push({ type: "sound", path: event.sound, x: unit.x });
-		unit.lastSound = { tick: game.tick, frame: event.frame };
+		const damage = attackDamage(game, unit, event.attack);
+		if (enemy) damageUnit(game, unit, enemy, damage);
+		else damageBase(game, opponentOf(unit.side), damage);
 	}
 }
 
-function thinkMelee(game: Game, unit: Unit): void {
-	const hit = castRay(game, unit, unit.spec.meleeReach);
-	if (unit.state === "walk") {
-		if (!hit) walk(game, unit);
-		else if (hit.kind !== "friend") setState(unit, "attack");
-		else if (hit.isOverlapping || isStanding(hit.unit)) setState(unit, "idle");
-	} else if (unit.state === "attack") {
-		if (!hit) setState(unit, "walk");
-		else runFrameEvents(game, unit, { melee: hit, ranged: hit });
-	} else if (unit.state === "idle") {
-		if (!hit) setState(unit, "walk");
-	}
-}
+/** Walks, shoots or hits, depending on what is in front of the unit. */
+function act(game: Game, unit: Unit): void {
+	const front = lookAhead(game, unit);
+	const isWalking = front.gap > STOP_GAP + ROUNDING;
+	if (isWalking) walk(game, unit, front.gap);
 
-function thinkRanged(game: Game, unit: Unit, rangedReach: Reach): void {
-	const startState = unit.state;
-	if (startState === "walk" || startState === "walk_attack") walk(game, unit);
-
-	// Nothing below moves a unit, so one pair of rays serves the whole tick.
-	const melee = castRay(game, unit, unit.spec.meleeReach);
-	const ranged = castRay(game, unit, rangedReach, true);
-	const attackIfUnchanged = () => {
-		if (unit.state === startState) runFrameEvents(game, unit, { melee, ranged });
-	};
-
-	switch (startState) {
-		case "idle":
-			if (!melee) {
-				setState(unit, "walk");
-			} else if (melee.kind === "friend" && !melee.isOverlapping && ranged) {
-				setState(unit, "idle_attack");
-			}
-			return;
-		case "idle_attack":
-			if (!ranged) setState(unit, "walk");
-			if (!melee) setState(unit, "walk_attack");
-			attackIfUnchanged();
-			return;
-		case "melee_attack":
-			if (!melee) setState(unit, ranged ? "walk_attack" : "walk");
-			attackIfUnchanged();
-			return;
-		case "walk":
-			if (ranged && (!melee || (melee.kind === "friend" && isWalking(melee.unit)))) {
-				setState(unit, "walk_attack");
-			}
-			if (melee) blockByMelee(unit, melee, "idle");
-			return;
-		case "walk_attack":
-			if (!ranged) setState(unit, "walk");
-			if (melee) blockByMelee(unit, melee, "idle_attack");
-			attackIfUnchanged();
-			return;
-		default:
-			return;
-	}
-}
-
-function blockByMelee(unit: Unit, melee: Hit, behindFriend: UnitState): void {
-	if (melee.kind !== "friend") setState(unit, "melee_attack");
-	else if (melee.isOverlapping) setState(unit, "idle");
-	else if (isStanding(melee.unit)) setState(unit, behindFriend);
+	setState(unit, nextState(game, unit, front, isWalking));
+	runFrameEvents(game, unit, front.enemy);
 }
 
 function rewardKill(game: Game, unit: Unit): void {
@@ -317,7 +232,7 @@ function rewardKill(game: Game, unit: Unit): void {
 	killer.stats.goldEarned += gold;
 	killer.stats.kills++;
 	killer.xp += 2 * reward * factor;
-	game.players[unit.side].xp += Math.floor(reward / 2);
+	game.players[unit.side].xp += Math.round(reward / 2);
 	if (reward <= 0) return;
 
 	const x = unit.x + (unit.side === 1 ? 23 : -23);
@@ -331,13 +246,8 @@ function pickAttackVariant(game: Game, unit: Unit): void {
 	unit.anim = startAnimation(`${attack}_${randomInt(game, 1, 2)}`);
 }
 
-/** Plays the end of the death animation and then removes the corpse after a while. */
 function tickCorpse(unit: Unit): void {
-	if (unit.corpseTime === null) {
-		animate(unit);
-		return;
-	}
-
+	animate(unit);
 	unit.corpseTime -= TICK_SECONDS;
 	if (unit.corpseTime <= 0) unit.gone = true;
 }
@@ -351,10 +261,7 @@ function die(game: Game, unit: Unit): void {
 }
 
 function animate(unit: Unit, onLoop?: () => void): void {
-	const onFinish = () => {
-		unit.corpseTime = 1;
-	};
-	advanceAnimation(unit.anim, unit.spec.anims[unit.anim.name], { onLoop, onFinish });
+	advanceAnimation(unit.anim, unit.spec.anims[unit.anim.name], { onLoop });
 }
 
 export function tickUnit(game: Game, unit: Unit): void {
@@ -363,8 +270,7 @@ export function tickUnit(game: Game, unit: Unit): void {
 		return;
 	}
 
-	if (unit.spec.kind === "melee") thinkMelee(game, unit);
-	else thinkRanged(game, unit, unit.spec.rangedReach);
+	act(game, unit);
 
 	if (unit.health <= 0) {
 		die(game, unit);

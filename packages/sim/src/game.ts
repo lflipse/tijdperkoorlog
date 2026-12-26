@@ -79,15 +79,17 @@ export function createGame({ balance, mode, seed, difficulty = 0 }: GameOptions)
 	};
 }
 
-/** The healing special raises the health of the whole army, even above its maximum. */
+const HEALING_PER_SECOND = 40;
+
+/** The healing special restores the whole army, up to its normal health. */
 function tickHealing(game: Game, side: Side): void {
 	const player = game.players[side];
 	if (!player.healing) return;
 
 	player.healSeconds -= TICK_SECONDS;
 	for (const unit of livingUnits(game, side)) {
-		unit.maxHealth++;
-		unit.health++;
+		if (unit.health <= 0) continue;
+		unit.health = Math.min(unit.maxHealth, unit.health + HEALING_PER_SECOND * TICK_SECONDS);
 	}
 
 	if (player.healSeconds <= 0) player.healing = false;

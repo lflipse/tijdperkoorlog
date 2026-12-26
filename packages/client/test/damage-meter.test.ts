@@ -30,10 +30,13 @@ test("reports each hit on a unit or base once", () => {
 	assert.deepEqual(measure(), []);
 });
 
-test("sees damage through healing, which raises the maximum too", () => {
+test("counts new damage from the health that healing restored", () => {
 	const { unit, measure } = unitOnField();
-	unit.maxHealth += 30;
-	unit.health += 30 - 12;
+	unit.health -= 30;
+	measure();
+	unit.health += 20;
+	assert.deepEqual(measure(), []);
+	unit.health -= 12;
 	assert.deepEqual(measure(), [["unit1", 12]]);
 });
 

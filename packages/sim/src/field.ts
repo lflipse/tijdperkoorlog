@@ -1,7 +1,16 @@
-import { FIELD_X, GROUND_Y, type Side, WORLD_WIDTH } from "./constants.ts";
+import {
+	BASE_HALF_WIDTH,
+	BASE_HEIGHT,
+	BASE_X,
+	BASE_Y,
+	FIELD_X,
+	GROUND_Y,
+	type Side,
+	WORLD_WIDTH,
+} from "./constants.ts";
 import type { Game, Unit } from "./state.ts";
 
-type Box = {
+export type Box = {
 	readonly left: number;
 	readonly right: number;
 	readonly top: number;
@@ -15,6 +24,15 @@ export function unitBox(unit: Unit): Box {
 		right: unit.x + width / 2,
 		top: GROUND_Y + offsetY - height / 2,
 		bottom: GROUND_Y + offsetY + height / 2,
+	};
+}
+
+export function baseBox(side: Side): Box {
+	return {
+		left: BASE_X[side] - BASE_HALF_WIDTH,
+		right: BASE_X[side] + BASE_HALF_WIDTH,
+		top: BASE_Y - BASE_HEIGHT,
+		bottom: BASE_Y,
 	};
 }
 

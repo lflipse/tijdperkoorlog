@@ -2,11 +2,13 @@ import { z } from "zod";
 import {
 	Age,
 	type PerAge,
+	type PerDifficulty,
 	SUPER_SOLDIER,
 	TURRET_KEYS,
 	type TurretKey,
 	UNIT_CLASSES,
 	UNIT_KEYS,
+	type UnitClass,
 	type UnitKey,
 } from "./constants.ts";
 import { classOf } from "./keys.ts";
@@ -96,6 +98,10 @@ export type Rules = {
 	/** Reward multiplier per age of the killed unit. */
 	readonly ageRewards: Readonly<PerAge>;
 	readonly hasSchool: boolean;
+	/** Whether units that overlap at the door of their base attack. */
+	readonly pilesFight: boolean;
+	/** Health and damage multipliers for the units of the computer. */
+	readonly computer: { readonly health: PerDifficulty; readonly damage: PerDifficulty };
 	readonly units: Readonly<Record<UnitKey, UnitStats>>;
 	readonly turrets: Readonly<Record<TurretKey, TurretStats>>;
 };
@@ -128,7 +134,7 @@ const TURRET_COSTS: Record<TurretKey, number> = {
 	medival_1: 1500,
 	medival_2: 3000,
 	medival_3: 6000,
-	miltary_1: 7500,
+	miltary_1: 7000,
 	miltary_2: 9000,
 	miltary_3: 14000,
 	future_1: 24000,
@@ -154,42 +160,63 @@ const ORIGINAL_KNOBS: Record<Knob, number> = {
 const BALANCED_KNOBS: Record<Knob, number> = {
 	...ORIGINAL_KNOBS,
 	startGold: 250,
-	attackReward: 1.4,
-	defenseReward: 0.85,
-	firstAgeReward: 1.3,
-	trainTime: 0.7,
-	walkSpeed: 1.15,
-	specialCooldown: 1.25,
+	attackReward: 1.2,
+	defenseReward: 0.75,
+	firstAgeReward: 1.2,
+	trainTime: 0.55,
+	walkSpeed: 1.2,
+	specialCooldown: 2,
+	specialDamage: 0.85,
 	counterStrength: 1.5,
+};
+/** Research and buildings slow a match down, so attacking pays more and units arrive sooner. */
+const SCHOOL_DEFAULTS: Record<Knob, number> = {
+	...BALANCED_KNOBS,
+	startGold: 350,
+	attackReward: 1.3,
+	defenseReward: 0.7,
+	firstAgeReward: 1.3,
+	trainTime: 0.5,
+	walkSpeed: 1.3,
+	specialDamage: 0.9,
 };
 const BASE_KNOBS: Record<BaseRules, Record<Knob, number>> = {
 	original: ORIGINAL_KNOBS,
 	balanced: BALANCED_KNOBS,
-	school: { ...BALANCED_KNOBS, startGold: 400 },
+	school: SCHOOL_DEFAULTS,
 };
+
+const SCRIPTED_COMPUTER: Rules["computer"] = { health: [1, 1.3, 2], damage: [1, 1.3, 2] };
+/** The bot of the other rules plays better than the original computer, so it needs less help. */
+const BOT_COMPUTER: Rules["computer"] = { health: [1, 1.25, 1.5], damage: [1, 1, 1] };
 
 /** Health and damage multipliers of the balanced rules, tuned with simulated matches. */
 const BALANCED_UNITS: Record<UnitKey, readonly [health: number, damage: number]> = {
-	cave_melee: [1, 1],
-	cave_range: [1, 1.02],
-	cave_tank: [1.2, 1.4],
-	knight_melee: [1.15, 1.15],
-	knight_range: [0.6, 0.595],
-	knight_tank: [1, 0.6],
-	medival_melee: [1.43, 1],
-	medival_range: [0.83, 0.85],
-	medival_tank: [1.02, 1.02],
-	miltary_melee: [1.14, 0.98],
-	miltary_range: [0.6, 0.85],
-	miltary_tank: [1.68, 1],
-	future_melee: [1.3, 1.3],
-	future_range: [0.7, 0.85],
-	future_tank: [1.5, 0.6],
+	cave_melee: [1.38, 0.7],
+	cave_range: [1.11, 1.53],
+	cave_tank: [1.25, 0.99],
+	knight_melee: [1.24, 1.06],
+	knight_range: [1.07, 0.96],
+	knight_tank: [1.33, 1.49],
+	medival_melee: [1.06, 0.7],
+	medival_range: [1.12, 1.1],
+	medival_tank: [0.96, 1.26],
+	miltary_melee: [1.18, 1.19],
+	miltary_range: [0.66, 0.92],
+	miltary_tank: [1.11, 1.52],
+	future_melee: [1.5, 0.77],
+	future_range: [0.94, 0.82],
+	future_tank: [1.04, 1.19],
 	[SUPER_SOLDIER]: [1, 1],
 };
-/** Cheap turrets reward saving up. Doubling them helped a 1v1, but hardly a match with a school. */
-const TURRET_COST_FACTOR: Record<BaseRules, number> = { original: 1, balanced: 3, school: 1.5 };
-const SCHOOL_RANGE_DAMAGE = 0.9;
+/** Research helps the cheap melee units most, so they start weaker. */
+const SCHOOL_CLASS_DAMAGE: Record<UnitClass, number> = { melee: 0.86, range: 1.08, tank: 0.96 };
+/** Cheap turrets reward saving up instead of attacking. */
+const TURRET_FACTORS: Record<BaseRules, TurretStats> = {
+	original: { cost: 1, damage: 1 },
+	balanced: { cost: 2.75, damage: 0.7 },
+	school: { cost: 2.25, damage: 0.7 },
+};
 
 function baseUnit(base: BaseRules, key: UnitKey): UnitStats {
 	const { health, damage } = manifest.units[key];
@@ -197,20 +224,20 @@ function baseUnit(base: BaseRules, key: UnitKey): UnitStats {
 	if (base === "original") return { cost, health, damage };
 
 	const [healthFactor, damageFactor] = BALANCED_UNITS[key];
-	const balanced = {
+	const isResearched = base === "school" && key !== SUPER_SOLDIER;
+	const schoolFactor = isResearched ? SCHOOL_CLASS_DAMAGE[UNIT_CLASSES[classOf(key)]] : 1;
+	return {
 		cost,
 		health: Math.round(health * healthFactor),
-		damage: Math.round(damage * damageFactor),
+		damage: Math.round(damage * damageFactor * schoolFactor),
 	};
-	if (base === "balanced" || UNIT_CLASSES[classOf(key)] !== "range") return balanced;
-
-	return { ...balanced, damage: Math.max(1, Math.round(balanced.damage * SCHOOL_RANGE_DAMAGE)) };
 }
 
 function baseTurret(base: BaseRules, key: TurretKey): TurretStats {
+	const factor = TURRET_FACTORS[base];
 	return {
-		cost: Math.round(TURRET_COSTS[key] * TURRET_COST_FACTOR[base]),
-		damage: manifest.turrets[key].damage,
+		cost: Math.round(TURRET_COSTS[key] * factor.cost),
+		damage: Math.round(manifest.turrets[key].damage * factor.damage),
 	};
 }
 
@@ -248,6 +275,9 @@ export function resolveRules(config: BalanceConfig): Rules {
 		],
 		ageRewards: [knobs.firstAgeReward, 1, 1, 1, 1],
 		hasSchool: base === "school",
+		// Between two players, a pile of ranged units would make a base impossible to take.
+		pilesFight: base === "original",
+		computer: base === "original" ? SCRIPTED_COMPUTER : BOT_COMPUTER,
 		units: recordOf(UNIT_KEYS, (key) => ({
 			...baseUnit(base, key),
 			...defined(config.units[key]),

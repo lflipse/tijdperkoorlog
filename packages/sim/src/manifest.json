@@ -2,20 +2,16 @@
 	"units": {
 		"cave_melee": {
 			"kind": "melee",
-			"health": 70,
-			"damage": 10,
-			"speed": 50,
+			"health": 55,
+			"damage": 16,
+			"speed": 63,
 			"reward": 20,
 			"collider": {
-				"width": 48,
+				"width": 71,
 				"height": 88,
 				"offsetY": -44
 			},
-			"meleeReach": {
-				"offsetY": -44,
-				"length": 28
-			},
-			"hasAttackVariants": false,
+			"meleeReach": 45,
 			"frameEvents": {
 				"attack": [
 					{
@@ -26,10 +22,11 @@
 					{
 						"frame": 19,
 						"kind": "damage",
-						"target": "melee"
+						"attack": "melee"
 					}
 				]
 			},
+			"hasAttackVariants": false,
 			"sprite": {
 				"scale": [
 					0.5,
@@ -60,22 +57,22 @@
 			},
 			"anims": {
 				"attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 40
 				},
 				"die": {
-					"fps": 30,
+					"fps": 40,
 					"loop": false,
 					"frames": 23
 				},
 				"idle": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 50
 				},
 				"walk": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 43
 				}
@@ -83,62 +80,57 @@
 		},
 		"cave_range": {
 			"kind": "ranged",
-			"health": 50,
-			"damage": 5,
-			"speed": 50,
+			"health": 42,
+			"damage": 8,
+			"closeDamage": 10,
+			"speed": 63,
 			"reward": 33,
 			"collider": {
-				"width": 40,
+				"width": 71,
 				"height": 88,
 				"offsetY": -44
 			},
-			"meleeReach": {
-				"offsetY": -44,
-				"length": 24
-			},
-			"rangedReach": {
-				"offsetY": -44,
-				"length": 200
-			},
-			"hasAttackVariants": false,
+			"meleeReach": 45,
+			"rangedReach": 224,
 			"frameEvents": {
 				"idle_attack": [
 					{
-						"frame": 22,
+						"frame": 25,
 						"kind": "damage",
-						"target": "ranged"
+						"attack": "ranged"
 					},
 					{
-						"frame": 19,
+						"frame": 22,
 						"kind": "sound",
 						"sound": "audio/sfx/whoosh_02.mp3"
 					}
 				],
 				"melee_attack": [
 					{
-						"frame": 20,
+						"frame": 19,
 						"kind": "damage",
-						"target": "melee"
+						"attack": "melee"
 					},
 					{
-						"frame": 17,
+						"frame": 16,
 						"kind": "sound",
 						"sound": "audio/sfx/whack_01.mp3"
 					}
 				],
 				"walk_attack": [
 					{
-						"frame": 23,
+						"frame": 29,
 						"kind": "damage",
-						"target": "ranged"
+						"attack": "ranged"
 					},
 					{
-						"frame": 20,
+						"frame": 26,
 						"kind": "sound",
 						"sound": "audio/sfx/whoosh_02.mp3"
 					}
 				]
 			},
+			"hasAttackVariants": false,
 			"sprite": {
 				"scale": [
 					0.5,
@@ -177,32 +169,32 @@
 			},
 			"anims": {
 				"die": {
-					"fps": 30,
+					"fps": 40,
 					"loop": false,
 					"frames": 24
 				},
 				"idle": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 50
 				},
 				"idle_attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 32
 				},
 				"melee_attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 40
 				},
 				"walk": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 43
 				},
 				"walk_attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 43
 				}
@@ -210,34 +202,31 @@
 		},
 		"cave_tank": {
 			"kind": "melee",
-			"health": 120,
+			"health": 160,
 			"damage": 40,
-			"speed": 50,
+			"speed": 63,
 			"reward": 130,
 			"collider": {
-				"width": 162,
+				"width": 183,
 				"height": 130,
 				"offsetY": -65
 			},
-			"meleeReach": {
-				"offsetY": -44,
-				"length": 87
-			},
-			"hasAttackVariants": false,
+			"meleeReach": 101,
 			"frameEvents": {
 				"attack": [
 					{
-						"frame": 18,
+						"frame": 17,
 						"kind": "sound",
 						"sound": "audio/sfx/stab_02.mp3"
 					},
 					{
-						"frame": 21,
+						"frame": 20,
 						"kind": "damage",
-						"target": "melee"
+						"attack": "melee"
 					}
 				]
 			},
+			"hasAttackVariants": false,
 			"deathSound": "audio/sfx/cave_tank_die.mp3",
 			"sprite": {
 				"scale": [
@@ -269,22 +258,22 @@
 			},
 			"anims": {
 				"attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 45
 				},
 				"die": {
-					"fps": 30,
+					"fps": 40,
 					"loop": false,
 					"frames": 50
 				},
 				"idle": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 48
 				},
 				"walk": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 40
 				}
@@ -292,20 +281,16 @@
 		},
 		"knight_melee": {
 			"kind": "melee",
-			"health": 120,
-			"damage": 20,
-			"speed": 50,
-			"reward": 75,
+			"health": 100,
+			"damage": 35,
+			"speed": 63,
+			"reward": 65,
 			"collider": {
-				"width": 56,
+				"width": 71,
 				"height": 103,
 				"offsetY": -51.5
 			},
-			"meleeReach": {
-				"offsetY": -51,
-				"length": 30
-			},
-			"hasAttackVariants": true,
+			"meleeReach": 45,
 			"frameEvents": {
 				"attack": [
 					{
@@ -318,7 +303,7 @@
 						"frame": 28,
 						"anim": "attack_1",
 						"kind": "damage",
-						"target": "melee"
+						"attack": "melee"
 					},
 					{
 						"frame": 20,
@@ -330,10 +315,11 @@
 						"frame": 23,
 						"anim": "attack_2",
 						"kind": "damage",
-						"target": "melee"
+						"attack": "melee"
 					}
 				]
 			},
+			"hasAttackVariants": true,
 			"sprite": {
 				"scale": [
 					0.5,
@@ -364,27 +350,27 @@
 			},
 			"anims": {
 				"attack_1": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 47
 				},
 				"attack_2": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 50
 				},
 				"die": {
-					"fps": 30,
+					"fps": 40,
 					"loop": false,
 					"frames": 44
 				},
 				"idle": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 55
 				},
 				"walk": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 40
 				}
@@ -392,30 +378,24 @@
 		},
 		"knight_range": {
 			"kind": "ranged",
-			"health": 90,
-			"damage": 12,
-			"speed": 50,
+			"health": 80,
+			"damage": 9,
+			"closeDamage": 20,
+			"speed": 63,
 			"reward": 98,
 			"collider": {
-				"width": 42,
+				"width": 71,
 				"height": 105,
 				"offsetY": -52.5
 			},
-			"meleeReach": {
-				"offsetY": -53,
-				"length": 25
-			},
-			"rangedReach": {
-				"offsetY": -53,
-				"length": 200
-			},
-			"hasAttackVariants": true,
+			"meleeReach": 45,
+			"rangedReach": 292,
 			"frameEvents": {
 				"idle_attack": [
 					{
 						"frame": 14,
 						"kind": "damage",
-						"target": "ranged"
+						"attack": "ranged"
 					},
 					{
 						"frame": 13,
@@ -427,7 +407,7 @@
 					{
 						"frame": 26,
 						"kind": "damage",
-						"target": "melee"
+						"attack": "melee"
 					},
 					{
 						"frame": 24,
@@ -437,17 +417,18 @@
 				],
 				"walk_attack": [
 					{
-						"frame": 19,
+						"frame": 15,
 						"kind": "damage",
-						"target": "ranged"
+						"attack": "ranged"
 					},
 					{
-						"frame": 17,
+						"frame": 13,
 						"kind": "sound",
 						"sound": "audio/sfx/whoosh_02.mp3"
 					}
 				]
 			},
+			"hasAttackVariants": true,
 			"sprite": {
 				"scale": [
 					0.5,
@@ -486,37 +467,37 @@
 			},
 			"anims": {
 				"die": {
-					"fps": 30,
+					"fps": 40,
 					"loop": false,
 					"frames": 44
 				},
 				"idle": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 55
 				},
 				"idle_attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 40
 				},
 				"melee_attack_1": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 47
 				},
 				"melee_attack_2": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 50
 				},
 				"walk": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 40
 				},
 				"walk_attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 40
 				}
@@ -525,33 +506,30 @@
 		"knight_tank": {
 			"kind": "melee",
 			"health": 300,
-			"damage": 80,
-			"speed": 50,
+			"damage": 60,
+			"speed": 63,
 			"reward": 650,
 			"collider": {
-				"width": 170,
+				"width": 221,
 				"height": 135,
 				"offsetY": -67.5
 			},
-			"meleeReach": {
-				"offsetY": -64,
-				"length": 91
-			},
-			"hasAttackVariants": false,
+			"meleeReach": 135,
 			"frameEvents": {
 				"attack": [
 					{
-						"frame": 20,
+						"frame": 18,
 						"kind": "sound",
 						"sound": "audio/sfx/stab_01.mp3"
 					},
 					{
-						"frame": 24,
+						"frame": 22,
 						"kind": "damage",
-						"target": "melee"
+						"attack": "melee"
 					}
 				]
 			},
+			"hasAttackVariants": false,
 			"deathSound": "audio/sfx/knight_tank_die.mp3",
 			"sprite": {
 				"scale": [
@@ -583,22 +561,22 @@
 			},
 			"anims": {
 				"attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 52
 				},
 				"die": {
-					"fps": 30,
+					"fps": 40,
 					"loop": false,
 					"frames": 60
 				},
 				"idle": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 120
 				},
 				"walk": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 40
 				}
@@ -606,20 +584,16 @@
 		},
 		"medival_melee": {
 			"kind": "melee",
-			"health": 240,
-			"damage": 40,
-			"speed": 50,
+			"health": 200,
+			"damage": 79,
+			"speed": 63,
 			"reward": 260,
 			"collider": {
-				"width": 68,
+				"width": 75,
 				"height": 127,
 				"offsetY": -63.5
 			},
-			"meleeReach": {
-				"offsetY": -63,
-				"length": 43
-			},
-			"hasAttackVariants": true,
+			"meleeReach": 56,
 			"frameEvents": {
 				"attack": [
 					{
@@ -632,7 +606,7 @@
 						"frame": 16,
 						"anim": "attack_1",
 						"kind": "damage",
-						"target": "melee"
+						"attack": "melee"
 					},
 					{
 						"frame": 10,
@@ -644,10 +618,11 @@
 						"frame": 23,
 						"anim": "attack_2",
 						"kind": "damage",
-						"target": "melee"
+						"attack": "melee"
 					}
 				]
 			},
+			"hasAttackVariants": true,
 			"sprite": {
 				"scale": [
 					0.5,
@@ -678,27 +653,27 @@
 			},
 			"anims": {
 				"attack_1": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 36
 				},
 				"attack_2": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 46
 				},
 				"die": {
-					"fps": 30,
+					"fps": 40,
 					"loop": false,
 					"frames": 70
 				},
 				"idle": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 125
 				},
 				"walk": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 47
 				}
@@ -706,30 +681,24 @@
 		},
 		"medival_range": {
 			"kind": "ranged",
-			"health": 130,
-			"damage": 25,
-			"speed": 50,
+			"health": 160,
+			"damage": 20,
+			"closeDamage": 40,
+			"speed": 63,
 			"reward": 520,
 			"collider": {
-				"width": 68,
+				"width": 75,
 				"height": 128,
 				"offsetY": -64
 			},
-			"meleeReach": {
-				"offsetY": -64,
-				"length": 41
-			},
-			"rangedReach": {
-				"offsetY": -64,
-				"length": 270
-			},
-			"hasAttackVariants": false,
+			"meleeReach": 56,
+			"rangedReach": 292,
 			"frameEvents": {
 				"idle_attack": [
 					{
 						"frame": 12,
 						"kind": "damage",
-						"target": "ranged"
+						"attack": "ranged"
 					},
 					{
 						"frame": 11,
@@ -741,7 +710,7 @@
 					{
 						"frame": 12,
 						"kind": "damage",
-						"target": "ranged"
+						"attack": "ranged"
 					},
 					{
 						"frame": 11,
@@ -751,17 +720,18 @@
 				],
 				"walk_attack": [
 					{
-						"frame": 3,
+						"frame": 0,
 						"kind": "damage",
-						"target": "ranged"
+						"attack": "ranged"
 					},
 					{
-						"frame": 2,
+						"frame": 0,
 						"kind": "sound",
 						"sound": "audio/sfx/medival_range_attack.mp3"
 					}
 				]
 			},
+			"hasAttackVariants": false,
 			"sprite": {
 				"scale": [
 					0.5,
@@ -800,32 +770,32 @@
 			},
 			"anims": {
 				"die": {
-					"fps": 30,
+					"fps": 40,
 					"loop": false,
 					"frames": 70
 				},
 				"idle": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 85
 				},
 				"idle_attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 46
 				},
 				"melee_attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 46
 				},
 				"walk": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 47
 				},
 				"walk_attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 48
 				}
@@ -834,33 +804,30 @@
 		"medival_tank": {
 			"kind": "melee",
 			"health": 600,
-			"damage": 150,
-			"speed": 50,
+			"damage": 120,
+			"speed": 63,
 			"reward": 1300,
 			"collider": {
-				"width": 70,
+				"width": 75,
 				"height": 129,
 				"offsetY": -64.5
 			},
-			"meleeReach": {
-				"offsetY": -64,
-				"length": 50
-			},
-			"hasAttackVariants": false,
+			"meleeReach": 56,
 			"frameEvents": {
 				"attack": [
 					{
-						"frame": 20,
+						"frame": 16,
 						"kind": "sound",
 						"sound": "audio/sfx/medival_tank_attack.mp3"
 					},
 					{
-						"frame": 30,
+						"frame": 26,
 						"kind": "damage",
-						"target": "melee"
+						"attack": "melee"
 					}
 				]
 			},
+			"hasAttackVariants": false,
 			"sprite": {
 				"scale": [
 					0.5,
@@ -891,22 +858,22 @@
 			},
 			"anims": {
 				"attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 78
 				},
 				"die": {
-					"fps": 30,
+					"fps": 40,
 					"loop": false,
 					"frames": 65
 				},
 				"idle": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 110
 				},
 				"walk": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 48
 				}
@@ -914,34 +881,31 @@
 		},
 		"miltary_melee": {
 			"kind": "melee",
-			"health": 500,
-			"damage": 80,
-			"speed": 50,
+			"health": 350,
+			"damage": 100,
+			"speed": 63,
 			"reward": 1950,
 			"collider": {
-				"width": 78,
+				"width": 75,
 				"height": 125,
 				"offsetY": -62.5
 			},
-			"meleeReach": {
-				"offsetY": -62,
-				"length": 46
-			},
-			"hasAttackVariants": false,
+			"meleeReach": 56,
 			"frameEvents": {
 				"attack": [
 					{
-						"frame": 3,
+						"frame": 7,
 						"kind": "sound",
 						"sound": "audio/sfx/stab_02.mp3"
 					},
 					{
-						"frame": 9,
+						"frame": 13,
 						"kind": "damage",
-						"target": "melee"
+						"attack": "melee"
 					}
 				]
 			},
+			"hasAttackVariants": false,
 			"sprite": {
 				"scale": [
 					0.5,
@@ -972,22 +936,22 @@
 			},
 			"anims": {
 				"attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 30
 				},
 				"die": {
-					"fps": 30,
+					"fps": 40,
 					"loop": false,
 					"frames": 90
 				},
 				"idle": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 129
 				},
 				"walk": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 49
 				}
@@ -995,62 +959,57 @@
 		},
 		"miltary_range": {
 			"kind": "ranged",
-			"health": 350,
-			"damage": 50,
-			"speed": 50,
+			"health": 300,
+			"damage": 30,
+			"closeDamage": 60,
+			"speed": 63,
 			"reward": 2600,
 			"collider": {
-				"width": 68,
+				"width": 75,
 				"height": 128,
 				"offsetY": -64
 			},
-			"meleeReach": {
-				"offsetY": -64,
-				"length": 41
-			},
-			"rangedReach": {
-				"offsetY": -64,
-				"length": 350
-			},
-			"hasAttackVariants": false,
+			"meleeReach": 56,
+			"rangedReach": 292,
 			"frameEvents": {
 				"idle_attack": [
 					{
-						"frame": 4,
+						"frame": 6,
 						"kind": "damage",
-						"target": "ranged"
+						"attack": "ranged"
 					},
 					{
-						"frame": 3,
+						"frame": 5,
 						"kind": "sound",
 						"sound": "audio/sfx/miltary_range_attack.mp3"
 					}
 				],
 				"melee_attack": [
 					{
-						"frame": 4,
+						"frame": 6,
 						"kind": "damage",
-						"target": "ranged"
+						"attack": "melee"
 					},
 					{
-						"frame": 3,
+						"frame": 5,
 						"kind": "sound",
 						"sound": "audio/sfx/miltary_range_attack.mp3"
 					}
 				],
 				"walk_attack": [
 					{
-						"frame": 4,
+						"frame": 2,
 						"kind": "damage",
-						"target": "ranged"
+						"attack": "ranged"
 					},
 					{
-						"frame": 3,
+						"frame": 1,
 						"kind": "sound",
 						"sound": "audio/sfx/miltary_range_attack.mp3"
 					}
 				]
 			},
+			"hasAttackVariants": false,
 			"sprite": {
 				"scale": [
 					0.5,
@@ -1089,32 +1048,32 @@
 			},
 			"anims": {
 				"die": {
-					"fps": 30,
+					"fps": 40,
 					"loop": false,
 					"frames": 90
 				},
 				"idle": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 94
 				},
 				"idle_attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 21
 				},
 				"melee_attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 21
 				},
 				"walk": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 47
 				},
 				"walk_attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 48
 				}
@@ -1122,34 +1081,31 @@
 		},
 		"miltary_tank": {
 			"kind": "melee",
-			"health": 1500,
+			"health": 1200,
 			"damage": 300,
-			"speed": 50,
+			"speed": 63,
 			"reward": 9100,
 			"collider": {
-				"width": 280,
+				"width": 389,
 				"height": 106,
 				"offsetY": -53
 			},
-			"meleeReach": {
-				"offsetY": -53,
-				"length": 150
-			},
-			"hasAttackVariants": false,
+			"meleeReach": 224,
 			"frameEvents": {
 				"attack": [
 					{
-						"frame": 20,
+						"frame": 25,
 						"kind": "sound",
 						"sound": "audio/sfx/medival_tank_attack.mp3"
 					},
 					{
-						"frame": 24,
+						"frame": 29,
 						"kind": "damage",
-						"target": "melee"
+						"attack": "melee"
 					}
 				]
 			},
+			"hasAttackVariants": false,
 			"deathSound": "audio/sfx/explosion_02.mp3",
 			"sprite": {
 				"scale": [
@@ -1181,22 +1137,22 @@
 			},
 			"anims": {
 				"attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 63
 				},
 				"die": {
-					"fps": 30,
+					"fps": 40,
 					"loop": false,
 					"frames": 105
 				},
 				"idle": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 1
 				},
 				"walk": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 10
 				}
@@ -1204,29 +1160,26 @@
 		},
 		"future_melee": {
 			"kind": "melee",
-			"health": 1100,
-			"damage": 160,
-			"speed": 50,
+			"health": 1000,
+			"damage": 250,
+			"speed": 63,
 			"reward": 6500,
 			"collider": {
-				"width": 64,
+				"width": 100,
 				"height": 119,
 				"offsetY": -59.5
 			},
-			"meleeReach": {
-				"offsetY": -59,
-				"length": 40
-			},
-			"hasAttackVariants": false,
+			"meleeReach": 90,
 			"frameEvents": {
 				"attack": [
 					{
-						"frame": 18,
+						"frame": 22,
 						"kind": "damage",
-						"target": "melee"
+						"attack": "melee"
 					}
 				]
 			},
+			"hasAttackVariants": false,
 			"sprite": {
 				"scale": [
 					0.5,
@@ -1257,22 +1210,22 @@
 			},
 			"anims": {
 				"attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 37
 				},
 				"die": {
-					"fps": 30,
+					"fps": 40,
 					"loop": false,
 					"frames": 65
 				},
 				"idle": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 58
 				},
 				"walk": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 47
 				}
@@ -1280,33 +1233,27 @@
 		},
 		"future_range": {
 			"kind": "ranged",
-			"health": 600,
-			"damage": 100,
-			"speed": 50,
+			"health": 800,
+			"damage": 80,
+			"closeDamage": 130,
+			"speed": 63,
 			"reward": 7800,
 			"collider": {
-				"width": 68,
+				"width": 100,
 				"height": 128,
 				"offsetY": -64
 			},
-			"meleeReach": {
-				"offsetY": -64,
-				"length": 41
-			},
-			"rangedReach": {
-				"offsetY": -64,
-				"length": 360
-			},
-			"hasAttackVariants": true,
+			"meleeReach": 90,
+			"rangedReach": 292,
 			"frameEvents": {
 				"idle_attack": [
 					{
-						"frame": 3,
+						"frame": 5,
 						"kind": "damage",
-						"target": "ranged"
+						"attack": "ranged"
 					},
 					{
-						"frame": 2,
+						"frame": 4,
 						"kind": "sound",
 						"sound": "audio/sfx/future_range_attack.mp3"
 					}
@@ -1315,7 +1262,7 @@
 					{
 						"frame": 16,
 						"kind": "damage",
-						"target": "ranged"
+						"attack": "melee"
 					},
 					{
 						"frame": 15,
@@ -1325,17 +1272,18 @@
 				],
 				"walk_attack": [
 					{
-						"frame": 17,
+						"frame": 20,
 						"kind": "damage",
-						"target": "ranged"
+						"attack": "ranged"
 					},
 					{
-						"frame": 15,
+						"frame": 18,
 						"kind": "sound",
 						"sound": "audio/sfx/future_range_attack.mp3"
 					}
 				]
 			},
+			"hasAttackVariants": true,
 			"sprite": {
 				"scale": [
 					0.5,
@@ -1374,37 +1322,37 @@
 			},
 			"anims": {
 				"die": {
-					"fps": 30,
+					"fps": 40,
 					"loop": false,
 					"frames": 75
 				},
 				"idle": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 94
 				},
 				"idle_attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 14
 				},
 				"melee_attack_1": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 30
 				},
 				"melee_attack_2": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 24
 				},
 				"walk": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 34
 				},
 				"walk_attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 38
 				}
@@ -1413,33 +1361,30 @@
 		"future_tank": {
 			"kind": "melee",
 			"health": 3000,
-			"damage": 500,
-			"speed": 50,
+			"damage": 600,
+			"speed": 63,
 			"reward": 26000,
 			"collider": {
-				"width": 248,
+				"width": 261,
 				"height": 135,
 				"offsetY": -67.5
 			},
-			"meleeReach": {
-				"offsetY": -64,
-				"length": 131
-			},
-			"hasAttackVariants": false,
+			"meleeReach": 224,
 			"frameEvents": {
 				"attack": [
 					{
-						"frame": 6,
+						"frame": 9,
 						"kind": "sound",
 						"sound": "audio/sfx/future_tank_attack.mp3"
 					},
 					{
-						"frame": 9,
+						"frame": 12,
 						"kind": "damage",
-						"target": "melee"
+						"attack": "melee"
 					}
 				]
 			},
+			"hasAttackVariants": false,
 			"deathSound": "audio/sfx/explosion_02.mp3",
 			"sprite": {
 				"scale": [
@@ -1471,22 +1416,22 @@
 			},
 			"anims": {
 				"attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 90
 				},
 				"die": {
-					"fps": 30,
+					"fps": 40,
 					"loop": false,
 					"frames": 55
 				},
 				"idle": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 1
 				},
 				"walk": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 28
 				}
@@ -1494,33 +1439,27 @@
 		},
 		"future_super_soldier": {
 			"kind": "ranged",
-			"health": 20000,
-			"damage": 300,
-			"speed": 50,
-			"reward": 0,
+			"health": 4000,
+			"damage": 400,
+			"closeDamage": 400,
+			"speed": 63,
+			"reward": 195000,
 			"collider": {
-				"width": 68,
+				"width": 100,
 				"height": 128,
 				"offsetY": -64
 			},
-			"meleeReach": {
-				"offsetY": -64,
-				"length": 41
-			},
-			"rangedReach": {
-				"offsetY": -64,
-				"length": 360
-			},
-			"hasAttackVariants": true,
+			"meleeReach": 90,
+			"rangedReach": 337,
 			"frameEvents": {
 				"idle_attack": [
 					{
-						"frame": 3,
+						"frame": 5,
 						"kind": "damage",
-						"target": "ranged"
+						"attack": "ranged"
 					},
 					{
-						"frame": 2,
+						"frame": 4,
 						"kind": "sound",
 						"sound": "audio/sfx/future_range_attack.mp3"
 					}
@@ -1529,7 +1468,7 @@
 					{
 						"frame": 16,
 						"kind": "damage",
-						"target": "ranged"
+						"attack": "melee"
 					},
 					{
 						"frame": 15,
@@ -1539,17 +1478,18 @@
 				],
 				"walk_attack": [
 					{
-						"frame": 17,
+						"frame": 20,
 						"kind": "damage",
-						"target": "ranged"
+						"attack": "ranged"
 					},
 					{
-						"frame": 15,
+						"frame": 18,
 						"kind": "sound",
 						"sound": "audio/sfx/future_range_attack.mp3"
 					}
 				]
 			},
+			"hasAttackVariants": true,
 			"sprite": {
 				"scale": [
 					0.5,
@@ -1588,37 +1528,37 @@
 			},
 			"anims": {
 				"die": {
-					"fps": 30,
+					"fps": 40,
 					"loop": false,
 					"frames": 75
 				},
 				"idle": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 94
 				},
 				"idle_attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 14
 				},
 				"melee_attack_1": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 30
 				},
 				"melee_attack_2": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 24
 				},
 				"walk": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 34
 				},
 				"walk_attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 38
 				}
@@ -1627,15 +1567,22 @@
 	},
 	"turrets": {
 		"cave_1": {
-			"damage": 15,
-			"projectileSpeed": 400,
+			"damage": 12,
+			"reloadSeconds": 0.75,
+			"range": 676,
+			"projectile": {
+				"speed": 628,
+				"gravity": 179,
+				"growth": 1
+			},
+			"pours": false,
+			"shrapnelDamage": null,
 			"fireFrames": [
 				5
 			],
 			"soundFrames": [
 				1
 			],
-			"repeatsSound": false,
 			"sound": "audio/sfx/knight_range_attack.mp3",
 			"muzzle": [
 				0,
@@ -1643,14 +1590,9 @@
 			],
 			"aims": true,
 			"spinsProjectile": false,
-			"releasesShrapnel": false,
 			"explodes": false,
 			"projectileImage": "p:bases/cave/turret_1/cave_turret_1_projectile_01.png",
 			"shrapnelImage": "p:bases/cave/turret_1/cave_turret_1_projectile_01.png",
-			"range": {
-				"kind": "circle",
-				"radius": 350
-			},
 			"sprite": {
 				"scale": [
 					0.5,
@@ -1663,45 +1605,9 @@
 			},
 			"anims": {
 				"attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
-					"frames": 34,
-					"frameDurations": [
-						15,
-						10,
-						10,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						1,
-						2,
-						2,
-						2,
-						2,
-						2,
-						2,
-						2,
-						2,
-						2,
-						2,
-						2,
-						2,
-						2,
-						2,
-						2,
-						2,
-						2,
-						2,
-						2,
-						2,
-						2
-					]
+					"frames": 34
 				},
 				"idle": {
 					"fps": 5,
@@ -1711,15 +1617,22 @@
 			}
 		},
 		"cave_2": {
-			"damage": 2,
-			"projectileSpeed": 300,
+			"damage": 5,
+			"reloadSeconds": 0.275,
+			"range": 564,
+			"projectile": {
+				"speed": 628,
+				"gravity": 179,
+				"growth": 1
+			},
+			"pours": false,
+			"shrapnelDamage": null,
 			"fireFrames": [
-				3
+				5
 			],
 			"soundFrames": [
 				2
 			],
-			"repeatsSound": false,
 			"sound": "audio/sfx/cave_turret_2_attack.mp3",
 			"muzzle": [
 				0,
@@ -1727,14 +1640,9 @@
 			],
 			"aims": true,
 			"spinsProjectile": true,
-			"releasesShrapnel": false,
 			"explodes": false,
 			"projectileImage": "p:bases/cave/turret_2/cave_turret_2_projectile.png",
 			"shrapnelImage": "p:bases/cave/turret_2/cave_turret_2_projectile.png",
-			"range": {
-				"kind": "circle",
-				"radius": 350
-			},
 			"sprite": {
 				"scale": [
 					0.5,
@@ -1747,7 +1655,7 @@
 			},
 			"anims": {
 				"attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 10
 				},
@@ -1759,15 +1667,22 @@
 			}
 		},
 		"cave_3": {
-			"damage": 40,
-			"projectileSpeed": 500,
+			"damage": 25,
+			"reloadSeconds": 1.75,
+			"range": 788,
+			"projectile": {
+				"speed": 628,
+				"gravity": 179,
+				"growth": 1
+			},
+			"pours": false,
+			"shrapnelDamage": null,
 			"fireFrames": [
 				7
 			],
 			"soundFrames": [
 				2
 			],
-			"repeatsSound": false,
 			"sound": "audio/sfx/knight_range_attack.mp3",
 			"muzzle": [
 				0,
@@ -1775,14 +1690,9 @@
 			],
 			"aims": true,
 			"spinsProjectile": false,
-			"releasesShrapnel": false,
 			"explodes": false,
 			"projectileImage": "p:bases/cave/turret_3/cave_turret_3_projectile.png",
 			"shrapnelImage": "p:bases/cave/turret_3/cave_turret_3_projectile.png",
-			"range": {
-				"kind": "circle",
-				"radius": 550
-			},
 			"sprite": {
 				"scale": [
 					0.5,
@@ -1795,7 +1705,7 @@
 			},
 			"anims": {
 				"attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 55
 				},
@@ -1808,14 +1718,21 @@
 		},
 		"knight_1": {
 			"damage": 40,
-			"projectileSpeed": 500,
+			"reloadSeconds": 1.75,
+			"range": 788,
+			"projectile": {
+				"speed": 628,
+				"gravity": 179,
+				"growth": 1
+			},
+			"pours": false,
+			"shrapnelDamage": null,
 			"fireFrames": [
 				19
 			],
 			"soundFrames": [
 				12
 			],
-			"repeatsSound": false,
 			"sound": "audio/sfx/knight_range_attack.mp3",
 			"muzzle": [
 				0,
@@ -1823,14 +1740,9 @@
 			],
 			"aims": true,
 			"spinsProjectile": false,
-			"releasesShrapnel": false,
 			"explodes": false,
 			"projectileImage": "p:bases/knight/turret_1/knight_turret_1_projectile.png",
 			"shrapnelImage": "p:bases/knight/turret_1/knight_turret_1_projectile.png",
-			"range": {
-				"kind": "circle",
-				"radius": 550
-			},
 			"sprite": {
 				"scale": [
 					0.5,
@@ -1843,7 +1755,7 @@
 			},
 			"anims": {
 				"attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 99
 				},
@@ -1855,15 +1767,22 @@
 			}
 		},
 		"knight_2": {
-			"damage": 60,
-			"projectileSpeed": 500,
+			"damage": 50,
+			"reloadSeconds": 1.75,
+			"range": 788,
+			"projectile": {
+				"speed": 628,
+				"gravity": 179,
+				"growth": 1
+			},
+			"pours": false,
+			"shrapnelDamage": 10,
 			"fireFrames": [
 				19
 			],
 			"soundFrames": [
 				12
 			],
-			"repeatsSound": false,
 			"sound": "audio/sfx/knight_range_attack.mp3",
 			"muzzle": [
 				0,
@@ -1871,14 +1790,9 @@
 			],
 			"aims": false,
 			"spinsProjectile": true,
-			"releasesShrapnel": true,
 			"explodes": true,
 			"projectileImage": "p:bases/knight/turret_2/knight_turret_2_projectile.png",
 			"shrapnelImage": "p:bases/knight/turret_2/knight_turret_2_projectile.png",
-			"range": {
-				"kind": "circle",
-				"radius": 550
-			},
 			"sprite": {
 				"scale": [
 					0.5,
@@ -1891,7 +1805,7 @@
 			},
 			"anims": {
 				"attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 99
 				},
@@ -1903,15 +1817,39 @@
 			}
 		},
 		"knight_3": {
-			"damage": 300,
-			"projectileSpeed": 500,
+			"damage": 4,
+			"reloadSeconds": 2.5,
+			"range": 564,
+			"projectile": {
+				"speed": 90,
+				"gravity": 718,
+				"growth": 1
+			},
+			"pours": true,
+			"shrapnelDamage": null,
 			"fireFrames": [
-				17
+				22,
+				24,
+				26,
+				28,
+				30,
+				32,
+				34,
+				36,
+				38,
+				40,
+				42,
+				44,
+				46,
+				48,
+				50,
+				52,
+				54,
+				56,
+				58,
+				60
 			],
-			"soundFrames": [
-				99
-			],
-			"repeatsSound": false,
+			"soundFrames": [],
 			"sound": "audio/sfx/knight_range_attack.mp3",
 			"muzzle": [
 				185,
@@ -1919,17 +1857,9 @@
 			],
 			"aims": false,
 			"spinsProjectile": false,
-			"releasesShrapnel": false,
 			"explodes": false,
 			"projectileImage": "p:bases/knight/turret_3/knight_turret_3_projectile.png",
 			"shrapnelImage": "p:bases/knight/turret_3/knight_turret_3_projectile.png",
-			"range": {
-				"kind": "rect",
-				"x": 141,
-				"y": 217.5,
-				"width": 276,
-				"height": 635
-			},
 			"sprite": {
 				"scale": [
 					0.5,
@@ -1942,7 +1872,7 @@
 			},
 			"anims": {
 				"attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 77
 				},
@@ -1954,15 +1884,22 @@
 			}
 		},
 		"medival_1": {
-			"damage": 60,
-			"projectileSpeed": 1200,
+			"damage": 30,
+			"reloadSeconds": 1.75,
+			"range": 1013,
+			"projectile": {
+				"speed": 2513,
+				"gravity": 1149,
+				"growth": 1
+			},
+			"pours": false,
+			"shrapnelDamage": null,
 			"fireFrames": [
-				6
+				1
 			],
 			"soundFrames": [
-				3
+				1
 			],
-			"repeatsSound": true,
 			"sound": "audio/sfx/medival_tank_attack.mp3",
 			"muzzle": [
 				0,
@@ -1970,14 +1907,9 @@
 			],
 			"aims": true,
 			"spinsProjectile": false,
-			"releasesShrapnel": false,
 			"explodes": false,
 			"projectileImage": "p:bases/medival/turret_1/medival_turret_1_projectile.png",
 			"shrapnelImage": "p:bases/medival/turret_1/medival_turret_1_projectile.png",
-			"range": {
-				"kind": "circle",
-				"radius": 600
-			},
 			"sprite": {
 				"scale": [
 					0.5,
@@ -1990,7 +1922,7 @@
 			},
 			"anims": {
 				"attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 45
 				},
@@ -2002,15 +1934,22 @@
 			}
 		},
 		"medival_2": {
-			"damage": 120,
-			"projectileSpeed": 1200,
+			"damage": 70,
+			"reloadSeconds": 1.75,
+			"range": 1013,
+			"projectile": {
+				"speed": 2513,
+				"gravity": 1149,
+				"growth": 1
+			},
+			"pours": false,
+			"shrapnelDamage": null,
 			"fireFrames": [
-				6
+				1
 			],
 			"soundFrames": [
-				3
+				1
 			],
-			"repeatsSound": true,
 			"sound": "audio/sfx/medival_tank_attack.mp3",
 			"muzzle": [
 				0,
@@ -2018,14 +1957,9 @@
 			],
 			"aims": true,
 			"spinsProjectile": false,
-			"releasesShrapnel": false,
 			"explodes": false,
 			"projectileImage": "p:bases/medival/turret_2/medival_turret_2_projectile.png",
 			"shrapnelImage": "p:bases/medival/turret_2/medival_turret_2_projectile.png",
-			"range": {
-				"kind": "circle",
-				"radius": 600
-			},
 			"sprite": {
 				"scale": [
 					0.5,
@@ -2038,7 +1972,7 @@
 			},
 			"anims": {
 				"attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 80
 				},
@@ -2050,15 +1984,22 @@
 			}
 		},
 		"medival_3": {
-			"damage": 120,
-			"projectileSpeed": 1200,
+			"damage": 100,
+			"reloadSeconds": 1.75,
+			"range": 1013,
+			"projectile": {
+				"speed": 2513,
+				"gravity": 1149,
+				"growth": 1
+			},
+			"pours": false,
+			"shrapnelDamage": 30,
 			"fireFrames": [
-				6
+				1
 			],
 			"soundFrames": [
-				3
+				1
 			],
-			"repeatsSound": true,
 			"sound": "audio/sfx/medival_tank_attack.mp3",
 			"muzzle": [
 				0,
@@ -2066,14 +2007,9 @@
 			],
 			"aims": true,
 			"spinsProjectile": false,
-			"releasesShrapnel": true,
 			"explodes": true,
 			"projectileImage": "p:bases/medival/turret_3/medival_turret_3_projectile.png",
 			"shrapnelImage": "p:bases/medival/turret_3/medival_turret_3_projectile_offspring.png",
-			"range": {
-				"kind": "circle",
-				"radius": 600
-			},
 			"sprite": {
 				"scale": [
 					0.5,
@@ -2086,7 +2022,7 @@
 			},
 			"anims": {
 				"attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 80
 				},
@@ -2098,15 +2034,22 @@
 			}
 		},
 		"miltary_1": {
-			"damage": 60,
-			"projectileSpeed": 1200,
+			"damage": 70,
+			"reloadSeconds": 1,
+			"range": 1013,
+			"projectile": {
+				"speed": 2513,
+				"gravity": 1149,
+				"growth": 1
+			},
+			"pours": false,
+			"shrapnelDamage": null,
 			"fireFrames": [
-				6
+				2
 			],
 			"soundFrames": [
-				3
+				2
 			],
-			"repeatsSound": true,
 			"sound": "audio/sfx/miltary_turret_attack.mp3",
 			"muzzle": [
 				0,
@@ -2114,14 +2057,9 @@
 			],
 			"aims": true,
 			"spinsProjectile": false,
-			"releasesShrapnel": false,
 			"explodes": false,
 			"projectileImage": "p:bases/miltary/turret_1/miltary_turret_1_projectile.png",
 			"shrapnelImage": "p:bases/miltary/turret_1/miltary_turret_1_projectile.png",
-			"range": {
-				"kind": "circle",
-				"radius": 600
-			},
 			"sprite": {
 				"scale": [
 					0.5,
@@ -2134,7 +2072,7 @@
 			},
 			"anims": {
 				"attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 45
 				},
@@ -2146,15 +2084,22 @@
 			}
 		},
 		"miltary_2": {
-			"damage": 120,
-			"projectileSpeed": 1200,
+			"damage": 100,
+			"reloadSeconds": 1.25,
+			"range": 1013,
+			"projectile": {
+				"speed": 144,
+				"gravity": 0,
+				"growth": 1.0545
+			},
+			"pours": false,
+			"shrapnelDamage": null,
 			"fireFrames": [
-				6
+				1
 			],
 			"soundFrames": [
-				3
+				1
 			],
-			"repeatsSound": true,
 			"sound": "audio/sfx/medival_tank_attack.mp3",
 			"muzzle": [
 				0,
@@ -2162,14 +2107,9 @@
 			],
 			"aims": true,
 			"spinsProjectile": false,
-			"releasesShrapnel": false,
 			"explodes": true,
 			"projectileImage": "p:bases/miltary/turret_2/miltary_turret_2_projectile.png",
 			"shrapnelImage": "p:bases/miltary/turret_2/miltary_turret_2_projectile.png",
-			"range": {
-				"kind": "circle",
-				"radius": 600
-			},
 			"sprite": {
 				"scale": [
 					0.5,
@@ -2182,7 +2122,7 @@
 			},
 			"anims": {
 				"attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 40
 				},
@@ -2194,17 +2134,24 @@
 			}
 		},
 		"miltary_3": {
-			"damage": 80,
-			"projectileSpeed": 1200,
+			"damage": 70,
+			"reloadSeconds": 0.55,
+			"range": 1013,
+			"projectile": {
+				"speed": 2513,
+				"gravity": 1149,
+				"growth": 1
+			},
+			"pours": false,
+			"shrapnelDamage": null,
 			"fireFrames": [
-				6,
-				23
+				1,
+				20
 			],
 			"soundFrames": [
-				5,
-				22
+				1,
+				20
 			],
-			"repeatsSound": true,
 			"sound": "audio/sfx/miltary_turret_3_attack.mp3",
 			"muzzle": [
 				0,
@@ -2212,14 +2159,9 @@
 			],
 			"aims": true,
 			"spinsProjectile": false,
-			"releasesShrapnel": false,
 			"explodes": false,
 			"projectileImage": "p:bases/miltary/turret_1/miltary_turret_1_projectile.png",
 			"shrapnelImage": "p:bases/miltary/turret_1/miltary_turret_1_projectile.png",
-			"range": {
-				"kind": "circle",
-				"radius": 600
-			},
 			"sprite": {
 				"scale": [
 					0.5,
@@ -2232,7 +2174,7 @@
 			},
 			"anims": {
 				"attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 40
 				},
@@ -2245,14 +2187,21 @@
 		},
 		"future_1": {
 			"damage": 100,
-			"projectileSpeed": 1200,
+			"reloadSeconds": 1,
+			"range": 788,
+			"projectile": {
+				"speed": 144,
+				"gravity": 0,
+				"growth": 1.0545
+			},
+			"pours": false,
+			"shrapnelDamage": null,
 			"fireFrames": [
-				2
+				1
 			],
 			"soundFrames": [
 				1
 			],
-			"repeatsSound": false,
 			"sound": "audio/sfx/future_turret_attack.mp3",
 			"muzzle": [
 				0,
@@ -2260,14 +2209,9 @@
 			],
 			"aims": false,
 			"spinsProjectile": false,
-			"releasesShrapnel": false,
 			"explodes": false,
 			"projectileImage": "p:bases/future/turret_1/future_turret_1_projectile.png",
 			"shrapnelImage": "p:bases/future/turret_1/future_turret_1_projectile.png",
-			"range": {
-				"kind": "circle",
-				"radius": 600
-			},
 			"sprite": {
 				"scale": [
 					0.5,
@@ -2280,7 +2224,7 @@
 			},
 			"anims": {
 				"attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
 					"frames": 40
 				},
@@ -2292,15 +2236,22 @@
 			}
 		},
 		"future_2": {
-			"damage": 50,
-			"projectileSpeed": 1200,
+			"damage": 40,
+			"reloadSeconds": 0.25,
+			"range": 1013,
+			"projectile": {
+				"speed": 144,
+				"gravity": 0,
+				"growth": 1.0545
+			},
+			"pours": false,
+			"shrapnelDamage": null,
 			"fireFrames": [
-				2
+				1
 			],
 			"soundFrames": [
 				1
 			],
-			"repeatsSound": false,
 			"sound": "audio/sfx/future_turret_attack.mp3",
 			"muzzle": [
 				0,
@@ -2308,14 +2259,9 @@
 			],
 			"aims": true,
 			"spinsProjectile": false,
-			"releasesShrapnel": false,
 			"explodes": false,
 			"projectileImage": "p:bases/future/turret_2/future_turret_2_projectile0001.png",
 			"shrapnelImage": "p:bases/future/turret_2/future_turret_2_projectile0001.png",
-			"range": {
-				"kind": "circle",
-				"radius": 800
-			},
 			"sprite": {
 				"scale": [
 					0.5,
@@ -2328,15 +2274,9 @@
 			},
 			"anims": {
 				"attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
-					"frames": 4,
-					"frameDurations": [
-						8,
-						1,
-						1,
-						8
-					]
+					"frames": 4
 				},
 				"idle": {
 					"fps": 5,
@@ -2346,15 +2286,22 @@
 			}
 		},
 		"future_3": {
-			"damage": 50,
-			"projectileSpeed": 1200,
+			"damage": 60,
+			"reloadSeconds": 0.25,
+			"range": 1800,
+			"projectile": {
+				"speed": 144,
+				"gravity": 0,
+				"growth": 1.0545
+			},
+			"pours": false,
+			"shrapnelDamage": null,
 			"fireFrames": [
-				2
+				1
 			],
 			"soundFrames": [
 				1
 			],
-			"repeatsSound": false,
 			"sound": "audio/sfx/future_turret_attack.mp3",
 			"muzzle": [
 				0,
@@ -2362,14 +2309,9 @@
 			],
 			"aims": true,
 			"spinsProjectile": false,
-			"releasesShrapnel": false,
 			"explodes": false,
 			"projectileImage": "p:bases/future/turret_3/future_turret_3_projectile0001.png",
 			"shrapnelImage": "p:bases/future/turret_3/future_turret_3_projectile0001.png",
-			"range": {
-				"kind": "circle",
-				"radius": 1100
-			},
 			"sprite": {
 				"scale": [
 					0.5,
@@ -2382,15 +2324,9 @@
 			},
 			"anims": {
 				"attack": {
-					"fps": 30,
+					"fps": 40,
 					"loop": true,
-					"frames": 4,
-					"frameDurations": [
-						3,
-						1,
-						1,
-						3
-					]
+					"frames": 4
 				},
 				"idle": {
 					"fps": 5,

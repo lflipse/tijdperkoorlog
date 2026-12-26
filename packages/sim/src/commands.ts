@@ -13,7 +13,6 @@ import {
 	SLOT_PRICES,
 	SPECIAL_COOLDOWN_SECONDS,
 	SUPER_SOLDIER,
-	SUPER_SOLDIER_TRAIN_SECONDS,
 	TRAIN_SECONDS,
 	type TurretKey,
 	type TurretTier,
@@ -88,22 +87,13 @@ function train(game: Game, player: Player, unit: ClassIndex | "super_soldier"): 
 	const isSuper = unit === "super_soldier";
 	if (isSuper && player.age !== LAST_AGE) return reject("unavailable");
 
-	const price = isSuper
-		? game.rules.units[SUPER_SOLDIER].cost
-		: unitPrice(game.rules, player, unit);
+	const key = isSuper ? SUPER_SOLDIER : unitKeyOf(player.age, unit);
+	const price = isSuper ? game.rules.units[key].cost : unitPrice(game.rules, player, unit);
 	if (player.gold < price) return reject("notEnoughGold");
 	if (player.queue.length >= queueSize(player)) return reject("queueFull");
 
 	player.gold -= price;
-
-	player.queue.push(
-		isSuper
-			? { key: SUPER_SOLDIER, seconds: SUPER_SOLDIER_TRAIN_SECONDS }
-			: {
-					key: unitKeyOf(player.age, unit),
-					seconds: TRAIN_SECONDS[unit] * game.rules.knobs.trainTime,
-				},
-	);
+	player.queue.push({ key, seconds: TRAIN_SECONDS[key] * game.rules.knobs.trainTime });
 
 	return OK;
 }
