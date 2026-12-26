@@ -1,0 +1,14 @@
+services:
+  game:
+    build: .
+    ports:
+      - "${PORT:-8000}:8000"
+    environment:
+      # At least 8 characters. Leave it empty to switch the monitor page off.
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-}
+    volumes:
+      - presets:/data
+    restart: unless-stopped
+
+volumes:
+  presets:

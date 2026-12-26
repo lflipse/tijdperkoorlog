@@ -1,0 +1,26 @@
+{
+	"name": "@tijdperk/client",
+	"version": "2.0.0",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "vite",
+		"build": "vite build",
+		"typecheck": "tsc",
+		"test": "node --test 'test/*.test.ts'"
+	},
+	"dependencies": {
+		"@colyseus/sdk": "^0.18.10",
+		"@tijdperk/sim": "*",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1",
+		"zod": "^4.6.7"
+	},
+	"devDependencies": {
+		"@tijdperk/server": "*",
+		"@types/react": "^19.3.4",
+		"@types/react-dom": "^19.3.0",
+		"@vitejs/plugin-react": "^6.4.0",
+		"vite": "^8.4.6"
+	}
+}
