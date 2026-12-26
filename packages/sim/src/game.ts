@@ -16,7 +16,7 @@ import { tickProjectile } from "./projectiles.ts";
 import { createRandom } from "./random.ts";
 import { tickSchool } from "./school.ts";
 import type { Game, GameEvent, GameMode, Player } from "./state.ts";
-import { sampleArmies } from "./summary.ts";
+import { sampleStats } from "./summary.ts";
 import { tickTurret } from "./turrets.ts";
 import { tickUnit } from "./units.ts";
 
@@ -47,7 +47,7 @@ function createPlayer(gold: number): Player {
 		workshop: 0,
 		idleSeconds: 0,
 		idleOutcome: "barbarian",
-		stats: { kills: 0, goldEarned: 0, army: [] },
+		stats: { kills: 0, goldEarned: 0, army: [], wealth: [] },
 	};
 }
 
@@ -111,7 +111,7 @@ function tickPlayer(game: Game, side: Side): void {
 export function step(game: Game): void {
 	if (game.winner !== null) return;
 
-	sampleArmies(game);
+	sampleStats(game);
 	game.tick++;
 	game.time += TICK_SECONDS;
 

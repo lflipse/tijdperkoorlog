@@ -8,7 +8,7 @@ type PlayerSummary = MatchSummary["players"][number];
 const WIDTH = 350;
 const HEIGHT = 140;
 const PLOT = { left: 34, right: 344, top: 8, bottom: 120 } as const;
-const TICKS = [0, 10, 100, 1000, 10_000, 100_000, 1_000_000, 10_000_000];
+const ARMY_TICKS = [0, 10, 100, 1000, 10_000, 100_000, 1_000_000, 10_000_000];
 
 function clock(seconds: number): string {
 	const whole = Math.round(seconds);
@@ -23,9 +23,17 @@ function compact(value: number): string {
 const peak = ({ army }: PlayerSummary) =>
 	army.reduce((highest, value) => Math.max(highest, value), 0);
 
+/** The part of the wealth of both players that is yours, per sample. */
+function wealthShares(you: PlayerSummary, opponent: PlayerSummary): number[] {
+	return you.wealth.map((mine, index) => {
+		const total = mine + (opponent.wealth[index] ?? 0);
+		return total === 0 ? 0.5 : mine / total;
+	});
+}
+
 type MatchSummaryViewProps = { readonly summary: MatchSummary; readonly side: Side };
 
-/** Totals of a finished match and how both armies grew. */
+/** Totals of a finished match, who was ahead and how both armies grew. */
 export function MatchSummaryView({ summary, side }: MatchSummaryViewProps) {
 	const language = useLanguage();
 	const format = (value: number) => value.toLocaleString(language);
@@ -59,6 +67,11 @@ export function MatchSummaryView({ summary, side }: MatchSummaryViewProps) {
 					))}
 				</tbody>
 			</table>
+			<WealthChart
+				shares={wealthShares(you, opponent)}
+				sampleSeconds={summary.sampleSeconds}
+				language={language}
+			/>
 			<ArmyChart
 				you={you.army}
 				opponent={opponent.army}
@@ -69,6 +82,29 @@ export function MatchSummaryView({ summary, side }: MatchSummaryViewProps) {
 	);
 }
 
+type WealthChartProps = {
+	readonly shares: readonly number[];
+	readonly sampleSeconds: number;
+	readonly language: string;
+};
+
+function WealthChart({ shares, sampleSeconds, language }: WealthChartProps) {
+	const format = (share: number) => share.toLocaleString(language, { style: "percent" });
+	return (
+		<>
+			<SummaryChart
+				title={t("stats.wealthShare")}
+				series={[{ name: "you", label: t("stats.you"), values: shares }]}
+				ticks={[0, 0.5, 1].map((value) => ({ value, label: format(value) }))}
+				heightOf={(share) => share}
+				sampleSeconds={sampleSeconds}
+				format={format}
+			/>
+			<p className="small">{t("stats.wealthHint")}</p>
+		</>
+	);
+}
+
 type ArmyChartProps = {
 	readonly you: readonly number[];
 	readonly opponent: readonly number[];
@@ -76,14 +112,35 @@ type ArmyChartProps = {
 	readonly format: (value: number) => string;
 };
 
-/** Prices grow about 300 times during a match, so only a logarithmic scale shows every age. */
-function chartScale(last: number, highest: number) {
+function ArmyChart({ you, opponent, sampleSeconds, format }: ArmyChartProps) {
+	const highest = Math.max(...you, ...opponent);
+	if (highest === 0) return null;
+
+	const ticks = ARMY_TICKS.filter((tick) => tick <= highest);
+	return (
+		<SummaryChart
+			title={t("stats.army")}
+			series={[
+				{ name: "you", label: t("stats.you"), values: you },
+				{ name: "opponent", label: t("stats.opponent"), values: opponent },
+			]}
+			ticks={ticks.map((value) => ({ value, label: compact(value) }))}
+			// Prices grow about 300 times during a match, so only a logarithmic scale shows every age.
+			heightOf={(value) => Math.log1p(value) / Math.log1p(highest)}
+			sampleSeconds={sampleSeconds}
+			format={format}
+		/>
+	);
+}
+
+/** Places samples in the plot; `heightOf` turns a value into a fraction of the plot height. */
+function chartScale(last: number, heightOf: (value: number) => number) {
 	const width = PLOT.right - PLOT.left;
 	const height = PLOT.bottom - PLOT.top;
 
 	return {
 		x: (index: number) => PLOT.left + (index / last) * width,
-		y: (value: number) => PLOT.bottom - (Math.log1p(value) / Math.log1p(highest)) * height,
+		y: (value: number) => PLOT.bottom - heightOf(value) * height,
 		/** The sample closest to a pointer above the chart. */
 		indexAt: ({ clientX, currentTarget }: PointerEvent<SVGSVGElement>) => {
 			const box = currentTarget.getBoundingClientRect();
@@ -98,32 +155,41 @@ type ChartScale = ReturnType<typeof chartScale>;
 type Series = {
 	readonly name: "you" | "opponent";
 	readonly label: string;
-	readonly army: readonly number[];
+	readonly values: readonly number[];
+};
+type Tick = { readonly value: number; readonly label: string };
+
+type SummaryChartProps = {
+	readonly title: string;
+	readonly series: readonly Series[];
+	readonly ticks: readonly Tick[];
+	readonly heightOf: (value: number) => number;
+	readonly sampleSeconds: number;
+	readonly format: (value: number) => string;
 };
 
-function ArmyChart({ you, opponent, sampleSeconds, format }: ArmyChartProps) {
+/** Lines over the time of a match, with the values of the moment under the pointer. */
+function SummaryChart(props: SummaryChartProps) {
+	const { title, series, ticks, heightOf, sampleSeconds, format } = props;
 	const [hovered, setHovered] = useState<number | null>(null);
-	const last = you.length - 1;
-	const highest = Math.max(...you, ...opponent);
-	if (last < 1 || highest === 0) return null;
+	const last = (series[0]?.values.length ?? 0) - 1;
+	if (last < 1) return null;
 
-	const scale = chartScale(last, highest);
+	const scale = chartScale(last, heightOf);
 	const follow = (event: PointerEvent<SVGSVGElement>) => setHovered(scale.indexAt(event));
-	const series: readonly Series[] = [
-		{ name: "opponent", label: t("stats.opponent"), army: opponent },
-		{ name: "you", label: t("stats.you"), army: you },
-	];
+	// Drawn last, your own line stays on top.
+	const lines = series.toReversed();
 
 	return (
-		<figure className="army-chart">
+		<figure className="summary-chart">
 			<figcaption>
-				<strong>{t("stats.army")}</strong>
+				<strong>{title}</strong>
 				{hovered !== null && ` ${clock(hovered * sampleSeconds)}`}
 				<span className="legend">
-					{series.toReversed().map(({ name, label, army }) => (
+					{series.map(({ name, label, values }) => (
 						<span key={name} className={name}>
 							{label}
-							{hovered !== null && <b>{format(army[hovered] ?? 0)}</b>}
+							{hovered !== null && <b>{format(values[hovered] ?? 0)}</b>}
 						</span>
 					))}
 				</span>
@@ -131,23 +197,23 @@ function ArmyChart({ you, opponent, sampleSeconds, format }: ArmyChartProps) {
 			<svg
 				viewBox={`0 0 ${WIDTH} ${HEIGHT}`}
 				role="img"
-				aria-label={t("stats.army")}
+				aria-label={title}
 				onPointerMove={follow}
 				onPointerDown={follow}
 				onPointerLeave={() => setHovered(null)}
 			>
-				<ChartAxes scale={scale} highest={highest} seconds={last * sampleSeconds} />
+				<ChartAxes scale={scale} ticks={ticks} seconds={last * sampleSeconds} />
 				{hovered !== null && <Crosshair x={scale.x(hovered)} />}
-				{series.map(({ name, army }) => (
-					<polyline key={name} className={name} points={linePoints(army, scale)} />
+				{lines.map(({ name, values }) => (
+					<polyline key={name} className={name} points={linePoints(values, scale)} />
 				))}
 				{hovered !== null &&
-					series.map(({ name, army }) => (
+					lines.map(({ name, values }) => (
 						<circle
 							key={name}
 							className={name}
 							cx={scale.x(hovered)}
-							cy={scale.y(army[hovered] ?? 0)}
+							cy={scale.y(values[hovered] ?? 0)}
 							r="4"
 						/>
 					))}
@@ -156,24 +222,24 @@ function ArmyChart({ you, opponent, sampleSeconds, format }: ArmyChartProps) {
 	);
 }
 
-function linePoints(army: readonly number[], { x, y }: ChartScale): string {
-	return army.map((value, index) => `${x(index)},${y(value)}`).join(" ");
+function linePoints(values: readonly number[], { x, y }: ChartScale): string {
+	return values.map((value, index) => `${x(index)},${y(value)}`).join(" ");
 }
 
 type ChartAxesProps = {
 	readonly scale: ChartScale;
-	readonly highest: number;
+	readonly ticks: readonly Tick[];
 	readonly seconds: number;
 };
 
-function ChartAxes({ scale: { y }, highest, seconds }: ChartAxesProps) {
+function ChartAxes({ scale: { y }, ticks, seconds }: ChartAxesProps) {
 	return (
 		<>
-			{TICKS.filter((tick) => tick <= highest).map((tick) => (
-				<g key={tick}>
-					<line className="grid" x1={PLOT.left} x2={PLOT.right} y1={y(tick)} y2={y(tick)} />
-					<text x={PLOT.left - 5} y={y(tick) + 4} textAnchor="end">
-						{compact(tick)}
+			{ticks.map(({ value, label }) => (
+				<g key={value}>
+					<line className="grid" x1={PLOT.left} x2={PLOT.right} y1={y(value)} y2={y(value)} />
+					<text x={PLOT.left - 5} y={y(value) + 4} textAnchor="end">
+						{label}
 					</text>
 				</g>
 			))}

@@ -284,28 +284,28 @@ input[type="range"] {
 	text-align: right;
 	font-variant-numeric: tabular-nums;
 }
-.army-chart {
+.summary-chart {
 	--you: #2c6fbf;
 	--opponent: #c0392b;
 	width: 100%;
 	margin: 0;
 	font-size: 14px;
 }
-.army-chart .you {
+.summary-chart .you {
 	--series: var(--you);
 }
-.army-chart .opponent {
+.summary-chart .opponent {
 	--series: var(--opponent);
 }
-.army-chart .legend {
+.summary-chart .legend {
 	display: flex;
 	gap: 16px;
 }
-.army-chart .legend b {
+.summary-chart .legend b {
 	margin-left: 6px;
 	font-variant-numeric: tabular-nums;
 }
-.army-chart .legend span::before {
+.summary-chart .legend span::before {
 	content: "";
 	display: inline-block;
 	width: 14px;
@@ -314,29 +314,29 @@ input[type="range"] {
 	vertical-align: middle;
 	background: var(--series);
 }
-.army-chart svg {
+.summary-chart svg {
 	display: block;
 	width: 100%;
 	touch-action: pan-y;
 }
-.army-chart text {
+.summary-chart text {
 	font-size: 11px;
 	fill: #1a1208;
 }
-.army-chart line {
+.summary-chart line {
 	stroke: #1a120826;
 }
-.army-chart .crosshair {
+.summary-chart .crosshair {
 	stroke: #1a120880;
 }
-.army-chart polyline {
+.summary-chart polyline {
 	fill: none;
 	stroke: var(--series);
 	stroke-width: 2;
 	stroke-linejoin: round;
 	stroke-linecap: round;
 }
-.army-chart circle {
+.summary-chart circle {
 	fill: var(--series);
 	stroke: #f2e6c9;
 	stroke-width: 2;

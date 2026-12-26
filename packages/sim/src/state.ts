@@ -54,7 +54,7 @@ export type SlotState = -1 | 0 | 1;
 type QueuedUnit = { readonly key: UnitKey; readonly seconds: number };
 
 /** Totals for the summary at the end of a match. */
-type PlayerStats = { kills: number; goldEarned: number; army: number[] };
+type PlayerStats = { kills: number; goldEarned: number; army: number[]; wealth: number[] };
 
 export type Player = {
 	gold: number;

@@ -123,6 +123,9 @@ export const nl = {
 	"stats.goldEarned": "Goud verdiend",
 	"stats.peakArmy": "Sterkste leger (goud)",
 	"stats.army": "Legerwaarde",
+	"stats.wealthShare": "Aandeel in al het bezit",
+	"stats.wealthHint":
+		"Bezit is je goud, eenheden en torens. Een groter aandeel geeft meer kans om te winnen.",
 
 	"style.push": "steeds aanvallen",
 	"style.wait": "afwachten, dan een grote golf",

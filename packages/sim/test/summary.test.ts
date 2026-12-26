@@ -5,7 +5,8 @@ import { applyCommand } from "../src/commands.ts";
 import type { ClassIndex } from "../src/constants.ts";
 import { createGame, forfeit, step, takeEvents } from "../src/game.ts";
 import type { Game, GameEvent } from "../src/state.ts";
-import { matchSummarySchema, summarize } from "../src/summary.ts";
+import { matchSummarySchema, summarize, wealthOf } from "../src/summary.ts";
+import { spawnUnit } from "../src/units.ts";
 
 type Duel = { readonly units: readonly [ClassIndex, ClassIndex]; readonly balance?: BalanceConfig };
 
@@ -48,6 +49,39 @@ test("reports no counters between equal classes or in the original rules", () =>
 	);
 });
 
+test("counts gold, turrets and the remaining health of units as wealth", () => {
+	// Given - a turret and a unit with half of its health
+	const balance = plainBalance("balanced");
+	const game = createGame({ balance, mode: "online", seed: 1 });
+	const turretKey = "cave_1";
+	const unitKey = "cave_melee";
+	game.players[0].gold = 1000;
+	applyCommand(game, 0, { type: "buildTurret", tier: 1, slot: 0 });
+	const unit = spawnUnit(game, { side: 0, key: unitKey, x: 400 });
+	unit.health = unit.maxHealth / 2;
+
+	// When - the wealth is measured
+	const wealth = wealthOf(game, 0);
+
+	// Then - the turret counts in full and the unit for half
+	const { turrets, units } = game.rules;
+	assert.deepEqual(wealth, {
+		gold: 1000 - turrets[turretKey].cost,
+		army: units[unitKey].cost / 2,
+		turrets: turrets[turretKey].cost,
+	});
+});
+
+test("leaves barbarians and overkill out of the wealth", () => {
+	// Given - a barbarian and a unit that was hit to below zero this tick
+	const game = createGame({ balance: plainBalance("school"), mode: "online", seed: 1 });
+	spawnUnit(game, { side: 0, key: "cave_melee", x: 400, origin: "barbarian" });
+	spawnUnit(game, { side: 0, key: "cave_melee", x: 500 }).health = -5;
+
+	// Then - neither counts
+	assert.equal(wealthOf(game, 0).army, 0);
+});
+
 test("summarizes kills, earned gold and army value in real time", () => {
 	// Given - a duel at double speed that melee wins, without other income
 	const { game } = duel({
@@ -79,5 +113,7 @@ test("summarizes kills, earned gold and army value in real time", () => {
 	assert.equal(summary.seconds, game.time / 2);
 	assert.equal(summary.sampleSeconds, 2.5);
 	assert.equal(stats.army.length, Math.ceil(game.tick / 300));
+	assert.equal(winner.wealth.length, winner.army.length);
+	assert.equal(winner.wealth[0], 250 - 15);
 	assert.deepEqual(matchSummarySchema.parse(JSON.parse(JSON.stringify(summary))), summary);
 });

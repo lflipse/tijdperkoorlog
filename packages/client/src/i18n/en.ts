@@ -121,6 +121,9 @@ export const en = {
 	"stats.goldEarned": "Gold earned",
 	"stats.peakArmy": "Strongest army (gold)",
 	"stats.army": "Army value",
+	"stats.wealthShare": "Share of all wealth",
+	"stats.wealthHint":
+		"Wealth is your gold, units and turrets. A bigger share means a better chance to win.",
 
 	"style.push": "keeps attacking",
 	"style.wait": "waits, then sends a big wave",
